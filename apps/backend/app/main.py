@@ -1,0 +1,47 @@
+import logging
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
+from strawberry.fastapi import GraphQLRouter
+
+from app.graphql import schema
+from app.graphql import get_context
+
+logger = logging.getLogger(__name__)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info("ComposeCMS starting...")
+
+    yield
+
+    logger.info("ComposeCMS shutting down...")
+
+app = FastAPI(
+    title="ComposeCMS", 
+    version="0.1", 
+    description="A lightweight headless CMS built with Next.js, FastAPI, GraphQL, and PostgreSQL for learning modern content architecture.",
+    lifespan=lifespan
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
+)
+
+graphql_router = GraphQLRouter(schema, context_getter=get_context, graphql_ide="graphiql")
+app.include_router(
+    graphql_router, 
+    prefix="/graphql", 
+    tags=["GraphQL"],
+)
+
+@app.get("/healthz", tags=["Health Check"])
+def healthz():
+    """Health check endpoint to verify that the application is running."""
+    return {"status": "ok"}

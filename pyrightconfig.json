@@ -1,0 +1,14 @@
+{
+  "include": [
+    "apps/backend"
+  ],
+  "exclude": [
+    "**/node_modules", 
+    "**/__pycache__", 
+    "**/.*", 
+    ".venv",
+    "apps/backend/alembic/versions"
+  ],
+  "venvPath": ".",
+  "venv": ".venv"
+}

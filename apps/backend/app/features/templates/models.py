@@ -4,6 +4,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db import Base
 
 class Template(Base):
+    """Template model representing a template with its fields."""
     __tablename__ = "templates"
 
     name: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -14,11 +15,13 @@ class Template(Base):
     )
 
 class FieldType(Base):
+    """Field type model representing the type of a template field."""
     __tablename__ = "field_types"
 
     name: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
 
 class TemplateField(Base):
+    """Template field model representing a field within a template."""
     __tablename__ = "template_fields"
 
     template_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("templates.id", ondelete="CASCADE"), nullable=False)

@@ -1,4 +1,5 @@
 from .base import Base
-from .database import SessionLocal
+from .database import AsyncSessionLocal
+from .repository import BaseRepository
 
-__all__ = ["Base", "SessionLocal"]
+__all__ = ["Base", "AsyncSessionLocal", "BaseRepository"]

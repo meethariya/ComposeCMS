@@ -3,6 +3,7 @@ uvicorn
 strawberry-graphql[fastapi]
 sqlalchemy
 psycopg[binary]
+asyncpg
 alembic
 python-dotenv
 pydantic-settings

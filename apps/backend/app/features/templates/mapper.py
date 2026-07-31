@@ -1,0 +1,89 @@
+from uuid import UUID
+
+from .graphql import (
+    FieldTypeInput,
+    FieldTypeType,
+    TemplateFieldInput,
+    TemplateFieldType,
+    TemplateInput,
+    TemplateType,
+)
+from .models import FieldType, Template, TemplateField
+
+
+def field_type_to_schema(field_type_model: FieldType) -> FieldTypeType:
+    return FieldTypeType(
+        id=field_type_model.id,
+        name=field_type_model.name,
+    )
+
+
+def field_type_to_model(field_type_input: FieldTypeInput) -> FieldType:
+    return FieldType(name=field_type_input.name)
+
+
+def template_field_to_schema(template_field_model: TemplateField) -> TemplateFieldType:
+    if template_field_model.field_type is not None:
+        field_type = field_type_to_schema(template_field_model.field_type)
+    elif template_field_model.field_type_id is not None:
+        field_type = FieldTypeType(id=template_field_model.field_type_id, name="")
+    else:
+        field_type = FieldTypeType(id=UUID(int=0), name="")
+
+    return TemplateFieldType(
+        id=template_field_model.id,
+        field_type=field_type,
+        name=template_field_model.name,
+        description=template_field_model.description,
+        source=template_field_model.source,
+        default_value=template_field_model.default_value,
+        sort_order=template_field_model.sort_order,
+        is_required=template_field_model.is_required,
+        is_shared=template_field_model.is_shared,
+        is_unversioned=template_field_model.is_unversioned,
+    )
+
+
+def template_field_to_model(
+    template_field_input: TemplateFieldInput,
+    template_model: Template | None = None,
+) -> TemplateField:
+    template_field = TemplateField(
+        name=template_field_input.name,
+        description=template_field_input.description,
+        source=template_field_input.source,
+        default_value=template_field_input.default_value,
+        sort_order=template_field_input.sort_order,
+        is_required=template_field_input.is_required,
+        is_shared=template_field_input.is_shared,
+        is_unversioned=template_field_input.is_unversioned,
+    )
+    template_field.field_type_id = template_field_input.field_type_id
+
+    if template_model is not None:
+        template_field.template = template_model
+
+    return template_field
+
+
+def template_to_schema(template_model: Template) -> TemplateType:
+    return TemplateType(
+        id=template_model.id,
+        name=template_model.name,
+        description=template_model.description,
+        fields=[template_field_to_schema(field) for field in template_model.fields or []],
+    )
+
+
+def template_to_model(template_input: TemplateInput) -> Template:
+    template_model = Template(
+        name=template_input.name,
+        description=template_input.description,
+    )
+
+    template_model.fields = [
+        template_field_to_model(field_input, template_model)
+        for field_input in template_input.fields or []
+    ]
+
+    return template_model

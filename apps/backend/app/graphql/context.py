@@ -1,22 +1,20 @@
 from strawberry.fastapi import BaseContext
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from typing import AsyncGenerator
 
-from app.db import SessionLocal
+from app.db import AsyncSessionLocal
+from app.core.services import ServiceFactory
 
 
 class Context(BaseContext):
-    """Context class for all GraphQL resolvers. 
+    """Context class for all GraphQL resolvers.
     This class is used to pass the database session to the resolvers."""
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         super().__init__()
         self.db = db
-        self.app_name = "ComposeCMS"
+        self.services = ServiceFactory(db)
 
 async def get_context() -> AsyncGenerator[Context, None]:
-    db = SessionLocal()
-    try:
-        yield Context(db)
-    finally:
-        db.close()
+    async with AsyncSessionLocal() as session:
+        yield Context(session)

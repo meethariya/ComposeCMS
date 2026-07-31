@@ -1,0 +1,39 @@
+import uuid
+from sqlalchemy import String, Text, ForeignKey, Integer, Boolean
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from app.db import Base
+
+class Template(Base):
+    __tablename__ = "templates"
+
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    fields: Mapped[list["TemplateField"]] = relationship(
+        back_populates="template",
+        cascade="all, delete-orphan"
+    )
+
+class FieldType(Base):
+    __tablename__ = "field_types"
+
+    name: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
+
+class TemplateField(Base):
+    __tablename__ = "template_fields"
+
+    template_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("templates.id", ondelete="CASCADE"), nullable=False)
+    template: Mapped["Template"] = relationship(back_populates="fields")
+
+    field_type_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("field_types.id"), nullable=False)
+    field_type: Mapped["FieldType"] = relationship()
+
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    source: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    default_value: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_shared: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_unversioned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

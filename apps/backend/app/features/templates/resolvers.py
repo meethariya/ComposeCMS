@@ -13,7 +13,7 @@ from .graphql import (
 )
 
 if TYPE_CHECKING:
-    from app.graphql.context import Context
+    from app.graphql import Context
 
 @strawberry.type
 class TemplateQuery:

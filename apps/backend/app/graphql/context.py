@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import AsyncGenerator
 
 from app.db import AsyncSessionLocal
-from app.core.services import ServiceFactory
+from .services import ServiceFactory
 
 
 class Context(BaseContext):

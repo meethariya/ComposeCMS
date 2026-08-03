@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import String, Text, ForeignKey, Integer, Boolean
+from sqlalchemy import String, Text, ForeignKey, Integer, Boolean, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db import Base
 
@@ -23,6 +23,8 @@ class FieldType(Base):
 class TemplateField(Base):
     """Template field model representing a field within a template."""
     __tablename__ = "template_fields"
+
+    __table_args__ = (UniqueConstraint("template_id", "name", name="uq_template_field_name"))
 
     template_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("templates.id", ondelete="CASCADE"), nullable=False)
     template: Mapped["Template"] = relationship(back_populates="fields")

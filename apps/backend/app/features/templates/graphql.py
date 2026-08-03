@@ -36,10 +36,20 @@ class TemplateType:
     id: UUID
     name: str
     description: str | None
+
     @strawberry.field
     async def fields(self, info: Info["Context"]) -> list[TemplateFieldType]:
         """Returns the fields associated with this Template."""
         return await info.context.services.template_fields.get_by_template_id(self.id)
+
+    @strawberry.field
+    async def all_fields(self, info: Info["Context"]) -> list[TemplateFieldType]:
+        """Returns all fields associated with this Template, including inherited fields."""
+        return await info.context.services.templates.get_all_fields(self.id)
+    @strawberry.field
+    async def base_templates(self, info: Info["Context"]) -> list["TemplateType"]:
+        """Returns the base templates associated with this Template."""
+        return await info.context.services.templates.get_base_templates(self.id)
 
 @strawberry.input
 class TemplateFieldInput:

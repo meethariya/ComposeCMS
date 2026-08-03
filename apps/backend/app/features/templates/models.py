@@ -3,6 +3,18 @@ from sqlalchemy import String, Text, ForeignKey, Integer, Boolean, UniqueConstra
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db import Base
 
+class TemplateBaseTemplates(Base):
+    """Association table for template inheritance, linking templates to their base templates."""
+    __tablename__ = "template_base_templates"
+
+    __table_args__ = (UniqueConstraint("template_id", "base_template_id", name="uq_template_base_template"),)
+
+    template_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("templates.id", ondelete="CASCADE"))
+    template: Mapped["Template"] = relationship("Template",foreign_keys=[template_id])
+
+    base_template_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("templates.id", ondelete="CASCADE"))
+    base_template: Mapped["Template"] = relationship("Template", foreign_keys=[base_template_id])
+
 class Template(Base):
     """Template model representing a template with its fields."""
     __tablename__ = "templates"
@@ -12,6 +24,13 @@ class Template(Base):
     fields: Mapped[list["TemplateField"]] = relationship(
         back_populates="template",
         cascade="all, delete-orphan"
+    )
+    base_templates: Mapped[list["Template"]] = relationship(
+        argument = lambda: Template,
+        secondary = lambda: TemplateBaseTemplates.__table__,
+        primaryjoin="Template.id == TemplateBaseTemplates.template_id",
+        secondaryjoin="Template.id == TemplateBaseTemplates.base_template_id",
+        viewonly=True,
     )
 
 class FieldType(Base):
@@ -24,7 +43,7 @@ class TemplateField(Base):
     """Template field model representing a field within a template."""
     __tablename__ = "template_fields"
 
-    __table_args__ = (UniqueConstraint("template_id", "name", name="uq_template_field_name"))
+    __table_args__ = (UniqueConstraint("template_id", "name", name="uq_template_field_name"),)
 
     template_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("templates.id", ondelete="CASCADE"), nullable=False)
     template: Mapped["Template"] = relationship(back_populates="fields")

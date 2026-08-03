@@ -72,7 +72,7 @@ def template_to_schema(template_model: Template) -> TemplateType:
     return TemplateType(
         id=template_model.id,
         name=template_model.name,
-        description=template_model.description
+        description=template_model.description,
     )
 
 

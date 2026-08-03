@@ -1,7 +1,7 @@
 import strawberry
 from uuid import UUID
 from strawberry.types import Info
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, List
 
 from .graphql import (
     TemplateType,
@@ -90,6 +90,10 @@ class TemplateMutation:
         id: UUID
     ) -> bool:
         return await info.context.services.templates.delete(id)
+
+    @strawberry.mutation
+    async def add_base_template(self, info: Info["Context"], template_id: UUID, base_template_ids: List[UUID]) -> bool:
+        return await info.context.services.templates.add_base_template(template_id, base_template_ids)
 
 
 @strawberry.type

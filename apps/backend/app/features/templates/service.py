@@ -1,3 +1,4 @@
+from dataclasses import fields
 from uuid import UUID
 from sqlalchemy.orm import selectinload, joinedload
 from .graphql import (
@@ -22,7 +23,7 @@ from .repository import (
     TemplateRepository,
 )
 
-from .models import Template, TemplateField
+from .models import Template, TemplateBaseTemplates, TemplateField
 
 class TemplateService:
 
@@ -34,13 +35,16 @@ class TemplateService:
         saved_template = await self.repository.create(template)
         await self.repository.db.commit()
         # to avoid returning fields when creating a template, we set the fields to an empty list
-        saved_template.fields = []
+        await self.repository.db.refresh(saved_template, ["fields"])
+
         return template_to_schema(saved_template)
 
     async def get_by_id(self, template_id: UUID) -> TemplateType | None:
         template = await self.repository.get_by_id(
             template_id,
-            selectinload(Template.fields).joinedload(TemplateField.field_type)
+            selectinload(Template.fields)
+            .joinedload(TemplateField.field_type),
+            selectinload(Template.base_templates)
         )
 
         if not template:
@@ -48,9 +52,27 @@ class TemplateService:
 
         return template_to_schema(template)
 
+    async def get_base_templates(self, template_id: UUID) -> list[TemplateType]:
+        template = await self.repository.get_by_id(
+            template_id,
+            selectinload(Template.base_templates)
+        )
+
+        if not template:
+            return []
+
+        return [template_to_schema(base_template) for base_template in template.base_templates]
+
     async def get_all(self) -> list[TemplateType]:
-        templates = await self.repository.get_all(selectinload(Template.fields).joinedload(TemplateField.field_type))
+        templates = await self.repository.get_all(
+            selectinload(Template.fields)
+            .joinedload(TemplateField.field_type), selectinload(Template.base_templates)
+            )
         return [template_to_schema(template) for template in templates]
+
+    async def get_all_fields(self, template_id: UUID) -> list[TemplateFieldType]:
+        fields = await self.repository.get_all_inherited_fields(template_id)
+        return [template_field_to_schema(field) for field in fields]
 
     async def update(self, template_id: UUID, input: TemplateInput) -> TemplateType | None:
         template = await self.repository.get_by_id(template_id)
@@ -74,6 +96,28 @@ class TemplateService:
             return False
 
         await self.repository.delete(template)
+        await self.repository.db.commit()
+        return True
+
+    async def add_base_template(self, template_id: UUID, base_template_ids: list[UUID]) -> bool:
+        template = await self.repository.get_by_id(template_id, selectinload(Template.base_templates))
+
+        if not template:
+            return False
+
+        base_templates = await self.repository.get_by_ids(base_template_ids)
+
+        if not base_templates or len(base_templates) != len(base_template_ids):
+            return False
+
+        for base in base_templates:
+            # Explicitly create the link row
+            link = TemplateBaseTemplates(
+                template_id=template.id,
+                base_template_id=base.id
+            )
+            self.repository.db.add(link)
+
         await self.repository.db.commit()
         return True
 

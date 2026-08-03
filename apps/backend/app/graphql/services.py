@@ -28,9 +28,14 @@ class ServiceFactory:
 
     @property
     def template_fields(self) -> TemplateFieldService:
+        if self._field_types is None:
+            self._field_types = FieldTypeService(
+                FieldTypeRepository(self.db)
+            )
         if self._template_fields is None:
             self._template_fields = TemplateFieldService(
-                TemplateFieldRepository(self.db)
+                TemplateFieldRepository(self.db),
+                field_type_repository=self._field_types.repository
             )
         return self._template_fields
 

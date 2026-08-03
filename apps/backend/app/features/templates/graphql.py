@@ -1,5 +1,10 @@
 import strawberry
 from uuid import UUID
+from strawberry.types import Info
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.graphql import Context
 
 @strawberry.type(name="FieldType")
 class FieldTypeType:
@@ -31,7 +36,10 @@ class TemplateType:
     id: UUID
     name: str
     description: str | None
-    fields: list[TemplateFieldType]
+    @strawberry.field
+    async def fields(self, info: Info["Context"]) -> list[TemplateFieldType]:
+        """Returns the fields associated with this Template."""
+        return await info.context.services.template_fields.get_by_template_id(self.id)
 
 @strawberry.input
 class TemplateFieldInput:

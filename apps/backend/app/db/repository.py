@@ -2,6 +2,7 @@ from typing import Generic, Type, TypeVar
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.sql.base import ExecutableOption
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .base import Base
@@ -21,12 +22,18 @@ class BaseRepository(Generic[ModelType]):
         await self.db.refresh(obj)
         return obj
 
-    async def get_by_id(self, obj_id: UUID) -> ModelType | None:
-        result = await self.db.execute(select(self.model).where(self.model.id == obj_id))
+    async def get_by_id(self, obj_id: UUID, *options: ExecutableOption) -> ModelType | None:
+        stmt = select(self.model).where(self.model.id == obj_id)
+        if options:
+            stmt = stmt.options(*options)
+        result = await self.db.execute(stmt)
         return result.scalars().first()
 
-    async def get_all(self) -> list[ModelType]:
-        result = await self.db.execute(select(self.model))
+    async def get_all(self, *options: ExecutableOption) -> list[ModelType]:
+        stmt = select(self.model)
+        if options:
+            stmt = stmt.options(*options)
+        result = await self.db.execute(stmt)
         return list(result.scalars().all())
 
     async def delete(self, obj: ModelType) -> None:

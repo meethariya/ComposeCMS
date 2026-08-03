@@ -57,6 +57,8 @@ def template_field_to_model(
         is_required=template_field_input.is_required,
         is_shared=template_field_input.is_shared,
         is_unversioned=template_field_input.is_unversioned,
+        field_type_id=template_field_input.field_type_id,
+        template_id=template_field_input.template_id,
     )
     template_field.field_type_id = template_field_input.field_type_id
 
@@ -70,8 +72,7 @@ def template_to_schema(template_model: Template) -> TemplateType:
     return TemplateType(
         id=template_model.id,
         name=template_model.name,
-        description=template_model.description,
-        fields=[template_field_to_schema(field) for field in template_model.fields or []],
+        description=template_model.description
     )
 
 

@@ -1,5 +1,5 @@
 from uuid import UUID
-
+from sqlalchemy.orm import selectinload, joinedload
 from .graphql import (
     FieldTypeInput,
     FieldTypeType,
@@ -22,6 +22,7 @@ from .repository import (
     TemplateRepository,
 )
 
+from .models import Template, TemplateField
 
 class TemplateService:
 
@@ -32,10 +33,15 @@ class TemplateService:
         template = template_to_model(input)
         saved_template = await self.repository.create(template)
         await self.repository.db.commit()
+        # to avoid returning fields when creating a template, we set the fields to an empty list
+        saved_template.fields = []
         return template_to_schema(saved_template)
 
     async def get_by_id(self, template_id: UUID) -> TemplateType | None:
-        template = await self.repository.get_by_id(template_id)
+        template = await self.repository.get_by_id(
+            template_id,
+            selectinload(Template.fields).joinedload(TemplateField.field_type)
+        )
 
         if not template:
             return None
@@ -43,7 +49,7 @@ class TemplateService:
         return template_to_schema(template)
 
     async def get_all(self) -> list[TemplateType]:
-        templates = await self.repository.get_all()
+        templates = await self.repository.get_all(selectinload(Template.fields).joinedload(TemplateField.field_type))
         return [template_to_schema(template) for template in templates]
 
     async def update(self, template_id: UUID, input: TemplateInput) -> TemplateType | None:
@@ -74,17 +80,23 @@ class TemplateService:
 
 class TemplateFieldService:
 
-    def __init__(self, repository: TemplateFieldRepository):
+    def __init__(self, repository: TemplateFieldRepository, field_type_repository: FieldTypeRepository):
         self.repository = repository
+        self.field_type_repository = field_type_repository
 
     async def create(self, input: TemplateFieldInput) -> TemplateFieldType:
         template_field = template_field_to_model(input)
         saved_template_field = await self.repository.create(template_field)
         await self.repository.db.commit()
+
+        field_type = await self.field_type_repository.get_by_id(input.field_type_id)
+        if field_type:
+            saved_template_field.field_type = field_type
+
         return template_field_to_schema(saved_template_field)
 
     async def get_by_id(self, template_field_id: UUID) -> TemplateFieldType | None:
-        template_field = await self.repository.get_by_id(template_field_id)
+        template_field = await self.repository.get_by_id(template_field_id, joinedload(TemplateField.field_type))
 
         if not template_field:
             return None
@@ -92,11 +104,15 @@ class TemplateFieldService:
         return template_field_to_schema(template_field)
 
     async def get_all(self) -> list[TemplateFieldType]:
-        template_fields = await self.repository.get_all()
+        template_fields = await self.repository.get_all(joinedload(TemplateField.field_type))
+        return [template_field_to_schema(template_field) for template_field in template_fields]
+
+    async def get_by_template_id(self, template_id: UUID) -> list[TemplateFieldType]:
+        template_fields = await self.repository.get_by_template_id(template_id)
         return [template_field_to_schema(template_field) for template_field in template_fields]
 
     async def update(self, template_field_id: UUID, input: TemplateFieldInput) -> TemplateFieldType | None:
-        template_field = await self.repository.get_by_id(template_field_id)
+        template_field = await self.repository.get_by_id(template_field_id, joinedload(TemplateField.field_type))
 
         if not template_field:
             return None

@@ -1,5 +1,3 @@
-from uuid import UUID
-
 from .graphql import (
     FieldTypeInput,
     FieldTypeType,
@@ -23,17 +21,12 @@ def field_type_to_model(field_type_input: FieldTypeInput) -> FieldType:
 
 
 def template_field_to_schema(template_field_model: TemplateField) -> TemplateFieldType:
-    if template_field_model.field_type is not None:
-        field_type = field_type_to_schema(template_field_model.field_type)
-    elif template_field_model.field_type_id is not None:
-        field_type = FieldTypeType(id=template_field_model.field_type_id, name="")
-    else:
-        field_type = FieldTypeType(id=UUID(int=0), name="")
 
     return TemplateFieldType(
         id=template_field_model.id,
-        field_type=field_type,
+        field_type=field_type_to_schema(template_field_model.field_type),
         name=template_field_model.name,
+        display_name=template_field_model.display_name,
         description=template_field_model.description,
         source=template_field_model.source,
         default_value=template_field_model.default_value,
@@ -50,6 +43,7 @@ def template_field_to_model(
 ) -> TemplateField:
     template_field = TemplateField(
         name=template_field_input.name,
+        display_name=template_field_input.display_name if template_field_input.display_name else template_field_input.name,
         description=template_field_input.description,
         source=template_field_input.source,
         default_value=template_field_input.default_value,
@@ -72,13 +66,15 @@ def template_to_schema(template_model: Template) -> TemplateType:
     return TemplateType(
         id=template_model.id,
         name=template_model.name,
+        display_name=template_model.display_name if template_model.display_name else template_model.name,
         description=template_model.description,
     )
 
 
 def template_to_model(template_input: TemplateInput) -> Template:
     template_model = Template(
-        name=template_input.name,
+        name=str(template_input.name),
+        display_name=template_input.display_name if template_input.display_name else template_input.name,
         description=template_input.description,
     )
 

@@ -9,6 +9,12 @@ from app.features.templates import (
     FieldTypeService,
 )
 
+from app.features.items import (
+    ItemRepository,
+    ItemService,
+    ItemFieldRepository,
+    ItemFieldService
+)
 
 class ServiceFactory:
 
@@ -17,6 +23,9 @@ class ServiceFactory:
         self._templates = None
         self._template_fields = None
         self._field_types = None
+
+        self._items = None
+        self._item_fields = None
 
     @property
     def templates(self) -> TemplateService:
@@ -46,3 +55,20 @@ class ServiceFactory:
                 FieldTypeRepository(self.db)
             )
         return self._field_types
+
+    @property
+    def items(self) -> ItemService:
+        if self._items is None:
+            self._items = ItemService(
+                ItemRepository(self.db),
+                TemplateRepository(self.db)
+            )
+        return self._items
+
+    @property
+    def item_fields(self) -> ItemFieldService:
+        if self._item_fields is None:
+            self._item_fields = ItemFieldService(
+                ItemFieldRepository(self.db)
+            )
+        return self._item_fields

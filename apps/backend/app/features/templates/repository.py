@@ -15,7 +15,7 @@ class TemplateRepository(BaseRepository[Template]):
         result = await self.db.execute(
             select(self.model)
             .where(self.model.id.in_(template_ids))
-            .options(joinedload(self.model.fields).joinedload(TemplateField.field_type))
+            .options(joinedload(self.model.fields))
         )
         return list(result.scalars().unique().all())
 
@@ -43,7 +43,6 @@ class TemplateRepository(BaseRepository[Template]):
                 template_tree,
                 TemplateField.template_id == template_tree.c.template_id,
             )
-            .options(joinedload(TemplateField.field_type))
             .order_by(TemplateField.sort_order)
         )
 
@@ -59,7 +58,6 @@ class TemplateFieldRepository(BaseRepository[TemplateField]):
         result = await self.db.execute(
             select(self.model)
                 .where(self.model.template_id == template_id)
-                .options(joinedload(self.model.field_type))
         )
         return list(result.scalars().all())
 

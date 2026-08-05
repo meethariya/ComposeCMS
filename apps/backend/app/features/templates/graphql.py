@@ -3,6 +3,8 @@ from uuid import UUID
 from strawberry.types import Info
 from typing import TYPE_CHECKING
 
+from app.core import ValidatedName
+
 if TYPE_CHECKING:
     from app.graphql import Context
 
@@ -20,6 +22,7 @@ class TemplateFieldType:
     field_type: FieldTypeType
 
     name: str
+    display_name: str | None
     description: str | None
 
     source: str | None
@@ -35,6 +38,7 @@ class TemplateType:
     """Represents a Template with its fields."""
     id: UUID
     name: str
+    display_name: str
     description: str | None
 
     @strawberry.field
@@ -57,7 +61,8 @@ class TemplateFieldInput:
     template_id: UUID
     field_type_id: UUID
 
-    name: str
+    name: ValidatedName
+    display_name: str | None
     description: str | None = None
 
     source: str | None = None
@@ -72,7 +77,8 @@ class TemplateFieldInput:
 @strawberry.input
 class TemplateInput:
     """Input type for creating or updating a Template."""
-    name: str
+    name: ValidatedName
+    display_name: str | None
     description: str | None = None
     fields: list[TemplateFieldInput] = strawberry.field(default_factory=list)
 

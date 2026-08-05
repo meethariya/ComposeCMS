@@ -1,6 +1,8 @@
-from dataclasses import fields
 from uuid import UUID
-from sqlalchemy.orm import selectinload, joinedload
+from sqlalchemy.orm import selectinload
+
+from app.core import validate_item_name
+
 from .graphql import (
     FieldTypeInput,
     FieldTypeType,
@@ -23,7 +25,7 @@ from .repository import (
     TemplateRepository,
 )
 
-from .models import Template, TemplateBaseTemplates, TemplateField
+from .models import Template, TemplateBaseTemplates
 
 class TemplateService:
 
@@ -31,6 +33,7 @@ class TemplateService:
         self.repository = repository
 
     async def create(self, input: TemplateInput) -> TemplateType:
+        validate_item_name(input.name)
         template = template_to_model(input)
         saved_template = await self.repository.create(template)
         await self.repository.db.commit()
@@ -42,8 +45,7 @@ class TemplateService:
     async def get_by_id(self, template_id: UUID) -> TemplateType | None:
         template = await self.repository.get_by_id(
             template_id,
-            selectinload(Template.fields)
-            .joinedload(TemplateField.field_type),
+            selectinload(Template.fields),
             selectinload(Template.base_templates)
         )
 
@@ -65,9 +67,9 @@ class TemplateService:
 
     async def get_all(self) -> list[TemplateType]:
         templates = await self.repository.get_all(
-            selectinload(Template.fields)
-            .joinedload(TemplateField.field_type), selectinload(Template.base_templates)
-            )
+            selectinload(Template.fields),
+            selectinload(Template.base_templates)
+        )
         return [template_to_schema(template) for template in templates]
 
     async def get_all_fields(self, template_id: UUID) -> list[TemplateFieldType]:
@@ -81,6 +83,7 @@ class TemplateService:
             return None
 
         if input.name is not None:
+            validate_item_name(input.name)
             template.name = input.name
         if input.description is not None:
             template.description = input.description
@@ -129,18 +132,15 @@ class TemplateFieldService:
         self.field_type_repository = field_type_repository
 
     async def create(self, input: TemplateFieldInput) -> TemplateFieldType:
+        validate_item_name(input.name)
         template_field = template_field_to_model(input)
         saved_template_field = await self.repository.create(template_field)
         await self.repository.db.commit()
 
-        field_type = await self.field_type_repository.get_by_id(input.field_type_id)
-        if field_type:
-            saved_template_field.field_type = field_type
-
         return template_field_to_schema(saved_template_field)
 
     async def get_by_id(self, template_field_id: UUID) -> TemplateFieldType | None:
-        template_field = await self.repository.get_by_id(template_field_id, joinedload(TemplateField.field_type))
+        template_field = await self.repository.get_by_id(template_field_id)
 
         if not template_field:
             return None
@@ -148,7 +148,7 @@ class TemplateFieldService:
         return template_field_to_schema(template_field)
 
     async def get_all(self) -> list[TemplateFieldType]:
-        template_fields = await self.repository.get_all(joinedload(TemplateField.field_type))
+        template_fields = await self.repository.get_all()
         return [template_field_to_schema(template_field) for template_field in template_fields]
 
     async def get_by_template_id(self, template_id: UUID) -> list[TemplateFieldType]:
@@ -156,11 +156,12 @@ class TemplateFieldService:
         return [template_field_to_schema(template_field) for template_field in template_fields]
 
     async def update(self, template_field_id: UUID, input: TemplateFieldInput) -> TemplateFieldType | None:
-        template_field = await self.repository.get_by_id(template_field_id, joinedload(TemplateField.field_type))
+        template_field = await self.repository.get_by_id(template_field_id)
 
         if not template_field:
             return None
 
+        validate_item_name(input.name)
         for field_name in (
             "name",
             "description",

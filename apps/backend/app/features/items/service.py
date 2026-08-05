@@ -1,0 +1,130 @@
+from uuid import UUID
+import posixpath
+
+from app.features.templates import TemplateRepository
+from app.core import validate_item_name
+
+from .models import ItemField, Item
+from .repository import ItemRepository, ItemFieldRepository
+from .graphql import ItemFieldInput, ItemType, ItemFieldType, ItemInput
+from .mapper import item_to_schema, item_field_to_schema, item_field_input_to_model, item_input_to_model
+
+class ItemService:
+    def __init__(
+            self,
+            item_repository: ItemRepository,
+            template_repository: TemplateRepository):
+        self.item_repository = item_repository
+        self.template_repository = template_repository
+
+    async def _generate_item_path(self, item: Item) -> str:
+        """Generates path for item using parent's path"""
+        parent_path = "/"
+        if item.parent_id:
+            parent_item = await self.item_repository.get_by_id(item.parent_id)
+            if not parent_item:
+                raise ValueError("Parent item not found")
+            else:
+                parent_path = parent_item.path + "/"
+        return posixpath.join(parent_path, item.name)
+
+    async def _create_all_item_fields(self, item: Item) -> list[ItemField]:
+        """Gets all the fields applicable for the item, set it's default values"""
+        all_template_fields = await self.template_repository.get_all_inherited_fields(item.template_id)
+        return [ItemField(
+            template_field_id=template_field.id,
+            value = template_field.default_value
+        ) for template_field in all_template_fields]
+
+    async def create(self, item: ItemInput) -> ItemType:
+        """Creates an item its fields and also sets default value if present."""
+
+        validate_item_name(item.name)
+        item_model = item_input_to_model(item)
+
+        # set item path
+        item_model.path = await self._generate_item_path(item_model)
+
+        # get all the fields applicable to the item
+        item_model.fields = await self._create_all_item_fields(item_model)
+
+        # create item
+        item_model = await self.item_repository.create(item_model)
+
+        await self.item_repository.db.commit()
+        return item_to_schema(item_model)
+
+    async def get_children(self, item_id: UUID) -> list[ItemType]:
+        """Returns the children of the given item."""
+        item_models = await self.item_repository.get_children(item_id)
+        return [item_to_schema(item_model) for item_model in item_models]
+
+    async def get_by_id(self, item_id: UUID) -> ItemType | None:
+        """Returns the item with the given ID, or None if it doesn't exist."""
+        item_model = await self.item_repository.get_by_id(item_id)
+        return item_to_schema(item_model) if item_model else None
+
+    async def update(self, item_id: UUID, item: ItemInput) -> ItemType | None:
+        """Updates an item and its fields."""
+        item_model = await self.item_repository.get_by_id(item_id)
+
+        if not item_model:
+            return None
+
+        # update path if name has changed
+        if item_model.name != item.name:
+            validate_item_name(item.name)
+            item_model.name = item.name
+            item_model.path = await self._generate_item_path(item_model)
+
+        if item.display_name is not None:
+            item_model.display_name = item.display_name
+
+        item_model.description = item.description
+
+        if item.sort_order is not None:
+            item_model.sort_order = item.sort_order
+
+        item_model = await self.item_repository.update(item_model)
+        await self.item_repository.db.commit()
+        return item_to_schema(item_model)
+
+    async def delete(self, item_id: UUID) -> bool:
+        """Deletes an item and its fields."""
+        item_model = await self.item_repository.get_by_id(item_id)
+
+        if not item_model:
+            return False
+
+        await self.item_repository.delete(item_model)
+        await self.item_repository.db.commit()
+        return True
+
+class ItemFieldService:
+    def __init__(self, item_field_repository: ItemFieldRepository):
+        self.item_field_repository = item_field_repository
+
+    async def get(self, item_field_id: UUID) -> ItemFieldType | None:
+        """Get item field by its ID"""
+        item_field = await self.item_field_repository.get_by_id(item_field_id)
+        if not item_field:
+            return None
+        return item_field_to_schema(item_field)
+
+    async def get_by_item_id(self, item_id: UUID) -> list[ItemFieldType]:
+        """Returns the fields associated with the given item ID."""
+        item_field_models = await self.item_field_repository.get_by_item_id(item_id)
+        return [item_field_to_schema(field) for field in item_field_models]
+
+    async def update(self, item_field_id: UUID, item_field: ItemFieldInput) -> ItemFieldType | None:
+        """Updates an item field"""
+        item_field_model = await self.item_field_repository.get_by_id(item_field_id)
+
+        if not item_field_model:
+            return None
+
+        item_field_model.value = item_field.value
+
+        item_field_model = await self.item_field_repository.update(item_field_model)
+        await self.item_field_repository.db.commit()
+        return item_field_to_schema(item_field_model)

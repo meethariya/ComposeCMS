@@ -1,0 +1,129 @@
+"""Date with time (isoformat)"""
+scalar DateTime
+
+type FieldType {
+  id: UUID!
+  name: String!
+}
+
+input FieldTypeInput {
+  name: String!
+}
+
+type Item {
+  id: UUID!
+  name: String!
+  displayName: String!
+  description: String
+  path: String!
+  sortOrder: Int!
+  templateId: UUID!
+  parentId: UUID
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  template: Template!
+  parent: Item
+  fields: [ItemField!]!
+  children: [Item!]!
+}
+
+type ItemField {
+  id: UUID!
+  itemId: UUID!
+  templateFieldId: UUID!
+  templateField: TemplateField!
+  value: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+input ItemFieldInput {
+  itemId: UUID!
+  templateFieldId: UUID!
+  value: String
+}
+
+input ItemInput {
+  name: String!
+  displayName: String
+  description: String
+  sortOrder: Int
+  templateId: UUID!
+  parentId: UUID
+}
+
+type Mutation {
+  createTemplate(input: TemplateInput!): Template!
+  updateTemplate(id: UUID!, input: TemplateInput!): Template
+  deleteTemplate(id: UUID!): Boolean!
+  addBaseTemplate(templateId: UUID!, baseTemplateIds: [UUID!]!): Boolean!
+  createTemplateField(input: TemplateFieldInput!): TemplateField!
+  updateTemplateField(id: UUID!, input: TemplateFieldInput!): TemplateField
+  deleteTemplateField(id: UUID!): Boolean!
+  createFieldType(input: FieldTypeInput!): FieldType!
+  updateFieldType(id: UUID!, input: FieldTypeInput!): FieldType
+  deleteFieldType(id: UUID!): Boolean!
+  createItem(input: ItemInput!): Item!
+  updateItem(id: UUID!, input: ItemInput!): Item
+  deleteItem(id: UUID!): Boolean!
+  updateItemField(id: UUID!, input: ItemFieldInput!): ItemField
+}
+
+type Query {
+  templates: [Template!]!
+  template(id: UUID!): Template
+  templateFields: [TemplateField!]!
+  templateField(id: UUID!): TemplateField
+  fieldTypes: [FieldType!]!
+  fieldType(id: UUID!): FieldType
+  item(id: UUID!): Item
+  itemFields(itemId: UUID!): [ItemField!]!
+  itemField(id: UUID!): ItemField
+}
+
+type Template {
+  id: UUID!
+  name: String!
+  displayName: String!
+  description: String
+  fields: [TemplateField!]!
+  allFields: [TemplateField!]!
+  baseTemplates: [Template!]!
+}
+
+type TemplateField {
+  id: UUID!
+  fieldType: FieldType!
+  name: String!
+  displayName: String
+  description: String
+  source: String
+  defaultValue: String
+  sortOrder: Int!
+  isRequired: Boolean!
+  isShared: Boolean!
+  isUnversioned: Boolean!
+}
+
+input TemplateFieldInput {
+  templateId: UUID!
+  fieldTypeId: UUID!
+  name: String!
+  displayName: String
+  description: String = null
+  source: String = null
+  defaultValue: String = null
+  sortOrder: Int! = 0
+  isRequired: Boolean! = false
+  isShared: Boolean! = false
+  isUnversioned: Boolean! = false
+}
+
+input TemplateInput {
+  name: String!
+  displayName: String
+  description: String = null
+  fields: [TemplateFieldInput!]! = []
+}
+
+scalar UUID

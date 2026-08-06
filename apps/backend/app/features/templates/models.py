@@ -1,5 +1,6 @@
+from __future__ import annotations
 import uuid
-from typing import Any
+from typing import Any, TYPE_CHECKING
 from sqlalchemy import (
     String,
     Text,
@@ -17,6 +18,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db import Base
 from app.core.validators import NAME_REGEX_PATTERN
 from app.core.field_types import StorageType
+
+if TYPE_CHECKING:
+    from app.features.items.models import Item
 
 class TemplateBaseTemplates(Base):
     """Association table for template inheritance, linking templates to their base templates."""
@@ -41,7 +45,13 @@ class Template(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     fields: Mapped[list["TemplateField"]] = relationship(
         back_populates="template",
-        cascade="all, delete-orphan"
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    items: Mapped[list["Item"]] = relationship(
+        back_populates="template",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
     base_templates: Mapped[list["Template"]] = relationship(
         argument = lambda: Template,

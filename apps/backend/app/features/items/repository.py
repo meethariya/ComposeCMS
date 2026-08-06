@@ -10,12 +10,36 @@ class ItemRepository(BaseRepository[Item]):
     def __init__(self, db: AsyncSession):
         super().__init__(db, Item)
 
-    async def get_children(self, item_id: UUID, *options: ExecutableOption) -> list[Item]:
+    async def get_children(self, item_id: UUID | None, *options: ExecutableOption) -> list[Item]:
         stmt = select(Item).where(Item.parent_id == item_id)
         if options:
             stmt = stmt.options(*options)
         result = await self.db.execute(stmt)
         return list(result.scalars().all())
+
+    async def has_sibling_with_name(self, item: Item, new_name: str) -> bool:
+        stmt = (
+                select(Item.id)
+                .where(
+                    Item.parent_id == item.parent_id,
+                    Item.name == new_name,
+                    Item.id != item.id
+                )
+                .limit(1)
+            )
+        result = await self.db.scalar(stmt)
+        return result is not None
+
+    async def get_descendants(self, item_path: str) -> list[Item]:
+        stmt = (
+            select(Item)
+            .where(
+                Item.path.like(f"{item_path}/%")
+            )
+            .order_by(Item.path)
+        )
+        result = await self.db.scalars(stmt)
+        return list(result.all())
 
 class ItemFieldRepository(BaseRepository[ItemField]):
     def __init__(self, db: AsyncSession):

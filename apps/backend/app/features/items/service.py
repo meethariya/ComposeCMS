@@ -76,9 +76,7 @@ class ItemService:
 
         # update path if name has changed
         if item_model.name != item.name:
-            validate_item_name(item.name)
-            item_model.name = item.name
-            item_model.path = await self._generate_item_path(item_model)
+            await self._rename(item_model, item.name)
 
         if item.display_name is not None:
             item_model.display_name = item.display_name
@@ -102,6 +100,32 @@ class ItemService:
         await self.item_repository.delete(item_model)
         await self.item_repository.db.commit()
         return True
+
+    async def _rename(self, item: Item, name: str) -> Item:
+        """Rename an item if it exists. Update its paths and paths of its decendants"""
+
+        if item.name == name:
+            return item
+
+        validate_item_name(name)
+
+        if await self.item_repository.has_sibling_with_name(item, name):
+            raise ValueError("duplicate name under same parent cannot be resolved")
+
+        old_path = item.path
+        head, _ = posixpath.split(old_path)
+        new_path = posixpath.join(head, name)
+
+        descendants = await self.item_repository.get_descendants(old_path)
+
+        item.name = name
+        item.path = new_path
+
+        for descendant in descendants:
+            descendant.path = descendant.path.replace(old_path, new_path, 1)
+
+        return item
+
 
 class ItemFieldService:
     def __init__(self, item_field_repository: ItemFieldRepository):

@@ -4,10 +4,16 @@ scalar DateTime
 type FieldType {
   id: UUID!
   name: String!
+  displayName: String!
+  description: String
+  storageType: StorageType!
 }
 
 input FieldTypeInput {
   name: String!
+  displayName: String
+  description: String
+  storageType: StorageType!
 }
 
 type Item {
@@ -32,7 +38,7 @@ type ItemField {
   itemId: UUID!
   templateFieldId: UUID!
   templateField: TemplateField!
-  value: String
+  value: JSON
   createdAt: DateTime!
   updatedAt: DateTime!
 }
@@ -51,6 +57,11 @@ input ItemInput {
   templateId: UUID!
   parentId: UUID
 }
+
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+"""
+scalar JSON @specifiedBy(url: "https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf")
 
 type Mutation {
   createTemplate(input: TemplateInput!): Template!
@@ -81,6 +92,16 @@ type Query {
   itemField(id: UUID!): ItemField
 }
 
+enum StorageType {
+  STRING
+  INTEGER
+  FLOAT
+  BOOLEAN
+  JSON
+  DATETIME
+  UUID
+}
+
 type Template {
   id: UUID!
   name: String!
@@ -98,11 +119,16 @@ type TemplateField {
   displayName: String
   description: String
   source: String
-  defaultValue: String
+  defaultValue: JSON
   sortOrder: Int!
-  isRequired: Boolean!
   isShared: Boolean!
   isUnversioned: Boolean!
+  isRequired: Boolean!
+  regex: String
+  minLength: Int
+  maxLength: Int
+  minValue: Int
+  maxValue: Int
 }
 
 input TemplateFieldInput {
@@ -112,11 +138,16 @@ input TemplateFieldInput {
   displayName: String
   description: String = null
   source: String = null
-  defaultValue: String = null
+  defaultValue: JSON = null
   sortOrder: Int! = 0
-  isRequired: Boolean! = false
   isShared: Boolean! = false
   isUnversioned: Boolean! = false
+  isRequired: Boolean! = false
+  regex: String = null
+  minLength: Int = null
+  maxLength: Int = null
+  minValue: Int = null
+  maxValue: Int = null
 }
 
 input TemplateInput {

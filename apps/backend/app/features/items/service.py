@@ -1,13 +1,16 @@
 from uuid import UUID
 import posixpath
+from typing import Any
 
 from app.features.templates import TemplateRepository
-from app.core import validate_item_name
+from app.core import validate_item_name, validate_field_value
+from app.core.field_types.base import ValidationConfig
+from app.features.templates import TemplateField
 
 from .models import ItemField, Item
 from .repository import ItemRepository, ItemFieldRepository
 from .graphql import ItemFieldInput, ItemType, ItemFieldType, ItemInput
-from .mapper import item_to_schema, item_field_to_schema, item_field_input_to_model, item_input_to_model
+from .mapper import item_to_schema, item_field_to_schema, item_input_to_model
 
 class ItemService:
     def __init__(
@@ -104,6 +107,24 @@ class ItemFieldService:
     def __init__(self, item_field_repository: ItemFieldRepository):
         self.item_field_repository = item_field_repository
 
+    async def _validated_value(self, template_field: TemplateField, field_value: Any):
+        config = ValidationConfig(
+            required=template_field.is_required,
+            min_length=template_field.min_length,
+            max_length=template_field.max_length,
+            min_value=template_field.min_value,
+            max_value=template_field.max_value,
+            regex=template_field.regex
+        )
+
+        field_value = validate_field_value(
+            template_field.field_type.name,
+            field_value,
+            template_field.field_type.storage_type,
+            config
+        )
+        return field_value
+
     async def get(self, item_field_id: UUID) -> ItemFieldType | None:
         """Get item field by its ID"""
         item_field = await self.item_field_repository.get_by_id(item_field_id)
@@ -123,7 +144,7 @@ class ItemFieldService:
         if not item_field_model:
             return None
 
-        item_field_model.value = item_field.value
+        item_field_model.value = await self._validated_value(item_field_model.template_field, item_field.value)
 
         item_field_model = await self.item_field_repository.update(item_field_model)
         await self.item_field_repository.db.commit()

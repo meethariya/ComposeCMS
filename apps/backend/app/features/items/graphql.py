@@ -2,6 +2,7 @@ import strawberry
 from datetime import datetime
 from uuid import UUID
 from strawberry.types import Info
+from strawberry.scalars import JSON
 from typing import TYPE_CHECKING, List
 
 from app.core import ValidatedName
@@ -63,7 +64,7 @@ class ItemFieldType:
     template_field_id: UUID
     template_field: "TemplateFieldType"
 
-    value: str | None
+    value: JSON | None
     created_at: datetime
     updated_at: datetime
 

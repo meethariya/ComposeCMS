@@ -1,9 +1,11 @@
 import strawberry
 from uuid import UUID
 from strawberry.types import Info
+from strawberry.scalars import JSON
 from typing import TYPE_CHECKING
 
 from app.core import ValidatedName
+from app.core.field_types import StorageType
 
 if TYPE_CHECKING:
     from app.graphql import Context
@@ -13,6 +15,9 @@ class FieldTypeType:
     """Represents a field type for Templates."""
     id: UUID
     name: str
+    display_name: str
+    description: str | None
+    storage_type: StorageType
 
 @strawberry.type(name="TemplateField")
 class TemplateFieldType:
@@ -26,12 +31,18 @@ class TemplateFieldType:
     description: str | None
 
     source: str | None
-    default_value: str | None
+    default_value: JSON | None
 
     sort_order: int
-    is_required: bool
     is_shared: bool
     is_unversioned: bool
+
+    is_required: bool
+    regex: str | None
+    min_length: int | None
+    max_length: int | None
+    min_value: int | None
+    max_value: int | None
 
 @strawberry.type(name="Template")
 class TemplateType:
@@ -50,6 +61,7 @@ class TemplateType:
     async def all_fields(self, info: Info["Context"]) -> list[TemplateFieldType]:
         """Returns all fields associated with this Template, including inherited fields."""
         return await info.context.services.templates.get_all_fields(self.id)
+
     @strawberry.field
     async def base_templates(self, info: Info["Context"]) -> list["TemplateType"]:
         """Returns the base templates associated with this Template."""
@@ -66,13 +78,19 @@ class TemplateFieldInput:
     description: str | None = None
 
     source: str | None = None
-    default_value: str | None = None
+    default_value: JSON | None = None
 
     sort_order: int = 0
 
-    is_required: bool = False
     is_shared: bool = False
     is_unversioned: bool = False
+
+    is_required: bool = False
+    regex: str | None = None
+    min_length: int | None = None
+    max_length: int | None = None
+    min_value: int | None = None
+    max_value: int | None = None
 
 @strawberry.input
 class TemplateInput:
@@ -85,4 +103,7 @@ class TemplateInput:
 @strawberry.input
 class FieldTypeInput:
     """Input type for creating or updating a FieldType."""
-    name: str
+    name: ValidatedName
+    display_name: str | None
+    description: str | None
+    storage_type: StorageType

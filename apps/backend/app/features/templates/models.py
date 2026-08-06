@@ -1,17 +1,22 @@
 import uuid
+from typing import Any
 from sqlalchemy import (
     String,
     Text,
     ForeignKey,
     Integer,
+    Float,
     Boolean,
     UniqueConstraint,
-    CheckConstraint
+    CheckConstraint,
+    Enum as SQLEnum,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 from app.core.validators import NAME_REGEX_PATTERN
+from app.core.field_types import StorageType
 
 class TemplateBaseTemplates(Base):
     """Association table for template inheritance, linking templates to their base templates."""
@@ -51,6 +56,13 @@ class FieldType(Base):
     __tablename__ = "field_types"
 
     name: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
+    display_name: Mapped[str] = mapped_column(String(50), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    storage_type: Mapped[StorageType] = mapped_column(
+        SQLEnum(StorageType),
+        nullable=False,
+        default=StorageType.STRING
+    )
 
 class TemplateField(Base):
     """Template field model representing a field within a template."""
@@ -72,9 +84,15 @@ class TemplateField(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     source: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    default_value: Mapped[str | None] = mapped_column(Text, nullable=True)
+    default_value: Mapped[Any | None] = mapped_column(JSONB, nullable=True)
 
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    is_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_shared: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_unversioned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+    is_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    regex: Mapped[str | None] = mapped_column(Text, nullable=True)
+    min_length: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_length: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    min_value: Mapped[int | None] = mapped_column(Float, nullable=True)
+    max_value: Mapped[int | None] = mapped_column(Float, nullable=True)

@@ -1,7 +1,12 @@
+import re
 from uuid import UUID
+from typing import Any
 from sqlalchemy.orm import selectinload
 
-from app.core import validate_item_name
+from app.core import validate_item_name, validate_field_value
+from app.core.field_types.base import ValidationConfig
+
+from .models import TemplateField
 
 from .graphql import (
     FieldTypeInput,
@@ -131,9 +136,41 @@ class TemplateFieldService:
         self.repository = repository
         self.field_type_repository = field_type_repository
 
+    async def _validated_default_value(self, template_field: TemplateField):
+        field_type = await self.field_type_repository.get_by_id(template_field.field_type_id)
+        if not field_type:
+            raise ValueError("Invalid field type")
+
+        config = ValidationConfig(
+            required=template_field.is_required,
+            min_length=template_field.min_length,
+            max_length=template_field.max_length,
+            min_value=template_field.min_value,
+            max_value=template_field.max_value,
+            regex=template_field.regex
+        )
+        field_value = validate_field_value(field_type.name, template_field.default_value, field_type.storage_type, config)
+        return field_value
+
+    def _valdiate_regex(self, regex_value: str | None) -> None:
+        # Validate provided regex to ensure it's a valid pattern before persisting
+        if not regex_value:
+            return
+
+        try:
+            re.compile(regex_value)
+        except re.error as e:
+            raise ValueError(f"Invalid regex provided: {e}")
+
     async def create(self, input: TemplateFieldInput) -> TemplateFieldType:
         validate_item_name(input.name)
+        self._valdiate_regex(input.regex)
+
         template_field = template_field_to_model(input)
+
+        # validate default value
+        template_field.default_value = await self._validated_default_value(template_field)
+
         saved_template_field = await self.repository.create(template_field)
         await self.repository.db.commit()
 
@@ -168,16 +205,27 @@ class TemplateFieldService:
             "source",
             "default_value",
             "sort_order",
-            "is_required",
             "is_shared",
             "is_unversioned",
+            "is_required",
+            "min_length",
+            "max_length",
+            "min_value",
+            "max_value",
         ):
             value = getattr(input, field_name, None)
             if value is not None:
                 setattr(template_field, field_name, value)
 
+        if template_field.regex != input.regex:
+            self._valdiate_regex(input.regex)
+            template_field.regex = input.regex
+
         if input.field_type_id is not None:
             template_field.field_type_id = input.field_type_id
+
+        # validate default value
+        template_field.default_value = await self._validated_default_value(template_field)
 
         updated_template_field = await self.repository.update(template_field)
         await self.repository.db.commit()
@@ -200,6 +248,7 @@ class FieldTypeService:
         self.repository = repository
 
     async def create(self, input: FieldTypeInput) -> FieldTypeType:
+
         field_type = field_type_to_model(input)
         saved_field_type = await self.repository.create(field_type)
         await self.repository.db.commit()
@@ -225,6 +274,12 @@ class FieldTypeService:
 
         if input.name is not None:
             field_type.name = input.name
+
+        if input.display_name is not None and input.display_name != field_type.display_name:
+            field_type.display_name = input.display_name
+
+        field_type.description = input.description
+        field_type.storage_type = input.storage_type
 
         updated_field_type = await self.repository.update(field_type)
         await self.repository.db.commit()

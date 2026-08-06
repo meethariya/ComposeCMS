@@ -13,11 +13,19 @@ def field_type_to_schema(field_type_model: FieldType) -> FieldTypeType:
     return FieldTypeType(
         id=field_type_model.id,
         name=field_type_model.name,
+        description=field_type_model.description,
+        display_name=field_type_model.display_name,
+        storage_type=field_type_model.storage_type,
     )
 
 
 def field_type_to_model(field_type_input: FieldTypeInput) -> FieldType:
-    return FieldType(name=field_type_input.name)
+    return FieldType(
+        name=field_type_input.name,
+        description=field_type_input.description,
+        display_name=field_type_input.display_name or field_type_input.name,
+        storage_type=field_type_input.storage_type,
+    )
 
 
 def template_field_to_schema(template_field_model: TemplateField) -> TemplateFieldType:
@@ -34,6 +42,11 @@ def template_field_to_schema(template_field_model: TemplateField) -> TemplateFie
         is_required=template_field_model.is_required,
         is_shared=template_field_model.is_shared,
         is_unversioned=template_field_model.is_unversioned,
+        regex=template_field_model.regex,
+        max_length=template_field_model.max_length,
+        min_length=template_field_model.min_length,
+        max_value=template_field_model.max_value,
+        min_value=template_field_model.min_value
     )
 
 
@@ -48,11 +61,16 @@ def template_field_to_model(
         source=template_field_input.source,
         default_value=template_field_input.default_value,
         sort_order=template_field_input.sort_order,
-        is_required=template_field_input.is_required,
         is_shared=template_field_input.is_shared,
         is_unversioned=template_field_input.is_unversioned,
         field_type_id=template_field_input.field_type_id,
         template_id=template_field_input.template_id,
+        is_required=template_field_input.is_required,
+        regex=template_field_input.regex,
+        max_length=template_field_input.max_length,
+        min_length=template_field_input.min_length,
+        max_value=template_field_input.max_value,
+        min_value=template_field_input.min_value
     )
     template_field.field_type_id = template_field_input.field_type_id
 

@@ -1,4 +1,5 @@
 import uuid
+from typing import Any
 from sqlalchemy import (
     String,
     Text,
@@ -8,6 +9,7 @@ from sqlalchemy import (
     Index,
     CheckConstraint
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.features.templates.models import Template, TemplateField
@@ -51,4 +53,4 @@ class ItemField(Base):
     template_field_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("template_fields.id", ondelete="CASCADE"), nullable=False)
     template_field: Mapped["TemplateField"] = relationship("TemplateField", lazy="joined")
 
-    value: Mapped[str | None] = mapped_column(Text, nullable=True)
+    value: Mapped[Any | None] = mapped_column(JSONB, nullable=True)

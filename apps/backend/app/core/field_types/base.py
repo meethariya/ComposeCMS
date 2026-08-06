@@ -1,0 +1,35 @@
+from enum import Enum
+from abc import ABC, abstractmethod
+from typing import Any
+from dataclasses import dataclass
+
+import strawberry
+
+@strawberry.enum
+class StorageType(str, Enum):
+    STRING = "string"
+    INTEGER = "integer"
+    FLOAT = "float"
+    BOOLEAN = "boolean"
+    JSON = "json"
+    DATETIME = "datetime"
+    UUID = "uuid"
+
+@dataclass(frozen=True)
+class ValidationConfig:
+    required: bool
+    min_length: int | None
+    max_length: int | None
+    regex: str | None
+    min_value: float | None
+    max_value: float | None
+
+class BaseFieldType(ABC):
+    """Base abstract class for the field types"""
+    storage_type: StorageType
+
+    @classmethod
+    @abstractmethod
+    def validate(cls, value: Any, config: ValidationConfig) -> Any:
+        """Validate and normalize the value."""
+        raise NotImplementedError

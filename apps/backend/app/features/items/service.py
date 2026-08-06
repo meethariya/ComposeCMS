@@ -1,6 +1,7 @@
 from uuid import UUID
 import posixpath
 from typing import Any
+from sqlalchemy.orm import selectinload
 
 from app.features.templates import TemplateRepository
 from app.core import validate_item_name, validate_field_value
@@ -101,6 +102,13 @@ class ItemService:
         await self.item_repository.db.commit()
         return True
 
+    async def _change_descendants_paths(self, old_path: str, new_path: str) -> None:
+        """Change the path of all descendants"""
+        descendants = await self.item_repository.get_descendants(old_path)
+
+        for descendant in descendants:
+            descendant.path = descendant.path.replace(old_path, new_path, 1)
+
     async def _rename(self, item: Item, name: str) -> Item:
         """Rename an item if it exists. Update its paths and paths of its decendants"""
 
@@ -109,22 +117,56 @@ class ItemService:
 
         validate_item_name(name)
 
-        if await self.item_repository.has_sibling_with_name(item, name):
-            raise ValueError("duplicate name under same parent cannot be resolved")
+        if await self.item_repository.has_sibling_with_name(item, name, None):
+            raise ValueError("Duplicate name under same parent cannot be resolved")
 
         old_path = item.path
         head, _ = posixpath.split(old_path)
         new_path = posixpath.join(head, name)
 
-        descendants = await self.item_repository.get_descendants(old_path)
-
         item.name = name
         item.path = new_path
 
-        for descendant in descendants:
-            descendant.path = descendant.path.replace(old_path, new_path, 1)
+        await self._change_descendants_paths(old_path, new_path)
 
         return item
+
+    async def move(self, item_id: UUID, parent_id: UUID) -> ItemType:
+        if item_id == parent_id:
+            raise ValueError("Invalid move operation.")
+
+        item = await self.item_repository.get_by_id(item_id, selectinload(Item.parent))
+        parent = await self.item_repository.get_by_id(parent_id)
+
+        if item is None:
+            raise ValueError("Item not found.")
+        if parent is None:
+            raise ValueError("Parent not found.")
+
+        if item.parent is None:
+            raise ValueError("Cannot move root item.")
+
+        if item.parent_id == parent.id:
+            return item_to_schema(item)
+
+        if await self.item_repository.has_sibling_with_name(item, item.name, parent.id):
+            raise ValueError("Duplicate name under same parent cannot be resolved.")
+
+        if parent.path.startswith(item.path + "/"):
+            raise ValueError("Cannot move an item into its own descendant.")
+
+        old_path = item.path
+        new_path = posixpath.join(parent.path, item.name)
+
+        item.parent_id = parent.id
+        item.path = new_path
+
+        await self._change_descendants_paths(old_path, new_path)
+
+        await self.item_repository.db.commit()
+        await self.item_repository.db.refresh(item)
+
+        return item_to_schema(item)
 
 
 class ItemFieldService:

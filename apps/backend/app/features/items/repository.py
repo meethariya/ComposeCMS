@@ -17,11 +17,11 @@ class ItemRepository(BaseRepository[Item]):
         result = await self.db.execute(stmt)
         return list(result.scalars().all())
 
-    async def has_sibling_with_name(self, item: Item, new_name: str) -> bool:
+    async def has_sibling_with_name(self, item: Item, new_name: str, parent_id: UUID | None) -> bool:
         stmt = (
                 select(Item.id)
                 .where(
-                    Item.parent_id == item.parent_id,
+                    Item.parent_id == (parent_id or item.parent_id),
                     Item.name == new_name,
                     Item.id != item.id
                 )

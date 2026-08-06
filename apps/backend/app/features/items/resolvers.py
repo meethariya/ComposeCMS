@@ -37,6 +37,15 @@ class ItemMutation:
     async def delete_item(self, info: Info["Context"], id: UUID) -> bool:
         return await info.context.services.items.delete(id)
 
+    @strawberry.mutation
+    async def move_item(
+        self,
+        info: Info["Context"],
+        item_id: UUID,
+        parent_id: UUID
+    ) -> ItemType:
+        return await info.context.services.items.move(item_id, parent_id)
+
 
 @strawberry.type
 class ItemFieldQuery:

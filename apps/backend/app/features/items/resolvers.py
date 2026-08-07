@@ -13,8 +13,18 @@ if TYPE_CHECKING:
 class ItemQuery:
 
     @strawberry.field
-    async def item(self, info: Info["Context"], id: UUID) -> ItemType | None:
-        return await info.context.services.items.get_by_id(id)
+    async def item(self, info: Info["Context"], id: UUID | None = None, path: str | None = None) -> ItemType | None:
+        if id is None and path is None:
+            raise ValueError("Either ID or Path must be provided.")
+        if id is not None and path is not None:
+            raise ValueError("Provide either ID or Path only, not both.")
+
+        if id is not None:
+            return await info.context.services.items.get_by_id(id)
+        elif path is not None:
+            return await info.context.services.items.get_by_path(path)
+        else:
+            return None
 
 
 @strawberry.type

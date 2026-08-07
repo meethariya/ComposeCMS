@@ -10,6 +10,11 @@ class ItemRepository(BaseRepository[Item]):
     def __init__(self, db: AsyncSession):
         super().__init__(db, Item)
 
+    async def get_by_path(self, path: str) -> Item | None:
+        stmt = select(Item).where(Item.path == path)
+        result = await self.db.scalar(stmt)
+        return result
+
     async def get_children(self, item_id: UUID | None, *options: ExecutableOption) -> list[Item]:
         stmt = select(Item).where(Item.parent_id == item_id)
         if options:

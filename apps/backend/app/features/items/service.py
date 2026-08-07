@@ -97,6 +97,11 @@ class ItemService:
         item_model = await self.item_repository.get_by_id(item_id)
         return item_to_schema(item_model) if item_model else None
 
+    async def get_by_path(self, path: str) -> ItemType | None:
+        """Returns the item with the given path, or None if it doesn't exist"""
+        item_model = await self.item_repository.get_by_path(path)
+        return item_to_schema(item_model) if item_model else None
+
     async def update(self, item_id: UUID, item: ItemInput) -> ItemType | None:
         """Updates an item and its fields."""
         item_model = await self.item_repository.get_by_id(item_id)

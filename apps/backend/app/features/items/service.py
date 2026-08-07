@@ -1,6 +1,7 @@
 from uuid import UUID
 import posixpath
-from typing import Any
+from typing import Any, Type, Set, TypeVar
+from sqlalchemy import inspect
 from sqlalchemy.orm import selectinload
 
 from app.features.templates import TemplateRepository
@@ -13,12 +14,40 @@ from .repository import ItemRepository, ItemFieldRepository
 from .graphql import ItemFieldInput, ItemType, ItemFieldType, ItemInput
 from .mapper import item_to_schema, item_field_to_schema, item_input_to_model
 
+T = TypeVar("T")
+
+def _clone_model_instance(instance: T, exclude_fields: Set[str]) -> T:
+    """Clones a flat SQLAlchemy 2.0 object, automatically skipping IDs,
+
+    internal states, and any nested relationships.
+    """
+    model_class: Type[T] = instance.__class__
+    mapper = inspect(model_class)
+
+    if instance is None or mapper is None:
+        raise ValueError("Invalid model")
+
+    # 1. Dynamically find primary keys (ID) to ensure they are excluded
+    pk_fields = {key.name for key in mapper.primary_key}
+    full_exclude = pk_fields.union(exclude_fields)
+
+    # 2. Extract column data while explicitly bypassing relationship fields
+    clean_data: dict[str, Any] = {}
+    for column in mapper.column_attrs:
+        if column.key not in full_exclude:
+            clean_data[column.key] = getattr(instance, column.key)
+
+    # 3. Instantiate an entirely new, detached object
+    return model_class(**clean_data)
+
 class ItemService:
     def __init__(
             self,
             item_repository: ItemRepository,
+            item_field_repository: ItemFieldRepository,
             template_repository: TemplateRepository):
         self.item_repository = item_repository
+        self.item_field_repository = item_field_repository
         self.template_repository = template_repository
 
     async def _generate_item_path(self, item: Item) -> str:
@@ -168,6 +197,106 @@ class ItemService:
 
         return item_to_schema(item)
 
+    async def _determine_name(self, item_name: str, parent_id: UUID) -> str:
+        """
+        Iteratively checks for names. If name is unavailable, prefixes with `copy-of` to the existing name.
+        If that's also unavailable then starts adding suffix from 1 to 20, before raising an Error.
+        Example. item_name: author. Iteratively assigns `copy-of-author, copy-of-author-1, copy-of-author-2, ...
+        copy-of-author-20`
+        """
+        if await self.item_repository.is_name_available(parent_id, item_name):
+            return item_name
+
+        i = 0
+        while(True):
+            if i>=20:
+                raise ValueError("Please rename few items under the parent before copying.")
+            new_name = f"copy-of-{item_name}"
+            if i != 0:
+                new_name += f"-{i}"
+            if await self.item_repository.is_name_available(parent_id, new_name):
+                return new_name
+            i += 1
+
+    async def _copy_item_fields(self, original_item_id: UUID, new_item_id: UUID) -> None:
+        item_fields = await self.item_field_repository.get_by_item_id(original_item_id)
+
+        if len(item_fields) == 0:
+            return
+
+        new_item_fields = []
+        for item_field in item_fields:
+            new_item_field = _clone_model_instance(item_field, set([
+                "id",
+                "created_at",
+                "updated_at",
+                "item_id"
+            ]))
+            new_item_field.item_id = new_item_id
+            new_item_fields.append(new_item_field)
+
+        await self.item_field_repository.create_all(new_item_fields)
+
+    async def _recursive_item_copy(self, item: Item, parent: Item, is_root: bool = False) -> Item:
+        """Recursively copies items and it's children using DFS approach. Also copies all the Item Fields."""
+
+        # get name for new item
+        new_item_name = await self._determine_name(item.name, parent.id) if is_root else item.name
+
+        # determine new path
+        new_path = posixpath.join(parent.path, new_item_name)
+
+        # create new Item object
+        new_item = _clone_model_instance(item, set([
+            "id",
+            "created_at",
+            "updated_at",
+            "name",
+            "path",
+            "parent_id"
+            ])
+        )
+
+        # update props of new fields
+        new_item.name = new_item_name
+        new_item.path = new_path
+        new_item.parent_id = parent.id
+
+        # save in DB to get UUID.
+        new_item = await self.item_repository.create(new_item)
+
+        # copy all the item fields
+        await self._copy_item_fields(item.id, new_item.id)
+
+        # DFS
+        children = await self.item_repository.get_children(item.id)
+        for child in children:
+            await self._recursive_item_copy(child, new_item)
+
+        return new_item
+
+    async def copy(self, item_id: UUID, parent_id: UUID) -> ItemType:
+        """Copy an item and its subtree, under different item."""
+
+        if item_id == parent_id:
+            raise ValueError("Invalid copy action.")
+
+        item = await self.item_repository.get_by_id(item_id, selectinload(Item.parent))
+        parent = await self.item_repository.get_by_id(parent_id)
+
+        if item is None:
+            raise ValueError("Item not found.")
+
+        if parent is None:
+            raise ValueError("Parent not found.")
+
+        if parent.path.startswith(item.path + "/"):
+            raise ValueError("Cannot copy an item into its own descendant.")
+
+        new_item = await self._recursive_item_copy(item, parent, True)
+        await self.item_repository.db.commit()
+
+        return item_to_schema(new_item)
 
 class ItemFieldService:
     def __init__(self, item_field_repository: ItemFieldRepository):

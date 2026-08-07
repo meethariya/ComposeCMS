@@ -22,6 +22,15 @@ class BaseRepository(Generic[ModelType]):
         await self.db.refresh(obj)
         return obj
 
+    async def create_all(self, objs: list[ModelType], is_refresh_required: bool = False) -> list[ModelType]:
+        self.db.add_all(objs)
+        await self.db.flush()
+
+        if is_refresh_required:
+            [await self.db.refresh(item) for item in objs]
+
+        return objs
+
     async def get_by_id(self, obj_id: UUID, *options: ExecutableOption) -> ModelType | None:
         stmt = select(self.model).where(self.model.id == obj_id)
         if options:

@@ -46,6 +46,15 @@ class ItemMutation:
     ) -> ItemType:
         return await info.context.services.items.move(item_id, parent_id)
 
+    @strawberry.mutation
+    async def copy_item(
+        self,
+        info: Info["Context"],
+        item_id: UUID,
+        parent_id: UUID
+    ) -> ItemType:
+        return await info.context.services.items.copy(item_id, parent_id)
+
 
 @strawberry.type
 class ItemFieldQuery:

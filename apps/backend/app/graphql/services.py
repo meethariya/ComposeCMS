@@ -61,6 +61,7 @@ class ServiceFactory:
         if self._items is None:
             self._items = ItemService(
                 ItemRepository(self.db),
+                ItemFieldRepository(self.db),
                 TemplateRepository(self.db)
             )
         return self._items

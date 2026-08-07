@@ -41,6 +41,19 @@ class ItemRepository(BaseRepository[Item]):
         result = await self.db.scalars(stmt)
         return list(result.all())
 
+    async def is_name_available(self, parent_id: UUID, name: str) -> bool:
+        """Returns true if name is available or else False."""
+        stmt = (
+            select(Item.name)
+            .where(
+                Item.parent_id == parent_id,
+                Item.name == name
+            )
+            .limit(1)
+        )
+        result = await self.db.scalar(stmt)
+        return result is None
+
 class ItemFieldRepository(BaseRepository[ItemField]):
     def __init__(self, db: AsyncSession):
         super().__init__(db, ItemField)

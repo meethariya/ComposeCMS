@@ -1,7 +1,7 @@
 'use client';
 
+import { ThemeContext } from '@/contexts/themeContext';
 import { createAppTheme } from '@/theme/theme';
-import { ThemeContext } from '@contexts/themeContext';
 import { PaletteMode } from '@mui/material';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import { useMemo, useState } from 'react';

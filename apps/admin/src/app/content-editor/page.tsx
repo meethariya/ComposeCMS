@@ -1,11 +1,29 @@
-'use client';
+import Grid from '@mui/material/Grid';
+import type { Metadata } from 'next';
 
-import { Typography } from '@mui/material';
+import ContentTree from '@/components/ContentTree/ContentTree';
+import Editor from '@/components/Editor/Editor';
+import MetadataSection from '@/components/Metadata/Metadata';
+
+export const metadata: Metadata = {
+  title: 'ComposeCMS | Content Editor',
+  description: 'Content editor for Opensource CMS tool for educational purpose.',
+};
 
 export default function Home() {
   return (
-    <Typography variant="h1" component="h1">
-      Content editor page
-    </Typography>
+    <div className="content-editor">
+      <Grid container>
+        <Grid size={{ xs: 12, md: 3, lg: 2 }}>
+          <ContentTree />
+        </Grid>
+        <Grid size={{ xs: 12, md: 6, lg: 7 }}>
+          <Editor />
+        </Grid>
+        <Grid size={{ xs: 12, md: 3, lg: 3 }}>
+          <MetadataSection />
+        </Grid>
+      </Grid>
+    </div>
   );
 }

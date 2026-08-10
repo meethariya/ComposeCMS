@@ -1,0 +1,7 @@
+.tree {
+  height: calc(100vh - var(--header-height, 60px));
+  width: inherit;
+  position: fixed;
+  left: 0;
+  overflow: auto;
+}

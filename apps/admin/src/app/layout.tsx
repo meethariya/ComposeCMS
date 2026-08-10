@@ -1,8 +1,10 @@
+import Header from '@/components/Header/Header';
 import { inter } from '@/fonts/inter';
-import Header from '@components/Header/Header';
-import '@scss/global.scss';
 import type { Metadata } from 'next';
+
 import Providers from './providers';
+
+import '@/assets/scss/global.scss';
 
 export const metadata: Metadata = {
   title: 'ComposeCMS',

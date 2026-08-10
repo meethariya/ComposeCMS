@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 
-const ClientSideCustomRichTextEditor = dynamic(() => import('@utils/CustomRichTextEditor'), {
+const ClientSideCustomRichTextEditor = dynamic(() => import('@/utils/CustomRichTextEditor'), {
   ssr: false,
 });
 

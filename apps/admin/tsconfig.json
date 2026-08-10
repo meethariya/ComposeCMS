@@ -20,14 +20,6 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@scss/*": ["./src/assets/scss/*"],
-      "@components/*": ["./src/components/*"],
-      "@atoms/*": ["./src/atoms/*"],
-      "@contexts/*": ["./src/contexts/*"],
-      "@graphql/*": ["./src/graphql/*"],
-      "@hooks/*": ["./src/hooks/*"],
-      "@utils/*": ["./src/utils/*"],
-      "@providers/*": ["./src/providers/*"],
     }
   },
   "include": [

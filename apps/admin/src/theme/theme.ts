@@ -42,6 +42,66 @@ export const createAppTheme = (mode: PaletteMode) => {
 
     typography: {
       fontFamily: 'var(--font-inter), sans-serif',
+
+      fontSize: 14,
+
+      h1: {
+        fontSize: '1.5rem', // 24px
+        fontWeight: 600,
+      },
+
+      h2: {
+        fontSize: '1.375rem', // 22px
+        fontWeight: 600,
+      },
+
+      h3: {
+        fontSize: '1.25rem', // 20px
+        fontWeight: 600,
+      },
+
+      h4: {
+        fontSize: '1.125rem', // 18px
+        fontWeight: 600,
+      },
+
+      h5: {
+        fontSize: '1rem', // 16px
+        fontWeight: 600,
+      },
+
+      h6: {
+        fontSize: '0.9375rem', // 15px
+        fontWeight: 600,
+      },
+
+      body1: {
+        fontSize: '0.875rem', // 14px
+      },
+
+      body2: {
+        fontSize: '0.8125rem', // 13px
+      },
+
+      subtitle1: {
+        fontSize: '0.875rem', // 14px
+        fontWeight: 500,
+      },
+
+      subtitle2: {
+        fontSize: '0.8125rem', // 13px
+        fontWeight: 500,
+      },
+
+      caption: {
+        fontSize: '0.75rem', // 12px
+      },
+
+      button: {
+        fontSize: '0.8125rem', // 13px
+        fontWeight: 500,
+        textTransform: 'none',
+      },
     },
 
     shape: {

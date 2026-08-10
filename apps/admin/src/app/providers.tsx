@@ -1,7 +1,9 @@
 'use client';
 
-import ApolloProvider from '@providers/ApolloProvider';
-import ThemeProvider from '@providers/ThemeProvider';
+import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
+
+import ApolloProvider from '@/providers/ApolloProvider';
+import ThemeProvider from '@/providers/ThemeProvider';
 
 interface ProvidersProps {
   children: React.ReactNode;
@@ -9,8 +11,10 @@ interface ProvidersProps {
 
 export default function Providers({ children }: ProvidersProps) {
   return (
-    <ThemeProvider>
-      <ApolloProvider>{children}</ApolloProvider>
-    </ThemeProvider>
+    <AppRouterCacheProvider>
+      <ThemeProvider>
+        <ApolloProvider>{children}</ApolloProvider>
+      </ThemeProvider>
+    </AppRouterCacheProvider>
   );
 }

@@ -1,12 +1,13 @@
 {
-  "name": "admin",
+  "name": "ComposeCMS",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "codegen": "graphql-codegen --config codegen.ts"
   },
   "dependencies": {
     "@apollo/client": "^4.2.10",
@@ -16,6 +17,7 @@
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^9.3.1",
     "@mui/material": "^9.3.1",
+    "@mui/material-nextjs": "^9.3.0",
     "@mui/x-tree-view": "^9.11.0",
     "ckeditor5": "^48.4.0",
     "graphql": "^16.14.2",
@@ -26,6 +28,9 @@
     "sass": "^1.102.0"
   },
   "devDependencies": {
+    "@graphql-codegen/cli": "^7.2.0",
+    "@graphql-codegen/near-operation-file-preset": "^5.2.1",
+    "@graphql-codegen/typescript-operations": "^6.1.5",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

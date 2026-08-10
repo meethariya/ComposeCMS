@@ -7,7 +7,7 @@ import IconButton from '@mui/material/IconButton';
 import Image from 'next/image';
 import Link from 'next/link';
 
-import { useAppTheme } from '@contexts/themeContext';
+import { useAppTheme } from '@/contexts/themeContext';
 import styles from './Header.module.scss';
 
 export default function Header() {
@@ -21,6 +21,8 @@ export default function Header() {
           src={mode === 'dark' ? 'logo-dark.svg' : 'logo-light.svg'}
           width={150}
           height={50}
+          loading="eager"
+          fetchPriority="high"
         />
       </Link>
       <div className={styles.right_side}>
@@ -30,6 +32,7 @@ export default function Header() {
             width: 'min-content',
             aspectRatio: 1,
           }}
+          aria-label="theme-switcher"
         >
           {mode === 'light' ? <DarkModeIcon /> : <LightModeIcon />}
         </IconButton>

@@ -1,0 +1,29 @@
+.nodeWrapper {
+  list-style: none;
+}
+
+.nodeItem {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-start;
+  padding-left: 0.5rem;
+}
+
+.childrenList {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.nodeName {
+  flex: 1;
+  cursor: pointer;
+}
+
+.nodePointer {
+  cursor: pointer;
+}

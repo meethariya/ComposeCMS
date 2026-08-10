@@ -1,4 +1,5 @@
 import { inter } from '@/fonts/inter';
+import Header from '@components/Header/Header';
 import '@scss/global.scss';
 import type { Metadata } from 'next';
 import Providers from './providers';
@@ -12,7 +13,11 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={`${inter.variable}`}>
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          <Header />
+          <main>{children}</main>
+          <footer></footer>
+        </Providers>
       </body>
     </html>
   );

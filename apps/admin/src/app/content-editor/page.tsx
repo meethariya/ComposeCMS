@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import ContentTree from '@/components/ContentTree/ContentTree';
 import Editor from '@/components/Editor/Editor';
 import MetadataSection from '@/components/Metadata/Metadata';
+import ItemProvider from '@/providers/ItemProvider';
 
 export const metadata: Metadata = {
   title: 'ComposeCMS | Content Editor',
@@ -14,15 +15,17 @@ export default function Home() {
   return (
     <div className="content-editor">
       <Grid container>
-        <Grid size={{ xs: 12, md: 3, lg: 2 }}>
-          <ContentTree />
-        </Grid>
-        <Grid size={{ xs: 12, md: 6, lg: 7 }}>
-          <Editor />
-        </Grid>
-        <Grid size={{ xs: 12, md: 3, lg: 3 }}>
-          <MetadataSection />
-        </Grid>
+        <ItemProvider>
+          <Grid size={{ xs: 12, md: 3, lg: 2 }}>
+            <ContentTree />
+          </Grid>
+          <Grid size={{ xs: 12, md: 6, lg: 7 }}>
+            <Editor />
+          </Grid>
+          <Grid size={{ xs: 12, md: 3, lg: 3 }}>
+            <MetadataSection />
+          </Grid>
+        </ItemProvider>
       </Grid>
     </div>
   );

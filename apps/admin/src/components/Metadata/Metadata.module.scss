@@ -1,0 +1,22 @@
+.metadataSection {
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-direction: column;
+
+  width: inherit;
+  height: calc(100vh - var(--header-height));
+  overflow: auto;
+
+  padding: 1rem;
+
+  position: fixed;
+  right: 0;
+
+  &:has(.loader) {
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+}

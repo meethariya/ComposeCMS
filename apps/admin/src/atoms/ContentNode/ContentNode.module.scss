@@ -19,8 +19,10 @@
   gap: 0.25rem;
 }
 
-.nodeName {
-  flex: 1;
+.nodeButton {
+  background-color: transparent;
+  border: none;
+  outline: none;
   cursor: pointer;
 }
 

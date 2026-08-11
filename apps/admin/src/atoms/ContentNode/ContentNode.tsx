@@ -1,9 +1,13 @@
+'use client';
+
+import { useItemContext } from '@/contexts/itemContext';
 import {
   GetContentChildrenNodesDocument,
   GetContentNodeDocument,
   GetContentNodeQuery,
+  GetItemByIdDocument,
 } from '@/graphql/queries/items.generated';
-import { useQuery } from '@apollo/client/react';
+import { useLazyQuery, useQuery } from '@apollo/client/react';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import Pending from '@mui/icons-material/Pending';
@@ -24,12 +28,42 @@ export default function ContentNode(props: Props) {
   const [childLoading, setChildLoading] = useState(false);
   const depth = props.depth ?? 0;
 
+  const contextValue = useItemContext();
+  const setContextItem = contextValue.setItem;
+  const setContextLoading = contextValue.setLoading;
+  const setContextError = contextValue.setError;
+
   const shouldFetchNode = !props.node;
   const { data, loading, error } = useQuery(GetContentNodeDocument, {
     variables: { path: props.path },
     skip: !shouldFetchNode,
   });
   const item = props.node ?? data?.item;
+
+  const [loadItemQuery, { data: itemQueryData, loading: itemLoading, error: itemError }] =
+    useLazyQuery(GetItemByIdDocument);
+
+  useEffect(() => {
+    setContextItem(itemQueryData?.item);
+  }, [itemQueryData, setContextItem]);
+
+  useEffect(() => {
+    setContextLoading(itemLoading);
+  }, [setContextLoading, itemLoading]);
+
+  useEffect(() => {
+    setContextError(itemError);
+  }, [setContextError, itemError]);
+
+  function loadItem() {
+    if (!item) return;
+
+    loadItemQuery({
+      variables: {
+        id: item.id,
+      },
+    });
+  }
 
   return (
     <li className={styles.nodeWrapper}>
@@ -55,11 +89,13 @@ export default function ContentNode(props: Props) {
         )}
 
         {loading ? (
-          <Skeleton variant="text" className={styles.nodeName} />
+          <Skeleton variant="text" sx={{ width: '100%' }} />
+        ) : !item || error ? (
+          <Typography className={styles.nodeName}> Error fetching data</Typography>
         ) : (
-          <Typography className={styles.nodeName}>
-            {!item || error ? 'Error fetching data' : item.displayName}
-          </Typography>
+          <button className={styles.nodeButton} onClick={loadItem}>
+            {item.displayName}
+          </button>
         )}
       </div>
 

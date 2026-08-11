@@ -1,9 +1,9 @@
 import Grid from '@mui/material/Grid';
 import type { Metadata } from 'next';
 
-import ContentTree from '@/components/ContentTree/ContentTree';
-import Editor from '@/components/Editor/Editor';
-import MetadataSection from '@/components/Metadata/Metadata';
+import ContentTree from '@/components/Content-Editor/ContentTree/ContentTree';
+import Editor from '@/components/Content-Editor/Editor/Editor';
+import MetadataSection from '@/components/Content-Editor/Metadata/Metadata';
 import ItemProvider from '@/providers/ItemProvider';
 
 export const metadata: Metadata = {

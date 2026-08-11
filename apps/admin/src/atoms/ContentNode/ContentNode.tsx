@@ -10,7 +10,7 @@ import {
 import { useLazyQuery, useQuery } from '@apollo/client/react';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import Pending from '@mui/icons-material/Pending';
+import { Box, IconButton } from '@mui/material';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 import { Dispatch, SetStateAction, useEffect, useState } from 'react';
@@ -67,27 +67,18 @@ export default function ContentNode(props: Props) {
 
   return (
     <li className={styles.nodeWrapper}>
-      <div className={styles.nodeItem} style={{ paddingLeft: `${depth * 1.25}rem` }}>
-        {loading ? (
-          <Pending />
-        ) : expanded ? (
-          childLoading ? (
-            <Pending />
-          ) : (
-            <KeyboardArrowDownIcon
-              onClick={() => setExpanded(!expanded)}
-              className={styles.nodePointer}
-              role="button"
-            />
-          )
-        ) : (
-          <ChevronRightIcon
-            onClick={() => setExpanded(!expanded)}
-            className={styles.nodePointer}
-            role="button"
-          />
-        )}
-
+      <Box className={styles.nodeItem} sx={{ paddingLeft: `${depth * 1.25}rem` }}>
+        <IconButton
+          onClick={() => setExpanded(!expanded)}
+          loading={loading || (expanded && childLoading)}
+          sx={{
+            height: 12,
+            width: 12,
+            padding: 0,
+          }}
+        >
+          {expanded ? <KeyboardArrowDownIcon /> : <ChevronRightIcon />}
+        </IconButton>
         {loading ? (
           <Skeleton variant="text" sx={{ width: '100%' }} />
         ) : !item || error ? (
@@ -97,7 +88,7 @@ export default function ContentNode(props: Props) {
             {item.displayName}
           </button>
         )}
-      </div>
+      </Box>
 
       {item && expanded && (
         <ContentNodeChildren parentId={item.id} setLoader={setChildLoading} depth={depth + 1} />

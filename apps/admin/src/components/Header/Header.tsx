@@ -8,6 +8,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { useAppTheme } from '@/contexts/themeContext';
+import Avatar from '@mui/material/Avatar';
 import styles from './Header.module.scss';
 
 export default function Header() {
@@ -36,7 +37,15 @@ export default function Header() {
         >
           {mode === 'light' ? <DarkModeIcon /> : <LightModeIcon />}
         </IconButton>
-        <Image className={styles.profile} alt="profile" src="/avatar.jpg" height={30} width={30} />
+        <Avatar
+          alt="profile"
+          src="/avatar.jpg"
+          sx={{
+            height: 30,
+            width: 30,
+          }}
+        />
+        {/* <Image className={styles.profile} alt="profile" src="" height={30} width={30} /> */}
       </div>
     </Container>
   );

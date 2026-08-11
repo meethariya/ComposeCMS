@@ -1,5 +1,6 @@
 .nodeWrapper {
   list-style: none;
+  padding: 0.5rem 0;
 }
 
 .nodeItem {
@@ -16,16 +17,11 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
 }
 
 .nodeButton {
   background-color: transparent;
   border: none;
   outline: none;
-  cursor: pointer;
-}
-
-.nodePointer {
   cursor: pointer;
 }

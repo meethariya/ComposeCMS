@@ -1,9 +1,10 @@
 'use client';
 
-import { Box, Typography } from '@mui/material';
+import { Box, Divider, Typography } from '@mui/material';
 import CircularProgress from '@mui/material/CircularProgress';
 
-import TextInput from '@/components/Forms/Fields/Text';
+import FieldResolver, { getValidationRules } from '@/atoms/FieldResolver/FieldResolver';
+import TextField from '@/components/Forms/Fields/Text/Text';
 import FormContainer from '@/components/Forms/FormContainer/FormContainer';
 import ContentEditorSubmit from '@/components/Forms/Submissions/ContentEditorForm/ContenEditorSubmit';
 import ContentEditorReset from '@/components/Forms/Submissions/ContentEditorForm/ContentEditorReset';
@@ -22,7 +23,7 @@ export default function Editor() {
       ) : !item ? (
         <div className={styles.plainBg}></div>
       ) : (
-        <FormContainer key={item.id}>
+        <FormContainer key={`form-${item.id}`}>
           <Box
             sx={{
               display: 'flex',
@@ -45,16 +46,66 @@ export default function Editor() {
               <ContentEditorReset />
             </Box>
           </Box>
-          <TextInput
+          <TextField
             name="name"
             label="Name"
             defaultValue={item.name}
+            description="Name of the item"
+            isShared
+            isUnversioned
             rules={{
               required: 'Name is required',
             }}
           />
-          <TextInput name="displayName" label="Display Name" defaultValue={item.displayName} />
-          <TextInput name="description" label="Description" defaultValue={item.description ?? ''} />
+          <TextField
+            name="displayName"
+            label="Display Name"
+            defaultValue={item.displayName}
+            description="Display name of the item"
+            isShared
+            isUnversioned
+          />
+          <TextField
+            name="description"
+            label="Description"
+            defaultValue={item.description}
+            description="Description of the item"
+            isShared
+            isUnversioned
+          />
+          <Divider sx={{ borderWidth: 1, margin: '2rem 0' }} />
+          <Typography variant="h4" sx={{ marginBottom: '2rem' }}>
+            Fields
+          </Typography>
+          <Box
+            className="field-iterator"
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1rem',
+              flexWrap: 'nowrap',
+              justifyContent: 'flex-start',
+              alignItems: 'flex-start',
+            }}
+          >
+            {item.fields.map((field) => {
+              return (
+                <FieldResolver
+                  key={field.id}
+                  description={field.templateField.description}
+                  isShared={field.templateField.isShared}
+                  isUnversioned={field.templateField.isUnversioned}
+                  label={field.templateField.displayName ?? field.templateField.name}
+                  name={field.templateField.name}
+                  source={field.templateField.source}
+                  type={field.templateField.fieldType}
+                  disabled={false}
+                  value={field.value}
+                  rules={getValidationRules(field.templateField)}
+                />
+              );
+            })}
+          </Box>
         </FormContainer>
       )}
     </section>

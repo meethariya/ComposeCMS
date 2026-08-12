@@ -1,15 +1,14 @@
-import { UUID } from 'crypto';
 import type FieldType from './FieldType';
 
 type TemplateField = {
-  id: UUID;
+  id: string;
   fieldType: FieldType;
   name: string;
   displayName: string | null;
   description: string | null;
   source: string | null;
   defaultValue: JSON | null;
-  sort_order: number;
+  sortOrder: number;
   isShared: boolean;
   isUnversioned: boolean;
   isRequired: boolean;

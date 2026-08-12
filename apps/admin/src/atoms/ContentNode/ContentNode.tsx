@@ -7,13 +7,13 @@ import {
   GetContentNodeQuery,
   GetItemByIdDocument,
 } from '@/graphql/queries/items.generated';
+import { ErrorLike } from '@apollo/client';
 import { useLazyQuery, useQuery } from '@apollo/client/react';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { Box, IconButton } from '@mui/material';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
-import { Dispatch, SetStateAction, useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import styles from './ContentNode.module.scss';
 
 type Props = {
@@ -25,7 +25,8 @@ type Props = {
 
 export default function ContentNode(props: Props) {
   const [expanded, setExpanded] = useState(props.defaultExpanded ?? false);
-  const [childLoading, setChildLoading] = useState(false);
+  const [childrenLoaded, setChildrenLoaded] = useState(props.defaultExpanded ?? false);
+
   const depth = props.depth ?? 0;
 
   const contextValue = useItemContext();
@@ -40,44 +41,73 @@ export default function ContentNode(props: Props) {
   });
   const item = props.node ?? data?.item;
 
-  const [loadItemQuery, { data: itemQueryData, loading: itemLoading, error: itemError }] =
-    useLazyQuery(GetItemByIdDocument);
+  const [
+    loadItemQuery,
+    { data: contextItemData, loading: contextItemLoading, error: contextItemError },
+  ] = useLazyQuery(GetItemByIdDocument);
 
-  useEffect(() => {
-    setContextItem(itemQueryData?.item);
-  }, [itemQueryData, setContextItem]);
+  function toggleExpanded() {
+    setExpanded((prev) => {
+      const next = !prev;
 
-  useEffect(() => {
-    setContextLoading(itemLoading);
-  }, [setContextLoading, itemLoading]);
+      if (next) {
+        setChildrenLoaded(true);
+      }
 
-  useEffect(() => {
-    setContextError(itemError);
-  }, [setContextError, itemError]);
+      return next;
+    });
+  }
 
-  function loadItem() {
+  async function loadItem() {
     if (!item) return;
 
-    loadItemQuery({
-      variables: {
-        id: item.id,
-      },
-    });
+    if (
+      (contextItemData && contextItemData.item) ||
+      (contextItemError && contextItemError.message)
+    ) {
+      setContextItem(contextItemData?.item);
+      setContextLoading(contextItemLoading);
+      setContextError(contextItemError);
+      return;
+    }
+
+    setContextLoading(true);
+    setContextError(undefined);
+
+    try {
+      const result = await loadItemQuery({
+        variables: {
+          id: item.id,
+        },
+      });
+
+      if (result.error) setContextError(result.error);
+      else setContextItem(result.data?.item);
+    } catch (error) {
+      setContextError(error as ErrorLike);
+    } finally {
+      setContextLoading(false);
+    }
   }
 
   return (
     <li className={styles.nodeWrapper}>
       <Box className={styles.nodeItem} sx={{ paddingLeft: `${depth * 1.25}rem` }}>
         <IconButton
-          onClick={() => setExpanded(!expanded)}
-          loading={loading || (expanded && childLoading)}
+          onClick={toggleExpanded}
+          aria-label={expanded ? 'close' : 'open'}
           sx={{
             height: 12,
             width: 12,
             padding: 0,
           }}
         >
-          {expanded ? <KeyboardArrowDownIcon /> : <ChevronRightIcon />}
+          <ChevronRightIcon
+            sx={{
+              transition: 'transform 150ms ease-in-out',
+              ...(expanded ? { transform: 'rotate(90deg)' } : {}),
+            }}
+          />
         </IconButton>
         {loading ? (
           <Skeleton variant="text" sx={{ width: '100%' }} />
@@ -90,31 +120,44 @@ export default function ContentNode(props: Props) {
         )}
       </Box>
 
-      {item && expanded && (
-        <ContentNodeChildren parentId={item.id} setLoader={setChildLoading} depth={depth + 1} />
+      {item && childrenLoaded && (
+        <div hidden={!expanded}>
+          <ContentNodeChildren parentId={item.id} depth={depth + 1} />
+        </div>
       )}
     </li>
   );
 }
 
-function ContentNodeChildren({
+const ContentNodeChildren = memo(function ContentNodeChildren({
   parentId,
-  setLoader,
   depth,
 }: {
   parentId: string;
-  setLoader: Dispatch<SetStateAction<boolean>>;
   depth: number;
 }) {
+  console.log('CHILDREN RENDER', parentId);
+
+  useEffect(() => {
+    console.log('CHILDREN MOUNT', parentId);
+
+    return () => {
+      console.log('CHILDREN UNMOUNT', parentId);
+    };
+  }, [parentId]);
+
   const { data, loading, error } = useQuery(GetContentChildrenNodesDocument, {
     variables: { id: parentId },
   });
 
-  useEffect(() => {
-    setLoader(loading);
-  }, [setLoader, loading]);
-
   const children = data?.item?.children;
+
+  if (loading)
+    return (
+      <Box sx={{ width: '100%', paddingLeft: `${depth * 1.25}rem`, marginTop: '0.5rem' }}>
+        <Skeleton variant="text" />
+      </Box>
+    );
 
   if (!loading && (!children || error)) return <Typography>Error fetching data</Typography>;
 
@@ -125,4 +168,4 @@ function ContentNodeChildren({
       ))}
     </ul>
   );
-}
+});

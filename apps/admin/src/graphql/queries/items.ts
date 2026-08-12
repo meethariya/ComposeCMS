@@ -13,6 +13,7 @@ export const CONTENT_NODE = gql`
 export const CONTENT_CHILDREN_NODES = gql`
   query GetContentChildrenNodes($id: UUID!) {
     item(id: $id) {
+      id
       children {
         id
         displayName
@@ -45,6 +46,7 @@ export const GET_ITEM_BY_ID = gql`
         id
         templateField {
           id
+          name
           displayName
           description
           source
@@ -58,6 +60,13 @@ export const GET_ITEM_BY_ID = gql`
           maxLength
           minValue
           maxValue
+          fieldType {
+            id
+            name
+            displayName
+            description
+            storageType
+          }
         }
         value
         updatedAt

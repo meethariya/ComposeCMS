@@ -1,9 +1,15 @@
-import { UUID } from 'crypto';
-
-export type StorageType = 'string' | 'integer' | 'float' | 'boolean' | 'json' | 'datetime' | 'uuid';
+export enum StorageType {
+  STRING = 'string',
+  INTEGER = 'integer',
+  FLOAT = 'float',
+  BOOLEAN = 'boolean',
+  JSON = 'json',
+  DATETIME = 'datetime',
+  UUID = 'uuid',
+}
 
 type FieldType = {
-  id: UUID;
+  id: string;
   name: string;
   displayName: string;
   description: string | null;

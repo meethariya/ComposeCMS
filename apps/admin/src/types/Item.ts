@@ -8,7 +8,7 @@ type Item = {
   displayName: string;
   description: string | null;
   path: string;
-  sort_order: number;
+  sortOrder: number;
   templateId: UUID;
   template: Template;
   parent: Item | null;

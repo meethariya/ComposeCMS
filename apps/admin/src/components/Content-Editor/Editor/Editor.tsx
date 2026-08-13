@@ -5,16 +5,20 @@ import CircularProgress from '@mui/material/CircularProgress';
 
 import FieldResolver, { getValidationRules } from '@/atoms/FieldResolver/FieldResolver';
 import FieldWrapper from '@/atoms/FieldWrapper/FieldWrapper';
+import NumberInput from '@/components/Forms/Fields/Number/Number';
 import TextField from '@/components/Forms/Fields/Text/Text';
 import TextArea from '@/components/Forms/Fields/TextArea/TextArea';
 import FormContainer from '@/components/Forms/FormContainer/FormContainer';
 import ContentEditorSubmit from '@/components/Forms/Submissions/ContentEditorForm/ContenEditorSubmit';
 import ContentEditorReset from '@/components/Forms/Submissions/ContentEditorForm/ContentEditorReset';
 import { useItemContext } from '@/contexts/itemContext';
+import buildItemDefaultValues from '@/utils/buildItemDefaultValues';
 import styles from './Editor.module.scss';
 
 export default function Editor() {
   const { item, loading, error } = useItemContext();
+
+  const defaultValues = buildItemDefaultValues(item);
 
   return (
     <section className={styles.editorSection}>
@@ -25,7 +29,7 @@ export default function Editor() {
       ) : !item ? (
         <div className={styles.plainBg}></div>
       ) : (
-        <FormContainer key={`form-${item.id}`}>
+        <FormContainer key={`form-${item.id}`} defaultValues={defaultValues}>
           <Box
             sx={{
               display: 'flex',
@@ -60,7 +64,6 @@ export default function Editor() {
             <TextField
               name="item_name"
               id={item.id + '-name'}
-              defaultValue={item.name}
               rules={{
                 required: 'Name is required',
               }}
@@ -75,11 +78,7 @@ export default function Editor() {
             name="item_display_name"
             isRequired
           >
-            <TextField
-              name="item_display_name"
-              id={item.id + '-display-name'}
-              defaultValue={item.displayName}
-            />
+            <TextField name="item_display_name" id={item.id + '-display-name'} />
           </FieldWrapper>
           <FieldWrapper
             displayName="Description"
@@ -90,11 +89,18 @@ export default function Editor() {
             isUnversioned
             id={item.id + '-description'}
           >
-            <TextArea
-              name="item_description"
-              id={item.id + '-description'}
-              defaultValue={item.description}
-            />
+            <TextArea name="item_description" id={item.id + '-description'} />
+          </FieldWrapper>
+          <FieldWrapper
+            displayName="Sort Order"
+            name="item_sort_order"
+            description="Ascending order"
+            isRequired={true}
+            isShared
+            isUnversioned
+            id={item.id + '-sort_order'}
+          >
+            <NumberInput name="item_sort_order" id={item.id + '-sort_order'} />
           </FieldWrapper>
           <Divider sx={{ borderWidth: 1, margin: '2rem 0' }} />
           <Typography variant="h4" sx={{ marginBottom: '2rem' }}>
@@ -124,7 +130,6 @@ export default function Editor() {
                   source={field.templateField.source}
                   type={field.templateField.fieldType}
                   disabled={false}
-                  defaultValue={field.value}
                   rules={getValidationRules(field.templateField)}
                 />
               );

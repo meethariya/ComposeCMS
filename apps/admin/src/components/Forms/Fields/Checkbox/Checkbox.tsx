@@ -5,33 +5,12 @@ import MuiCheckbox from '@mui/material/Checkbox';
 import FormHelperText from '@mui/material/FormHelperText';
 import { useController, useFormContext } from 'react-hook-form';
 
-function fieldTypeCaster(value: unknown): boolean {
-  if (value === undefined || value === null) return false;
-
-  if (typeof value === 'boolean') return value;
-
-  if (typeof value === 'string' || typeof value === 'bigint' || typeof value === 'number')
-    return Boolean(value);
-
-  return false;
-}
-
-export default function CheckboxField({
-  id,
-  name,
-  defaultValue,
-  disabled = false,
-  rules,
-  styles,
-}: FieldProps) {
+export default function CheckboxField({ id, name, disabled = false, rules, styles }: FieldProps) {
   const { control } = useFormContext();
-
-  const value = fieldTypeCaster(defaultValue);
 
   const { field, fieldState } = useController({
     name,
     control,
-    ...(value !== null ? { defaultValue: value } : {}),
     rules,
   });
 

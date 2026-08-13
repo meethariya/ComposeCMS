@@ -84,3 +84,19 @@ class ItemFieldInput:
     item_id: UUID
     template_field_id: UUID
     value: str | None
+
+@strawberry.input(name="UpdateItemFieldInput")
+class UpdateItemFieldInput:
+    """Input type for updating an item field"""
+    id: UUID
+    value: JSON | None = strawberry.UNSET
+
+@strawberry.input(name="UpdateItemInput")
+class UpdateItemInput:
+    """Input type for updating an item along with its fields."""
+    name: ValidatedName | None = strawberry.UNSET
+    display_name: str | None = strawberry.UNSET
+    description: str | None = strawberry.UNSET
+    sort_order: int | None = strawberry.UNSET
+
+    fields: List["UpdateItemFieldInput"] | None = strawberry.UNSET

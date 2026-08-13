@@ -3,7 +3,7 @@ from uuid import UUID
 from strawberry.types import Info
 from typing import TYPE_CHECKING
 
-from .graphql import ItemType, ItemInput, ItemFieldType, ItemFieldInput
+from .graphql import ItemType, ItemInput, ItemFieldType, ItemFieldInput, UpdateItemInput
 
 if TYPE_CHECKING:
     from app.graphql import Context
@@ -42,6 +42,15 @@ class ItemMutation:
         input: ItemInput,
     ) -> ItemType | None:
         return await info.context.services.items.update(id, input)
+
+    @strawberry.mutation
+    async def update_item_with_fields(
+        self,
+        info: Info["Context"],
+        id: UUID,
+        input: UpdateItemInput,
+    ) -> ItemType | None:
+        return await info.context.services.items.update_with_fields(id, input)
 
     @strawberry.mutation
     async def delete_item(self, info: Info["Context"], id: UUID) -> bool:

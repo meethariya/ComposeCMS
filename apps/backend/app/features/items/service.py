@@ -3,6 +3,7 @@ import posixpath
 from typing import Any, Type, Set, TypeVar
 from sqlalchemy import inspect
 from sqlalchemy.orm import selectinload
+from strawberry import UNSET
 
 from app.features.templates import TemplateRepository
 from app.core import validate_item_name, validate_field_value
@@ -11,7 +12,7 @@ from app.features.templates import TemplateField
 
 from .models import ItemField, Item
 from .repository import ItemRepository, ItemFieldRepository
-from .graphql import ItemFieldInput, ItemType, ItemFieldType, ItemInput
+from .graphql import ItemFieldInput, ItemType, ItemFieldType, ItemInput, UpdateItemInput
 from .mapper import item_to_schema, item_field_to_schema, item_input_to_model
 
 T = TypeVar("T")
@@ -39,6 +40,24 @@ def _clone_model_instance(instance: T, exclude_fields: Set[str]) -> T:
 
     # 3. Instantiate an entirely new, detached object
     return model_class(**clean_data)
+
+async def _validated_value(template_field: TemplateField, field_value: Any):
+    config = ValidationConfig(
+        required=template_field.is_required,
+        min_length=template_field.min_length,
+        max_length=template_field.max_length,
+        min_value=template_field.min_value,
+        max_value=template_field.max_value,
+        regex=template_field.regex
+    )
+
+    field_value = validate_field_value(
+        template_field.field_type.name,
+        field_value,
+        template_field.field_type.storage_type,
+        config
+    )
+    return field_value
 
 class ItemService:
     def __init__(
@@ -303,27 +322,46 @@ class ItemService:
 
         return item_to_schema(new_item)
 
+    async def update_with_fields(self, item_id: UUID, update_item: UpdateItemInput) -> ItemType | None:
+        """Update item's properties along with the fields supplied to it."""
+        item = await self.item_repository.get_by_id(item_id, selectinload(Item.fields))
+        if not item:
+            raise ValueError("Item not found.")
+
+        if update_item.name is not UNSET and update_item.name is not None and item.name != update_item.name:
+            item = await self._rename(item, update_item.name)
+
+        if update_item.display_name is not UNSET and update_item.display_name is not None and item.display_name != update_item.display_name:
+            item.display_name = update_item.display_name
+
+        if update_item.description is not UNSET:
+            item.description = update_item.description
+
+        if update_item.sort_order is not UNSET and update_item.sort_order is not None and item.sort_order != update_item.sort_order:
+            item.sort_order = update_item.sort_order
+
+        await self.item_repository.update(item)
+
+        if update_item.fields:
+            for field in update_item.fields:
+                if field.value is UNSET:
+                    continue
+
+                item_field_model = await self.item_field_repository.get_by_id(field.id)
+                if not item_field_model:
+                    raise ValueError(f"Item field {field.id} not found.")
+
+                validated_value = await _validated_value(item_field_model.template_field, field.value)
+                if item_field_model.value != validated_value:
+                    item_field_model.value = validated_value
+                    await self.item_field_repository.update(item_field_model)
+
+        await self.item_repository.db.commit()
+        return item_to_schema(item)
+
 class ItemFieldService:
     def __init__(self, item_field_repository: ItemFieldRepository):
         self.item_field_repository = item_field_repository
-
-    async def _validated_value(self, template_field: TemplateField, field_value: Any):
-        config = ValidationConfig(
-            required=template_field.is_required,
-            min_length=template_field.min_length,
-            max_length=template_field.max_length,
-            min_value=template_field.min_value,
-            max_value=template_field.max_value,
-            regex=template_field.regex
-        )
-
-        field_value = validate_field_value(
-            template_field.field_type.name,
-            field_value,
-            template_field.field_type.storage_type,
-            config
-        )
-        return field_value
 
     async def get(self, item_field_id: UUID) -> ItemFieldType | None:
         """Get item field by its ID"""
@@ -344,7 +382,7 @@ class ItemFieldService:
         if not item_field_model:
             return None
 
-        item_field_model.value = await self._validated_value(item_field_model.template_field, item_field.value)
+        item_field_model.value = await _validated_value(item_field_model.template_field, item_field.value)
 
         item_field_model = await self.item_field_repository.update(item_field_model)
         await self.item_field_repository.db.commit()

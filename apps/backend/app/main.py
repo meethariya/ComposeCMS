@@ -9,6 +9,10 @@ from app.graphql import get_context
 
 logger = logging.getLogger(__name__)
 
+"""
+To export schema: strawberry export-schema app.main:schema --output schema.graphql
+"""
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("ComposeCMS starting...")
@@ -18,8 +22,8 @@ async def lifespan(app: FastAPI):
     logger.info("ComposeCMS shutting down...")
 
 app = FastAPI(
-    title="ComposeCMS", 
-    version="0.1", 
+    title="ComposeCMS",
+    version="0.1",
     description="A lightweight headless CMS built with Next.js, FastAPI, GraphQL, and PostgreSQL for learning modern content architecture.",
     lifespan=lifespan
 )
@@ -36,8 +40,8 @@ app.add_middleware(
 
 graphql_router = GraphQLRouter(schema, context_getter=get_context, graphql_ide="graphiql")
 app.include_router(
-    graphql_router, 
-    prefix="/graphql", 
+    graphql_router,
+    prefix="/graphql",
     tags=["GraphQL"],
 )
 

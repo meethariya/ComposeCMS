@@ -76,7 +76,10 @@ type Mutation {
   deleteFieldType(id: UUID!): Boolean!
   createItem(input: ItemInput!): Item!
   updateItem(id: UUID!, input: ItemInput!): Item
+  updateItemWithFields(id: UUID!, input: UpdateItemInput!): Item
   deleteItem(id: UUID!): Boolean!
+  moveItem(itemId: UUID!, parentId: UUID!): Item!
+  copyItem(itemId: UUID!, parentId: UUID!): Item!
   updateItemField(id: UUID!, input: ItemFieldInput!): ItemField
 }
 
@@ -87,7 +90,7 @@ type Query {
   templateField(id: UUID!): TemplateField
   fieldTypes: [FieldType!]!
   fieldType(id: UUID!): FieldType
-  item(id: UUID!): Item
+  item(id: UUID = null, path: String = null): Item
   itemFields(itemId: UUID!): [ItemField!]!
   itemField(id: UUID!): ItemField
 }
@@ -158,3 +161,16 @@ input TemplateInput {
 }
 
 scalar UUID
+
+input UpdateItemFieldInput {
+  id: UUID!
+  value: JSON
+}
+
+input UpdateItemInput {
+  name: String
+  displayName: String
+  description: String
+  sortOrder: Int
+  fields: [UpdateItemFieldInput!]
+}

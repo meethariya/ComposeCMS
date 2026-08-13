@@ -6,22 +6,9 @@ import { useController, useFormContext } from 'react-hook-form';
 
 type TextAreaProps = FieldProps & { rows?: number };
 
-function fieldTypeCaster(value: unknown): string | null {
-  if (value === undefined || value === null) return null;
-
-  if (typeof value === 'string') return value;
-
-  if (typeof value === 'number' || typeof value === 'bigint') return String(value);
-
-  if (typeof value === 'object') return JSON.stringify(value, undefined, 4);
-
-  return null;
-}
-
 export default function TextArea({
   id,
   name,
-  defaultValue,
   disabled = false,
   rows = 4,
   rules,
@@ -29,12 +16,9 @@ export default function TextArea({
 }: TextAreaProps) {
   const { control } = useFormContext();
 
-  const value = fieldTypeCaster(defaultValue);
-
   const { field, fieldState } = useController({
     name,
     control,
-    ...(value !== null ? { defaultValue: value } : {}),
     rules,
   });
 

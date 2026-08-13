@@ -7,10 +7,14 @@ import { FormProvider, useForm } from 'react-hook-form';
 type Props = {
   children: ReactNode;
   styles?: SxProps<Theme>;
+  defaultValues?: Record<string, unknown>;
 };
 
-export default function FormContainer({ children, styles }: Props) {
-  const methods = useForm();
+export default function FormContainer({ children, styles, defaultValues }: Props) {
+  const methods = useForm({
+    mode: 'onChange',
+    defaultValues,
+  });
 
   return (
     <FormProvider {...methods}>

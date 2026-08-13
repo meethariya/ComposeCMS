@@ -7,8 +7,15 @@ import TextField from '@/components/Forms/Fields/Text/Text';
 import TextArea from '@/components/Forms/Fields/TextArea/TextArea';
 import FieldProps from '@/types/Fields/FieldProps';
 import type FieldType from '@/types/FieldType';
-import { StorageType } from '@/types/FieldType';
+import { KnownTypes, StorageType } from '@/types/FieldType';
 import TemplateField from '@/types/TemplateField';
+import {
+  booleanTypeCaster,
+  dateTimeTypeCaster,
+  dateTypeCaster,
+  numberTypeCaster,
+  textTypeCaster,
+} from '@/utils/CastFieldType';
 import { Typography } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material/styles';
 import { type RegisterOptions } from 'react-hook-form';
@@ -20,7 +27,6 @@ type Props = {
   name: string;
   description: string | null;
   source: string | null;
-  defaultValue?: unknown;
   isShared: boolean;
   isUnversioned: boolean;
   isRequired: boolean;
@@ -32,15 +38,44 @@ type Props = {
   type: FieldType;
 };
 
-const KNOWN_FIELDS: Record<string, (props: FieldProps) => React.JSX.Element> = {
-  checkbox: (fieldProps: FieldProps) => <CheckboxField {...fieldProps} />,
-  date: (fieldProps: FieldProps) => <DateField {...fieldProps} />,
-  datetime: (fieldProps: FieldProps) => <DateTimeField {...fieldProps} />,
-  integer: (fieldProps: FieldProps) => <NumberInput {...fieldProps} />,
-  multi_line_text: (fieldProps: FieldProps) => <TextArea {...fieldProps} />,
-  number: (fieldProps: FieldProps) => <NumberInput {...fieldProps} />,
-  rich_text: (fieldProps: FieldProps) => <RichText {...fieldProps} />,
-  single_line_text: (fieldProps: FieldProps) => <TextField {...fieldProps} />,
+type FieldDefinition = {
+  component: (props: FieldProps) => React.JSX.Element;
+  caster: (value: unknown) => unknown;
+};
+
+const KNOWN_FIELDS: Record<KnownTypes, FieldDefinition> = {
+  checkbox: {
+    component: (fieldProps: FieldProps) => <CheckboxField {...fieldProps} />,
+    caster: booleanTypeCaster,
+  },
+  date: {
+    component: (fieldProps: FieldProps) => <DateField {...fieldProps} />,
+    caster: dateTypeCaster,
+  },
+  datetime: {
+    component: (fieldProps: FieldProps) => <DateTimeField {...fieldProps} />,
+    caster: dateTimeTypeCaster,
+  },
+  integer: {
+    component: (fieldProps: FieldProps) => <NumberInput {...fieldProps} />,
+    caster: numberTypeCaster,
+  },
+  multi_line_text: {
+    component: (fieldProps: FieldProps) => <TextArea {...fieldProps} />,
+    caster: textTypeCaster,
+  },
+  number: {
+    component: (fieldProps: FieldProps) => <NumberInput {...fieldProps} />,
+    caster: numberTypeCaster,
+  },
+  rich_text: {
+    component: (fieldProps: FieldProps) => <RichText {...fieldProps} />,
+    caster: textTypeCaster,
+  },
+  single_line_text: {
+    component: (fieldProps: FieldProps) => <TextField {...fieldProps} />,
+    caster: textTypeCaster,
+  },
   // "droplink": TreeViewField
   // "droptree": TreeViewField
   // "multilist": TreeViewField
@@ -50,24 +85,51 @@ const KNOWN_FIELDS: Record<string, (props: FieldProps) => React.JSX.Element> = {
   // "image": ImagePicker
 };
 
-const STORAGE_FIELDS: Record<StorageType, (props: FieldProps) => React.JSX.Element> = {
-  [StorageType.STRING]: (props) => <TextField {...props} />,
-  [StorageType.BOOLEAN]: (props) => <CheckboxField {...props} />,
-  [StorageType.DATETIME]: (props) => <DateTimeField {...props} />,
-  [StorageType.FLOAT]: (props) => <NumberInput {...props} />,
-  [StorageType.INTEGER]: (props) => <NumberInput {...props} />,
-  [StorageType.UUID]: (props) => <TextField {...props} />,
-  [StorageType.JSON]: (props) => (
-    <Typography variant="body1">{JSON.stringify(props, undefined, 4)}</Typography>
-  ),
+const STORAGE_FIELDS: Record<StorageType, FieldDefinition> = {
+  [StorageType.STRING]: { component: (props) => <TextField {...props} />, caster: textTypeCaster },
+  [StorageType.BOOLEAN]: {
+    component: (props) => <CheckboxField {...props} />,
+    caster: booleanTypeCaster,
+  },
+  [StorageType.DATETIME]: {
+    component: (props) => <DateTimeField {...props} />,
+    caster: dateTimeTypeCaster,
+  },
+  [StorageType.FLOAT]: {
+    component: (props) => <NumberInput {...props} />,
+    caster: numberTypeCaster,
+  },
+  [StorageType.INTEGER]: {
+    component: (props) => <NumberInput {...props} />,
+    caster: numberTypeCaster,
+  },
+  [StorageType.UUID]: { component: (props) => <TextField {...props} />, caster: textTypeCaster },
+  [StorageType.JSON]: {
+    component: (props) => (
+      <Typography variant="body1">{JSON.stringify(props, undefined, 4)}</Typography>
+    ),
+    caster: textTypeCaster,
+  },
 };
 
+function isKnownType(value: string): value is KnownTypes {
+  return Object.values<string>(KnownTypes).includes(value);
+}
+
 export default function FieldResolver(props: Props) {
-  const field = KNOWN_FIELDS[props.type.name];
-  if (field) return <FieldWrapper {...props}>{field({ ...props })}</FieldWrapper>;
+  if (isKnownType(props.type.name)) {
+    const field = KNOWN_FIELDS[props.type.name];
+    if (field)
+      return (
+        <FieldWrapper {...props}>{field.component({ ...props, name: props.id })}</FieldWrapper>
+      );
+  }
 
   const unkown_field = STORAGE_FIELDS[props.type.storageType];
-  if (unkown_field) return <FieldWrapper {...props}>{unkown_field({ ...props })}</FieldWrapper>;
+  if (unkown_field)
+    return (
+      <FieldWrapper {...props}>{unkown_field.component({ ...props, name: props.id })}</FieldWrapper>
+    );
 
   return <Typography variant="body1">No available field type.</Typography>;
 }
@@ -116,4 +178,26 @@ export const getValidationRules = (templateField: TemplateField): RegisterOption
   }
 
   return rules;
+};
+
+export const allTypeCaster = (
+  fieldType: string,
+  storageType: StorageType,
+  value: unknown
+): unknown => {
+  if (isKnownType(fieldType)) {
+    const field = KNOWN_FIELDS[fieldType];
+
+    if (field) {
+      return field.caster(value);
+    }
+  }
+
+  const storageField = STORAGE_FIELDS[storageType];
+
+  if (storageField) {
+    return storageField.caster(value);
+  }
+
+  return value;
 };

@@ -7,7 +7,6 @@ type FieldProps = {
   disabled?: boolean;
   rules?: RegisterOptions;
   styles?: SxProps<Theme>;
-  defaultValue?: unknown;
 };
 
 export default FieldProps;

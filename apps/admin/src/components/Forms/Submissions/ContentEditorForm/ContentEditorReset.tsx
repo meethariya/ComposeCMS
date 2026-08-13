@@ -1,19 +1,23 @@
+import { useItemContext } from '@/contexts/itemContext';
 import { Button } from '@mui/material';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useFormState } from 'react-hook-form';
 
 export default function ContentEditorReset() {
-  const formMethods = useFormContext();
+  const { loading } = useItemContext();
+  const { control, reset } = useFormContext();
 
-  function resetHandler() {
-    if (formMethods && typeof formMethods.reset === 'function') {
-      formMethods.reset();
-    } else {
-      console.warn('RHF not initialized properly.');
-    }
-  }
+  const { isDirty } = useFormState({
+    control,
+  });
 
   return (
-    <Button variant="outlined" type="button" onClick={resetHandler}>
+    <Button
+      variant="outlined"
+      type="button"
+      onClick={reset}
+      disabled={!isDirty || loading}
+      className="reset-button"
+    >
       Reset
     </Button>
   );

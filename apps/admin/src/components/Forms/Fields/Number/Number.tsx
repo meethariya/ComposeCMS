@@ -4,37 +4,12 @@ import FieldProps from '@/types/Fields/FieldProps';
 import TextField from '@mui/material/TextField';
 import { useController, useFormContext } from 'react-hook-form';
 
-function fieldTypeCaster(value: unknown): number | null {
-  if (value === undefined || value === null) return null;
-
-  if (typeof value === 'number') return value;
-
-  if (typeof value === 'string' || typeof value === 'bigint') {
-    const number = Number(value);
-    if (isNaN(number)) return null;
-
-    return number;
-  }
-
-  return null;
-}
-
-export default function NumberInput({
-  id,
-  name,
-  defaultValue,
-  disabled = false,
-  rules,
-  styles,
-}: FieldProps) {
+export default function NumberInput({ id, name, disabled = false, rules, styles }: FieldProps) {
   const { control } = useFormContext();
-
-  const value = fieldTypeCaster(defaultValue);
 
   const { field, fieldState } = useController({
     name,
     control,
-    ...(value !== null ? { defaultValue: value } : {}),
     rules,
   });
 

@@ -13,7 +13,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { Box, IconButton } from '@mui/material';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
-import { memo, useEffect, useState } from 'react';
+import { memo, useState } from 'react';
 import styles from './ContentNode.module.scss';
 
 type Props = {
@@ -136,16 +136,6 @@ const ContentNodeChildren = memo(function ContentNodeChildren({
   parentId: string;
   depth: number;
 }) {
-  console.log('CHILDREN RENDER', parentId);
-
-  useEffect(() => {
-    console.log('CHILDREN MOUNT', parentId);
-
-    return () => {
-      console.log('CHILDREN UNMOUNT', parentId);
-    };
-  }, [parentId]);
-
   const { data, loading, error } = useQuery(GetContentChildrenNodesDocument, {
     variables: { id: parentId },
   });

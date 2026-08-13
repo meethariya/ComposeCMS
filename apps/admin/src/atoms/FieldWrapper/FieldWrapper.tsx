@@ -44,18 +44,11 @@ export default function FieldWrapper(props: Props) {
               color="error"
               size="small"
               label="Required"
-              deleteIcon={<EmergencyIcon color="error" />}
-              onDelete={() => {}}
+              icon={<EmergencyIcon color="error" />}
             />
           )}
           {props.disabled && (
-            <Chip
-              variant="outlined"
-              size="small"
-              label="Disabled"
-              deleteIcon={<EditOffIcon />}
-              onDelete={() => {}}
-            />
+            <Chip variant="outlined" size="small" label="Disabled" icon={<EditOffIcon />} />
           )}
           {props.isShared && (
             <Chip
@@ -63,8 +56,7 @@ export default function FieldWrapper(props: Props) {
               color="primary"
               size="small"
               label="Shared"
-              deleteIcon={<ShareIcon color="primary" />}
-              onDelete={() => {}}
+              icon={<ShareIcon color="primary" />}
             />
           )}
           {props.isUnversioned && (
@@ -73,8 +65,7 @@ export default function FieldWrapper(props: Props) {
               color="primary"
               size="small"
               label="Unversioned"
-              deleteIcon={<HistoryToggleOffIcon color="primary" />}
-              onDelete={() => {}}
+              icon={<HistoryToggleOffIcon color="primary" />}
             />
           )}
         </div>

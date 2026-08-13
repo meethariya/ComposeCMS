@@ -1,7 +1,6 @@
 'use client';
 
 import FieldProps from '@/types/Fields/FieldProps';
-import TextField from '@mui/material/TextField';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -46,7 +45,7 @@ export default function DateField({
       <DatePicker
         value={field.value ?? null}
         onChange={(val) => field.onChange(val)}
-        slots={{ textField: TextField }}
+        format="yyyy-MM-dd"
         slotProps={{
           textField: {
             id: id,

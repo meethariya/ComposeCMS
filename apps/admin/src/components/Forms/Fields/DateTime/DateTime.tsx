@@ -1,10 +1,10 @@
 'use client';
 
 import FieldProps from '@/types/Fields/FieldProps';
-import TextField from '@mui/material/TextField';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { renderTimeViewClock } from '@mui/x-date-pickers/timeViewRenderers';
 import { useController, useFormContext } from 'react-hook-form';
 
 function fieldTypeCaster(value: unknown): Date | null {
@@ -48,8 +48,7 @@ export default function DateTimeField({
         onChange={(val) => field.onChange(val)}
         ampm={false}
         openTo="hours"
-        slots={{ textField: TextField }}
-        // cast to any because pickers slot prop types are narrow; we need to pass inputProps/name/onBlur
+        format="yyyy-MM-dd:hh:mm:ss"
         slotProps={{
           textField: {
             id: id,
@@ -61,6 +60,11 @@ export default function DateTimeField({
           },
         }}
         onAccept={() => field.onBlur?.()}
+        viewRenderers={{
+          hours: renderTimeViewClock,
+          minutes: renderTimeViewClock,
+          seconds: null,
+        }}
       />
     </LocalizationProvider>
   );

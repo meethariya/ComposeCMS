@@ -1,0 +1,39 @@
+.fieldWrapper {
+  flex: 1;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 0.5rem;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  width: 100%;
+}
+
+.fieldHeader {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  width: 100%;
+}
+.displayNameGroup {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  svg {
+    font-size: 16px;
+    opacity: 0.65;
+    cursor: help;
+  }
+}
+
+.chipSection {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-direction: row;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}

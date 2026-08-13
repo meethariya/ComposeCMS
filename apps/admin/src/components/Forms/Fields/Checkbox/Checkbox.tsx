@@ -2,7 +2,6 @@
 
 import FieldProps from '@/types/Fields/FieldProps';
 import MuiCheckbox from '@mui/material/Checkbox';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import FormHelperText from '@mui/material/FormHelperText';
 import { useController, useFormContext } from 'react-hook-form';
 
@@ -18,8 +17,8 @@ function fieldTypeCaster(value: unknown): boolean {
 }
 
 export default function CheckboxField({
+  id,
   name,
-  label,
   defaultValue,
   disabled = false,
   rules,
@@ -38,15 +37,11 @@ export default function CheckboxField({
 
   return (
     <>
-      <FormControlLabel
-        control={
-          <MuiCheckbox
-            checked={!!field.value}
-            onChange={(e) => field.onChange(e.target.checked)}
-            disabled={disabled}
-          />
-        }
-        label={label}
+      <MuiCheckbox
+        id={id}
+        checked={!!field.value}
+        onChange={(e) => field.onChange(e.target.checked)}
+        disabled={disabled}
         sx={{ marginBottom: '1rem', ...styles }}
       />
       {fieldState.error?.message && (

@@ -4,7 +4,9 @@ import { Box, Divider, Typography } from '@mui/material';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import FieldResolver, { getValidationRules } from '@/atoms/FieldResolver/FieldResolver';
+import FieldWrapper from '@/atoms/FieldWrapper/FieldWrapper';
 import TextField from '@/components/Forms/Fields/Text/Text';
+import TextArea from '@/components/Forms/Fields/TextArea/TextArea';
 import FormContainer from '@/components/Forms/FormContainer/FormContainer';
 import ContentEditorSubmit from '@/components/Forms/Submissions/ContentEditorForm/ContenEditorSubmit';
 import ContentEditorReset from '@/components/Forms/Submissions/ContentEditorForm/ContentEditorReset';
@@ -46,33 +48,54 @@ export default function Editor() {
               <ContentEditorReset />
             </Box>
           </Box>
-          <TextField
-            name="name"
-            label="Name"
-            defaultValue={item.name}
+          <FieldWrapper
+            displayName="Name"
             description="Name of the item"
             isShared
             isUnversioned
-            rules={{
-              required: 'Name is required',
-            }}
-          />
-          <TextField
-            name="displayName"
-            label="Display Name"
-            defaultValue={item.displayName}
+            id={item.id + '-name'}
+            name="item_name"
+            isRequired
+          >
+            <TextField
+              name="item_name"
+              id={item.id + '-name'}
+              defaultValue={item.name}
+              rules={{
+                required: 'Name is required',
+              }}
+            />
+          </FieldWrapper>
+          <FieldWrapper
+            displayName="Display name"
             description="Display name of the item"
             isShared
             isUnversioned
-          />
-          <TextField
-            name="description"
-            label="Description"
-            defaultValue={item.description}
+            id={item.id + '-display-name'}
+            name="item_display_name"
+            isRequired
+          >
+            <TextField
+              name="item_display_name"
+              id={item.id + '-display-name'}
+              defaultValue={item.displayName}
+            />
+          </FieldWrapper>
+          <FieldWrapper
+            displayName="Description"
+            name="item_description"
             description="Description of the item"
+            isRequired={false}
             isShared
             isUnversioned
-          />
+            id={item.id + '-description'}
+          >
+            <TextArea
+              name="item_description"
+              id={item.id + '-description'}
+              defaultValue={item.description}
+            />
+          </FieldWrapper>
           <Divider sx={{ borderWidth: 1, margin: '2rem 0' }} />
           <Typography variant="h4" sx={{ marginBottom: '2rem' }}>
             Fields
@@ -82,8 +105,7 @@ export default function Editor() {
             sx={{
               display: 'flex',
               flexDirection: 'column',
-              gap: '1rem',
-              flexWrap: 'nowrap',
+              flexWrap: 'wrap',
               justifyContent: 'flex-start',
               alignItems: 'flex-start',
             }}
@@ -92,15 +114,17 @@ export default function Editor() {
               return (
                 <FieldResolver
                   key={field.id}
+                  id={field.id}
                   description={field.templateField.description}
                   isShared={field.templateField.isShared}
                   isUnversioned={field.templateField.isUnversioned}
-                  label={field.templateField.displayName ?? field.templateField.name}
+                  isRequired={field.templateField.isRequired}
+                  displayName={field.templateField.displayName ?? field.templateField.name}
                   name={field.templateField.name}
                   source={field.templateField.source}
                   type={field.templateField.fieldType}
                   disabled={false}
-                  value={field.value}
+                  defaultValue={field.value}
                   rules={getValidationRules(field.templateField)}
                 />
               );

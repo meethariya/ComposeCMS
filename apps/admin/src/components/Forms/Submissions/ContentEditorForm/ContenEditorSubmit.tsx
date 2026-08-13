@@ -25,7 +25,7 @@ export default function ContentEditorSubmit() {
 
   return (
     <Button variant="contained" type="button" onClick={submit}>
-      Submit
+      Save
     </Button>
   );
 }

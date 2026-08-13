@@ -17,8 +17,8 @@ function fieldTypeCaster(value: unknown): string | null {
 }
 
 export default function TextField({
+  id,
   name,
-  label,
   defaultValue,
   disabled = false,
   rules,
@@ -38,11 +38,11 @@ export default function TextField({
   return (
     <MuiTextField
       {...field}
+      id={id}
       sx={{
         marginBottom: '1rem',
         ...styles,
       }}
-      label={label}
       disabled={disabled}
       error={!!fieldState.error}
       helperText={fieldState.error?.message}

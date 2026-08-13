@@ -23,8 +23,8 @@ function fieldTypeCaster(value: unknown): Date | null {
 }
 
 export default function DateTimeField({
+  id,
   name,
-  label,
   defaultValue,
   disabled = false,
   rules,
@@ -52,8 +52,8 @@ export default function DateTimeField({
         // cast to any because pickers slot prop types are narrow; we need to pass inputProps/name/onBlur
         slotProps={{
           textField: {
+            id: id,
             sx: { marginBottom: '1rem', ...styles },
-            label,
             disabled,
             error: !!fieldState.error,
             helperText: fieldState.error?.message,

@@ -12,15 +12,18 @@ import TemplateField from '@/types/TemplateField';
 import { Typography } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material/styles';
 import { type RegisterOptions } from 'react-hook-form';
+import FieldWrapper from '../FieldWrapper/FieldWrapper';
 
 type Props = {
-  label: string;
+  id: string;
+  displayName: string;
   name: string;
   description: string | null;
   source: string | null;
-  value?: unknown;
+  defaultValue?: unknown;
   isShared: boolean;
   isUnversioned: boolean;
+  isRequired: boolean;
 
   disabled?: boolean;
   rules?: RegisterOptions;
@@ -60,23 +63,11 @@ const STORAGE_FIELDS: Record<StorageType, (props: FieldProps) => React.JSX.Eleme
 };
 
 export default function FieldResolver(props: Props) {
-  const fieldProps: FieldProps = {
-    label: props.label,
-    name: props.name,
-    description: props.description,
-    isShared: props.isShared,
-    isUnversioned: props.isUnversioned,
-    disabled: props.disabled,
-    rules: props.rules,
-    styles: props.styles,
-    defaultValue: props.value,
-  };
-
   const field = KNOWN_FIELDS[props.type.name];
-  if (field) return field(fieldProps);
+  if (field) return <FieldWrapper {...props}>{field({ ...props })}</FieldWrapper>;
 
   const unkown_field = STORAGE_FIELDS[props.type.storageType];
-  if (unkown_field) return unkown_field(fieldProps);
+  if (unkown_field) return <FieldWrapper {...props}>{unkown_field({ ...props })}</FieldWrapper>;
 
   return <Typography variant="body1">No available field type.</Typography>;
 }

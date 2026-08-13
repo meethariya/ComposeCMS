@@ -23,8 +23,8 @@ function fieldTypeCaster(value: unknown): Date | null {
 }
 
 export default function DateField({
+  id,
   name,
-  label,
   defaultValue,
   disabled = false,
   rules,
@@ -49,8 +49,8 @@ export default function DateField({
         slots={{ textField: TextField }}
         slotProps={{
           textField: {
+            id: id,
             sx: { marginBottom: '1rem', ...styles },
-            label,
             disabled,
             error: !!fieldState.error,
             helperText: fieldState.error?.message,

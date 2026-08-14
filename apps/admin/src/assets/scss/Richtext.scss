@@ -1,0 +1,758 @@
+.rich-text-editor {
+  // Typography and color variables mapped to MUI
+  --rte-font-family: var(--font-inter), sans-serif;
+  --rte-font-size-base: var(--mui-font-size, 14px);
+  --rte-line-height: 1.5;
+
+  // Palette colors
+  --rte-background: var(--mui-palette-background-paper);
+  --rte-text: var(--mui-palette-text-primary);
+  --rte-text-secondary: var(--mui-palette-text-secondary);
+  --rte-text-disabled: var(--mui-palette-text-disabled);
+  --rte-border: var(--mui-palette-divider);
+
+  // Primary colors
+  --rte-primary: var(--mui-palette-primary-main);
+  --rte-primary-light: var(--mui-palette-primary-light);
+  --rte-primary-dark: var(--mui-palette-primary-dark);
+
+  // Action colors
+  --rte-hover: var(--mui-palette-action-hover);
+  --rte-selected: var(--mui-palette-action-selected);
+  --rte-focus: var(--mui-palette-action-focus);
+  --rte-disabled: var(--mui-palette-action-disabled);
+  --rte-disabled-background: var(--mui-palette-action-disabledBackground);
+
+  // Error and success colors
+  --rte-error: var(--mui-palette-error-main);
+  --rte-error-light: var(--mui-palette-error-light);
+  --rte-success: var(--mui-palette-success-main);
+  --rte-warning: var(--mui-palette-warning-main);
+  --rte-info: var(--mui-palette-info-main);
+
+  // Spacing variables from MUI
+  --rte-spacing-xs: 4px;
+  --rte-spacing-sm: 8px;
+  --rte-spacing-md: 12px;
+  --rte-spacing-lg: 16px;
+  --rte-spacing-xl: 20px;
+  --rte-spacing-xxl: 24px;
+
+  // Border radius (Material Design)
+  --rte-border-radius-sm: 4px;
+  --rte-border-radius-md: 8px;
+  --rte-border-radius-lg: 12px;
+
+  // Transitions (Material Design)
+  --rte-transition-duration: 200ms;
+  --rte-transition-easing: cubic-bezier(0.4, 0, 0.2, 1);
+  --rte-transition-short: 150ms;
+
+  width: 100%;
+  font-family: var(--rte-font-family);
+  margin-bottom: 1rem;
+
+  /* ===================================================================
+     * CKEditor Main Container & Wrapper
+     * =================================================================== */
+
+  .ck {
+    font-family: var(--rte-font-family);
+    color: var(--rte-text);
+
+    /* Ensure proper font size inheritance */
+    font-size: var(--rte-font-size-base);
+
+    /* ================================================================
+       * Main Editor Container
+       * Material Design elevation and focus treatment
+       * ================================================================ */
+    &.ck-editor {
+      width: 100%;
+      overflow: hidden;
+
+      background-color: var(--rte-background);
+      border: 1px solid var(--rte-border);
+      border-radius: var(--rte-border-radius-md);
+
+      transition:
+        border-color var(--rte-transition-duration) var(--rte-transition-easing),
+        box-shadow var(--rte-transition-duration) var(--rte-transition-easing),
+        background-color var(--rte-transition-duration) var(--rte-transition-easing);
+
+      // Material Design elevation: apply shadow for depth
+      box-shadow: var(--mui-shadows-1);
+
+      // Focus-within state: highlight border and add shadow
+      &:focus-within {
+        border-color: var(--rte-primary);
+        box-shadow:
+          0 0 0 2px rgba(var(--rte-primary-rgb, 25, 103, 210), 0.1),
+          var(--mui-shadows-3);
+      }
+
+      // Hover state: subtle shadow increase
+      &:hover:not(:focus-within) {
+        box-shadow: var(--mui-shadows-2);
+      }
+    }
+
+    /* ================================================================
+       * Editor Content Area (Editable Field)
+       * ================================================================ */
+    .ck-editor__main {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+
+      & > .ck-editor__editable {
+        flex: 1;
+        min-height: 280px;
+        max-height: 500px;
+        width: 100%;
+
+        padding: var(--rte-spacing-lg);
+
+        background-color: var(--rte-background);
+        color: var(--rte-text);
+
+        // Remove default CKEditor borders
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+
+        // Typography
+        font-family: var(--rte-font-family);
+        font-size: var(--rte-font-size-base);
+        line-height: var(--rte-line-height);
+        font-weight: 400;
+
+        // Remove focus styling - parent handles it
+        &:focus {
+          border: 0;
+          box-shadow: none;
+          outline: none;
+        }
+
+        // Placeholder styling
+        &.ck-placeholder::before {
+          color: var(--rte-text-secondary);
+          opacity: 0.7;
+          font-style: italic;
+        }
+
+        // Selection styling
+        &::selection {
+          background-color: rgba(var(--rte-primary-rgb, 25, 103, 210), 0.2);
+          color: inherit;
+        }
+      }
+    }
+
+    /* ================================================================
+       * Toolbar Section
+       * Material Design toolbar with proper spacing and elevation
+       * ================================================================ */
+    .ck-sticky-panel__content {
+      border-color: transparent !important;
+    }
+    .ck-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 0;
+
+      min-height: 40px;
+      padding: 4px 6px;
+
+      background-color: var(--rte-background);
+      border: 0;
+      border-bottom: 1px solid var(--rte-border);
+      border-radius: 0;
+
+      color: var(--rte-text);
+      box-shadow: none;
+
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .ck-toolbar__items {
+      display: flex;
+      align-items: center;
+    }
+
+    /* Toolbar separators */
+    .ck-toolbar__separator {
+      background-color: var(--rte-border);
+      margin: 0 4px;
+      opacity: 0.5;
+      height: 20px;
+      width: 1px;
+    }
+
+    /* ================================================================
+       * Toolbar Buttons (Material Design)
+       * ================================================================ */
+    .ck-button {
+      color: var(--rte-text);
+      background-color: transparent;
+      border: 0;
+      border-radius: var(--rte-border-radius-sm);
+      padding: 4px 6px;
+
+      font-family: var(--rte-font-family);
+      font-size: 13px;
+      font-weight: 500;
+      text-transform: none;
+
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+
+      transition:
+        background-color var(--rte-transition-short) var(--rte-transition-easing),
+        color var(--rte-transition-short) var(--rte-transition-easing),
+        box-shadow var(--rte-transition-short) var(--rte-transition-easing);
+
+      // Hover state: Material Design ripple-like background
+      &:hover:not(:disabled):not(.ck-disabled) {
+        background-color: var(--rte-hover);
+        color: var(--rte-text);
+      }
+
+      // Focus state: outline with shadow
+      &:focus-visible:not(:disabled) {
+        outline: 0;
+        box-shadow: 0 0 0 2px var(--rte-primary);
+      }
+
+      // Active/Pressed state (ck-on class)
+      &.ck-on {
+        background-color: var(--rte-selected);
+        color: var(--rte-primary);
+        font-weight: 600;
+      }
+
+      &.ck-on:hover {
+        background-color: var(--rte-selected);
+      }
+
+      // Disabled state
+      &:disabled,
+      &.ck-disabled {
+        color: var(--rte-disabled);
+        background-color: transparent;
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+
+      // Text buttons with label
+      &.ck-button_with-text {
+        padding: 4px 8px;
+      }
+    }
+
+    /* Dropdown button styling */
+    .ck-dropdown__button {
+      color: var(--rte-text);
+
+      &:hover {
+        background-color: var(--rte-hover);
+      }
+
+      &:focus {
+        box-shadow: none;
+      }
+    }
+
+    /* ================================================================
+       * Icons in Buttons
+       * ================================================================ */
+    .ck-button .ck-icon,
+    .ck-dropdown__button .ck-icon {
+      color: currentColor;
+    }
+
+    .ck-button__label {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    /* ================================================================
+       * Dropdowns and Panels
+       * ================================================================ */
+    .ck-dropdown__panel,
+    .ck-list,
+    .ck-menu {
+      background-color: var(--rte-background);
+      border: 1px solid var(--rte-border);
+      border-radius: 2px;
+      color: var(--rte-text);
+
+      // Material Design elevation (card-like shadow)
+      box-shadow: var(--mui-shadows-8);
+
+      // overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .ck-list {
+      padding: 0;
+    }
+
+    .ck-list__item {
+      padding: 0;
+      margin: 0;
+
+      .ck-button {
+        width: 100%;
+        padding: 4px 12px;
+        border-radius: 0;
+        justify-content: flex-start;
+        font-weight: 400;
+        font-size: 13px;
+
+        &:hover {
+          background-color: var(--rte-hover);
+        }
+
+        &.ck-on {
+          background-color: var(--rte-selected);
+          color: var(--rte-primary);
+          font-weight: 500;
+        }
+      }
+    }
+
+    /* ================================================================
+       * Dialogs and Modals
+       * ================================================================ */
+    .ck-dialog {
+      background-color: var(--rte-background);
+      color: var(--rte-text);
+      border-radius: 4px;
+      box-shadow: var(--mui-shadows-16);
+    }
+
+    .ck-dialog__content {
+      background-color: var(--rte-background);
+      color: var(--rte-text);
+      padding: 16px;
+    }
+
+    .ck-dialog__head {
+      border-bottom: 1px solid var(--rte-border);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .ck-dialog__actions {
+      border-top: 1px solid var(--rte-border);
+      padding-top: 12px;
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Dialog form inputs */
+    .ck-dialog__input {
+      padding: 6px 10px;
+      background-color: var(--rte-background);
+      border: 1px solid var(--rte-border);
+      border-radius: 2px;
+      color: var(--rte-text);
+      font-family: var(--rte-font-family);
+      font-size: 13px;
+
+      transition:
+        border-color var(--rte-transition-short) var(--rte-transition-easing),
+        box-shadow var(--rte-transition-short) var(--rte-transition-easing);
+
+      &:focus {
+        border-color: var(--rte-primary);
+        box-shadow: 0 0 0 2px rgba(var(--rte-primary-rgb, 25, 103, 210), 0.1);
+        outline: 0;
+      }
+
+      &:disabled {
+        background-color: var(--rte-disabled-background);
+        color: var(--rte-disabled);
+        cursor: not-allowed;
+      }
+    }
+
+    .ck-input {
+      padding: 6px 10px;
+      background-color: var(--rte-background);
+      color: var(--rte-text);
+      border-color: var(--rte-border);
+      border: 1px solid var(--rte-border);
+      border-radius: 2px;
+      font-family: var(--rte-font-family);
+      font-size: 13px;
+
+      &:focus {
+        border-color: var(--rte-primary);
+        box-shadow: 0 0 0 2px rgba(var(--rte-primary-rgb, 25, 103, 210), 0.1);
+        outline: 0;
+      }
+    }
+
+    /* ================================================================
+       * Balloons and Contextual Panels
+       * ================================================================ */
+    .ck-balloon-panel {
+      background-color: var(--rte-background);
+      border: 1px solid var(--rte-border);
+      border-radius: 2px;
+      box-shadow: var(--mui-shadows-8);
+
+      .ck-toolbar {
+        border: 0;
+        padding: 4px 6px;
+        min-height: auto;
+      }
+    }
+
+    /* ================================================================
+       * Fullscreen Mode
+       * ================================================================ */
+    &.ck-fullscreen {
+      background-color: var(--rte-background);
+      z-index: 999;
+
+      .ck-editor__main {
+        min-height: 100vh;
+      }
+    }
+  }
+
+  /* ===================================================================
+     * Editor Content Styling
+     * Ensure proper typography hierarchy and styling for content
+     * =================================================================== */
+
+  .ck-content {
+    font-family: var(--rte-font-family);
+    font-size: var(--rte-font-size-base);
+    line-height: var(--rte-line-height);
+    color: var(--rte-text);
+
+    // Typography hierarchy
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1.2;
+      margin: var(--rte-spacing-lg) 0 var(--rte-spacing-md) 0;
+      color: var(--rte-text);
+    }
+
+    h2 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1.3;
+      margin: var(--rte-spacing-lg) 0 var(--rte-spacing-md) 0;
+      color: var(--rte-text);
+    }
+
+    h3 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      line-height: 1.4;
+      margin: var(--rte-spacing-md) 0 var(--rte-spacing-sm) 0;
+      color: var(--rte-text);
+    }
+
+    h4 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      line-height: 1.4;
+      margin: var(--rte-spacing-md) 0 var(--rte-spacing-sm) 0;
+      color: var(--rte-text);
+    }
+
+    h5 {
+      font-size: 1.125rem;
+      font-weight: 600;
+      line-height: 1.4;
+      margin: var(--rte-spacing-sm) 0 var(--rte-spacing-xs) 0;
+      color: var(--rte-text);
+    }
+
+    h6 {
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.5;
+      margin: var(--rte-spacing-sm) 0 var(--rte-spacing-xs) 0;
+      color: var(--rte-text);
+    }
+
+    p {
+      margin: 0 0 var(--rte-spacing-md) 0;
+      color: var(--rte-text);
+    }
+
+    // Links
+    a {
+      color: var(--rte-primary);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color var(--rte-transition-short) var(--rte-transition-easing);
+
+      &:hover {
+        color: var(--rte-primary-dark);
+        text-decoration: underline;
+      }
+
+      &:focus {
+        outline: 2px solid var(--rte-primary);
+        outline-offset: 2px;
+        border-radius: 2px;
+      }
+    }
+
+    // Lists
+    ul,
+    ol {
+      margin: var(--rte-spacing-md) 0;
+      padding-left: var(--rte-spacing-xxl);
+      color: var(--rte-text);
+    }
+
+    li {
+      margin: var(--rte-spacing-xs) 0;
+    }
+
+    // Blockquotes
+    blockquote {
+      margin: var(--rte-spacing-lg) 0;
+      padding-left: var(--rte-spacing-lg);
+      border-left: 4px solid var(--rte-primary);
+      color: var(--rte-text-secondary);
+      font-style: italic;
+      font-size: 1.1rem;
+    }
+
+    // Code and pre-formatted text
+    code {
+      padding: var(--rte-spacing-xs) var(--rte-spacing-sm);
+      background-color: var(--rte-hover);
+      color: var(--rte-text);
+      border-radius: var(--rte-border-radius-sm);
+      font-family: 'Monaco', 'Courier New', monospace;
+      font-size: 0.875em;
+      white-space: nowrap;
+      overflow-x: auto;
+    }
+
+    pre {
+      background-color: var(--rte-hover);
+      color: var(--rte-text);
+      padding: var(--rte-spacing-lg);
+      border-radius: var(--rte-border-radius-md);
+      border: 1px solid var(--rte-border);
+      font-family: 'Monaco', 'Courier New', monospace;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      overflow-x: auto;
+
+      code {
+        padding: 0;
+        background-color: transparent;
+        border-radius: 0;
+        font-size: inherit;
+        white-space: pre;
+      }
+    }
+
+    // Horizontal rules
+    hr {
+      border: 0;
+      border-top: 1px solid var(--rte-border);
+      margin: var(--rte-spacing-xxl) 0;
+      opacity: 0.5;
+    }
+
+    // Tables
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      color: var(--rte-text);
+      margin: var(--rte-spacing-lg) 0;
+
+      th,
+      td {
+        padding: var(--rte-spacing-md) var(--rte-spacing-lg);
+        border: 1px solid var(--rte-border);
+        text-align: left;
+      }
+
+      th {
+        background-color: var(--rte-hover);
+        font-weight: 600;
+        color: var(--rte-text);
+      }
+
+      tbody tr {
+        transition: background-color var(--rte-transition-short) var(--rte-transition-easing);
+
+        &:hover {
+          background-color: rgba(var(--rte-primary-rgb, 25, 103, 210), 0.05);
+        }
+      }
+
+      tbody tr:nth-child(even) {
+        background-color: rgba(var(--rte-border-rgb, 0, 0, 0), 0.02);
+      }
+    }
+
+    // Images and figures
+    figure {
+      margin: var(--rte-spacing-lg) 0;
+      text-align: center;
+
+      img {
+        max-width: 100%;
+        height: auto;
+        border-radius: var(--rte-border-radius-md);
+        box-shadow: var(--mui-shadows-4);
+        display: block;
+        margin: 0 auto;
+      }
+
+      figcaption {
+        margin-top: var(--rte-spacing-sm);
+        padding: 0 var(--rte-spacing-md);
+        font-size: 0.875rem;
+        color: var(--rte-text-secondary);
+        font-style: italic;
+      }
+    }
+
+    // Image alignment helpers
+    .image-style-align-left {
+      float: left;
+      margin-right: var(--rte-spacing-lg);
+      margin-bottom: var(--rte-spacing-md);
+    }
+
+    .image-style-align-right {
+      float: right;
+      margin-left: var(--rte-spacing-lg);
+      margin-bottom: var(--rte-spacing-md);
+    }
+
+    .image-style-side {
+      float: right;
+      margin-left: var(--rte-spacing-lg);
+    }
+
+    // Selection highlighting
+    ::selection {
+      background-color: rgba(var(--rte-primary-rgb, 25, 103, 210), 0.2);
+      color: inherit;
+    }
+
+    ::-moz-selection {
+      background-color: rgba(var(--rte-primary-rgb, 25, 103, 210), 0.2);
+      color: inherit;
+    }
+  }
+
+  /* ===================================================================
+     * Disabled State
+     * Apply disabled styling throughout the editor
+     * =================================================================== */
+
+  &.is-disabled {
+    .ck-editor {
+      background-color: var(--rte-disabled-background);
+      border-color: var(--rte-border);
+      cursor: not-allowed;
+    }
+
+    .ck-toolbar {
+      background-color: var(--rte-disabled-background);
+      cursor: not-allowed;
+
+      .ck-button {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+    }
+
+    .ck-editor__editable {
+      background-color: var(--rte-disabled-background);
+      color: var(--rte-disabled);
+      cursor: not-allowed;
+
+      &::selection {
+        background-color: transparent;
+      }
+    }
+  }
+
+  /* ===================================================================
+     * Container Fullscreen Support
+     * =================================================================== */
+
+  .editor-container_include-fullscreen {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+
+    &.ck-fullscreen-mode {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      border-radius: 0;
+      z-index: 1200;
+    }
+  }
+
+  /* ===================================================================
+     * Error and Validation States
+     * =================================================================== */
+
+  &.has-error {
+    .ck-editor {
+      border-color: var(--rte-error);
+
+      &:focus-within {
+        border-color: var(--rte-error);
+        box-shadow:
+          0 0 0 2px rgba(211, 47, 47, 0.1),
+          var(--mui-shadows-3);
+      }
+    }
+  }
+
+  &.has-success {
+    .ck-editor {
+      border-color: var(--rte-success);
+    }
+  }
+
+  /* ===================================================================
+     * Print Styles
+     * =================================================================== */
+
+  @media print {
+    .ck-toolbar {
+      display: none;
+    }
+
+    .ck-editor {
+      border: 0;
+      box-shadow: none;
+    }
+  }
+}

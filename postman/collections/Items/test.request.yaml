@@ -1,0 +1,10 @@
+$kind: graphql-request
+name: test
+url: ""
+query: ""
+variables: ""
+settings: {}
+schema:
+  source: file
+  location: /D:/ComposeCMS/apps/backend/schema.graphql
+order: 4066086849872065

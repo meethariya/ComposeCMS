@@ -11,18 +11,6 @@ class ItemRepository(BaseRepository[Item]):
     def __init__(self, db: AsyncSession):
         super().__init__(db, Item)
 
-    async def get_by_path(self, path: str) -> Item | None:
-        stmt = select(Item).where(Item.path == path)
-        result = await self.db.scalar(stmt)
-        return result
-
-    async def get_children(self, item_id: UUID | None, *options: ExecutableOption) -> list[Item]:
-        stmt = select(Item).where(Item.parent_id == item_id)
-        if options:
-            stmt = stmt.options(*options)
-        result = await self.db.execute(stmt)
-        return list(result.scalars().all())
-
     async def has_sibling_with_name(self, item: Item, new_name: str, parent_id: UUID | None) -> bool:
         stmt = (
                 select(Item.id)

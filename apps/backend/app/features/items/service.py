@@ -106,43 +106,10 @@ class ItemService:
         await self.item_repository.db.commit()
         return item_to_schema(item_model)
 
-    async def get_children(self, item_id: UUID) -> list[ItemType]:
-        """Returns the children of the given item."""
-        item_models = await self.item_repository.get_children(item_id)
-        return [item_to_schema(item_model) for item_model in item_models]
-
     async def get_by_id(self, item_id: UUID) -> ItemType | None:
         """Returns the item with the given ID, or None if it doesn't exist."""
         item_model = await self.item_repository.get_by_id(item_id)
         return item_to_schema(item_model) if item_model else None
-
-    async def get_by_path(self, path: str) -> ItemType | None:
-        """Returns the item with the given path, or None if it doesn't exist"""
-        item_model = await self.item_repository.get_by_path(path)
-        return item_to_schema(item_model) if item_model else None
-
-    async def update(self, item_id: UUID, item: ItemInput) -> ItemType | None:
-        """Updates an item and its fields."""
-        item_model = await self.item_repository.get_by_id(item_id)
-
-        if not item_model:
-            return None
-
-        # update path if name has changed
-        if item_model.name != item.name:
-            await self._rename(item_model, item.name)
-
-        if item.display_name is not None:
-            item_model.display_name = item.display_name
-
-        item_model.description = item.description
-
-        if item.sort_order is not None:
-            item_model.sort_order = item.sort_order
-
-        item_model = await self.item_repository.update(item_model)
-        await self.item_repository.db.commit()
-        return item_to_schema(item_model)
 
     async def delete(self, item_id: UUID) -> bool:
         """Deletes an item and its fields."""
@@ -183,43 +150,6 @@ class ItemService:
         await self._change_descendants_paths(old_path, new_path)
 
         return item
-
-    async def move(self, item_id: UUID, parent_id: UUID) -> ItemType:
-        if item_id == parent_id:
-            raise ValueError("Invalid move operation.")
-
-        item = await self.item_repository.get_by_id(item_id, selectinload(Item.parent))
-        parent = await self.item_repository.get_by_id(parent_id)
-
-        if item is None:
-            raise ValueError("Item not found.")
-        if parent is None:
-            raise ValueError("Parent not found.")
-
-        if item.parent is None:
-            raise ValueError("Cannot move root item.")
-
-        if item.parent_id == parent.id:
-            return item_to_schema(item)
-
-        if await self.item_repository.has_sibling_with_name(item, item.name, parent.id):
-            raise ValueError("Duplicate name under same parent cannot be resolved.")
-
-        if parent.path.startswith(item.path + "/"):
-            raise ValueError("Cannot move an item into its own descendant.")
-
-        old_path = item.path
-        new_path = posixpath.join(parent.path, item.name)
-
-        item.parent_id = parent.id
-        item.path = new_path
-
-        await self._change_descendants_paths(old_path, new_path)
-
-        await self.item_repository.db.commit()
-        await self.item_repository.db.refresh(item)
-
-        return item_to_schema(item)
 
     async def _determine_name(self, item_name: str, parent_id: UUID) -> str:
         """

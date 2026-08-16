@@ -6,6 +6,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     Enum as SQLEnum,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -19,6 +20,7 @@ class Node(Base):
     __tablename__ = "nodes"
 
     __table_args__ = (
+        UniqueConstraint("parent_id", "name", name="uq_name_parent_node"),
         CheckConstraint(f"name ~ '{NAME_REGEX_PATTERN}'", name="ck_node_name_format"),
     )
 

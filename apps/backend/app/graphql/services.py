@@ -16,16 +16,32 @@ from app.features.items import (
     ItemFieldService
 )
 
+from app.features.nodes import (
+    NodeRepository,
+    NodeService
+)
+
 class ServiceFactory:
 
     def __init__(self, db: AsyncSession):
         self.db = db
+
+        self._nodes = None
+
         self._templates = None
         self._template_fields = None
         self._field_types = None
 
         self._items = None
         self._item_fields = None
+
+    @property
+    def nodes(self) -> NodeService:
+        if self._nodes is None:
+            self._nodes = NodeService(
+                NodeRepository(self.db)
+            )
+        return self._nodes
 
     @property
     def templates(self) -> TemplateService:

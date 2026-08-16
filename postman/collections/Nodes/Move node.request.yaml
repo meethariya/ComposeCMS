@@ -1,0 +1,30 @@
+$kind: graphql-request
+name: Move node
+url: "{{GRAPHQL_URL}}"
+query: |
+  mutation MoveNode($nodeId: UUID!, $parentId: UUID!) {
+      moveNode(nodeId: $nodeId, parentId: $parentId) {
+          id
+          name
+          displayName
+          description
+          path
+          sortOrder
+          nodeType
+          parentId
+          hasChildren
+          createdAt
+          updatedAt
+      }
+  }
+variables: "{\r
+
+  \    \"nodeId\": \"\",\r
+
+  \    \"parentId\": \"\"\r
+
+  }"
+settings: {}
+schema:
+  source: auto
+order: 4495562116143406

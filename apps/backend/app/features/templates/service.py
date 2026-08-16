@@ -3,7 +3,7 @@ from uuid import UUID
 from typing import Any
 from sqlalchemy.orm import selectinload
 
-from app.core import validate_item_name, validate_field_value
+from app.core import validate_node_name, validate_field_value
 from app.core.field_types.base import ValidationConfig
 
 from .models import TemplateField
@@ -38,7 +38,7 @@ class TemplateService:
         self.repository = repository
 
     async def create(self, input: TemplateInput) -> TemplateType:
-        validate_item_name(input.name)
+        validate_node_name(input.name)
         template = template_to_model(input)
         saved_template = await self.repository.create(template)
         await self.repository.db.commit()
@@ -88,7 +88,7 @@ class TemplateService:
             return None
 
         if input.name is not None:
-            validate_item_name(input.name)
+            validate_node_name(input.name)
             template.name = input.name
         if input.description is not None:
             template.description = input.description
@@ -163,7 +163,7 @@ class TemplateFieldService:
             raise ValueError(f"Invalid regex provided: {e}")
 
     async def create(self, input: TemplateFieldInput) -> TemplateFieldType:
-        validate_item_name(input.name)
+        validate_node_name(input.name)
         self._valdiate_regex(input.regex)
 
         template_field = template_field_to_model(input)
@@ -198,7 +198,7 @@ class TemplateFieldService:
         if not template_field:
             return None
 
-        validate_item_name(input.name)
+        validate_node_name(input.name)
         for field_name in (
             "name",
             "description",

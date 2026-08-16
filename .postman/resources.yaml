@@ -9,4 +9,4 @@ localResources:
 
 cloudResources:
   collections:
-    ../postman/collections/Items: 6a8050b58dbc1004fd43d880
+    ../postman/collections/Nodes: 6a8050b58dbc1004fd43d880

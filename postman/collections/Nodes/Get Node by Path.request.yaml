@@ -1,0 +1,24 @@
+$kind: graphql-request
+name: Get Node by Path
+url: "{{GRAPHQL_URL}}"
+query: |
+  query Node($path: String!) {
+      node(path: $path) {
+          id
+          name
+          displayName
+          description
+          path
+          sortOrder
+          nodeType
+          parentId
+          hasChildren
+          createdAt
+          updatedAt
+      }
+  }
+variables: "{\r\n    \"path\": \"/home\"\r\n}"
+settings: {}
+schema:
+  source: auto
+order: 4066086849872065

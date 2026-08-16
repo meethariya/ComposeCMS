@@ -4,13 +4,16 @@ from app.features.templates import TemplateQuery, TemplateMutation, TemplateFiel
 
 from app.features.items import ItemQuery, ItemMutation, ItemFieldQuery, ItemFieldMutation
 
+from app.features.nodes import NodeQuery, NodeMutation
+
 @strawberry.type
 class Query(
     TemplateQuery,
     TemplateFieldQuery,
     FieldTypeQuery,
     ItemQuery,
-    ItemFieldQuery
+    ItemFieldQuery,
+    NodeQuery
 ):
     pass
 
@@ -21,7 +24,8 @@ class Mutation(
     TemplateFieldMutation,
     FieldTypeMutation,
     ItemMutation,
-    ItemFieldMutation
+    ItemFieldMutation,
+    NodeMutation
 ):
     pass
 

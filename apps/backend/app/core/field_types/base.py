@@ -15,6 +15,12 @@ class StorageType(str, Enum):
     DATETIME = "datetime"
     UUID = "uuid"
 
+@strawberry.enum
+class NodeType(str, Enum):
+    FOLDER = "folder"
+    ITEM = "item"
+    TEMPLATE = "template"
+
 @dataclass(frozen=True)
 class ValidationConfig:
     required: bool

@@ -1,0 +1,68 @@
+$kind: graphql-request
+name: Create Node
+url: "{{GRAPHQL_URL}}"
+query: |
+  mutation CreateNode($input: CreateNodeInput!) {
+      createNode(input: $input) {
+          id
+          name
+          displayName
+          path
+          sortOrder
+          nodeType
+          parentId
+          hasChildren
+          createdAt
+          updatedAt
+          description
+          parent {
+              id
+              name
+              displayName
+              description
+              path
+              sortOrder
+              nodeType
+              parentId
+              hasChildren
+              createdAt
+              updatedAt
+              parent {
+                  id
+                  name
+                  displayName
+                  description
+                  path
+                  sortOrder
+                  nodeType
+                  parentId
+                  hasChildren
+                  createdAt
+                  updatedAt
+              }
+          }
+      }
+  }
+variables: "{\r
+
+  \    \"input\": {\r
+
+  \        \"name\": \"templates\",\r
+
+  \        \"displayName\": \"Templates\",\r
+
+  \        \"description\": \"Folder to create all the user defined templates in.\",\r
+
+  \        \"sortOrder\": 1,\r
+
+  \        \"parentId\": \"23af4334-0d7a-4e40-bd64-5295566ced17\",\r
+
+  \        \"nodeType\": \"FOLDER\"\r
+
+  \    }\r
+
+  }"
+settings: {}
+schema:
+  source: auto
+order: 4442032211388557

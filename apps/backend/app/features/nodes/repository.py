@@ -1,0 +1,126 @@
+from dataclasses import dataclass
+from uuid import UUID
+from typing import Tuple
+
+from sqlalchemy import exists, select
+from sqlalchemy.sql.base import ExecutableOption
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
+from sqlalchemy.engine import Row
+
+from app.db.repository import BaseRepository
+from .models import Node
+
+@dataclass
+class NodeQueryResult:
+    node: Node
+    has_children: bool
+
+class NodeRepository(BaseRepository[Node]):
+    def __init__(self, db: AsyncSession):
+        super().__init__(db, Node)
+
+    def _node_query(self):
+        """Base Node query including derived node properties."""
+        child = aliased(Node)
+
+        return (
+            select(
+                Node,
+                exists(
+                    select(1).where(
+                        child.parent_id == Node.id
+                    )
+                ).label("has_children"),
+            )
+        )
+
+    def _to_query_result(self, row: Row[Tuple[Node, bool]]) -> NodeQueryResult:
+        node, has_children = row.tuple()
+
+        return NodeQueryResult(
+            node=node,
+            has_children=has_children,
+        )
+
+    async def get_by_id_with_has_children(self, id: UUID, *options: ExecutableOption) -> NodeQueryResult | None:
+        stmt = self._node_query().where(Node.id == id)
+        if options:
+            stmt = stmt.options(*options)
+        result = await self.db.execute(stmt)
+        row = result.one_or_none()
+        if row is None:
+            return None
+
+        return self._to_query_result(row)
+
+    async def get_all_with_has_children(self, *options: ExecutableOption) -> list[NodeQueryResult]:
+        stmt = self._node_query()
+        if options:
+            stmt = stmt.options(*options)
+        result = await self.db.execute(stmt)
+        rows = result.all()
+
+        return [self._to_query_result(row) for row in rows]
+
+    async def get_by_path(self, path: str, *options: ExecutableOption) -> NodeQueryResult | None:
+        stmt = self._node_query().where(Node.path == path)
+        if options:
+            stmt = stmt.options(*options)
+        result = await self.db.execute(stmt)
+
+        row = result.one_or_none()
+        if row is None:
+            return None
+
+        return self._to_query_result(row)
+
+
+    async def get_children(self, id: UUID | None, *options: ExecutableOption) -> list[NodeQueryResult]:
+        stmt = self._node_query().where(Node.parent_id == id).order_by(Node.sort_order)
+        if options:
+            stmt = stmt.options(*options)
+        result = await self.db.execute(stmt)
+        rows = result.all()
+
+        return [self._to_query_result(row) for row in rows]
+
+    async def has_sibling_with_name(self, node: Node, new_name: str, parent_id: UUID | None) -> bool:
+        stmt = (
+                select(Node.id)
+                .where(
+                    Node.parent_id == (parent_id or node.parent_id),
+                    Node.name == new_name,
+                    Node.id != node.id
+                )
+                .limit(1)
+            )
+        result = await self.db.scalar(stmt)
+        return result is not None
+
+    async def get_descendants(self, item_path: str) -> list[NodeQueryResult]:
+        stmt = (
+            self._node_query()
+            .where(
+                Node.path.like(f"{item_path}/%")
+            )
+            .order_by(Node.path)
+            .order_by(Node.sort_order)
+        )
+        result = await self.db.scalars(stmt)
+        rows = result.all()
+
+        return [self._to_query_result(row) for row in rows]
+
+    async def is_name_available(self, parent_id: UUID, name: str) -> bool:
+        """Returns true if name is available or else False."""
+        stmt = (
+            select(Node.name)
+            .where(
+                Node.parent_id == parent_id,
+                Node.name == name
+            )
+            .limit(1)
+        )
+        result = await self.db.scalar(stmt)
+        return result is None

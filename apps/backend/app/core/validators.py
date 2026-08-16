@@ -45,7 +45,7 @@ STORAGE_VALIDATORS: dict[StorageType, Callable[[Any, ValidationConfig], Any]] = 
     StorageType.JSON: _validate_json
 }
 
-def validate_item_name(name: str) -> str:
+def validate_node_name(name: str) -> str:
     """
     Validate and normalize an item name.
 

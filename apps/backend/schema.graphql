@@ -1,3 +1,12 @@
+input CreateNodeInput {
+  name: String!
+  displayName: String!
+  description: String!
+  sortOrder: Int!
+  parentId: UUID!
+  nodeType: NodeType!
+}
+
 """Date with time (isoformat)"""
 scalar DateTime
 
@@ -81,6 +90,31 @@ type Mutation {
   moveItem(itemId: UUID!, parentId: UUID!): Item!
   copyItem(itemId: UUID!, parentId: UUID!): Item!
   updateItemField(id: UUID!, input: ItemFieldInput!): ItemField
+  createNode(input: CreateNodeInput!): Node!
+  updateNode(id: UUID!, input: UpdateNodeInput!): Node
+  deleteNode(id: UUID!): Boolean!
+  moveNode(nodeId: UUID!, parentId: UUID!): Node!
+}
+
+type Node {
+  id: UUID!
+  name: String!
+  displayName: String!
+  path: String!
+  sortOrder: Int!
+  nodeType: NodeType!
+  parentId: UUID
+  hasChildren: Boolean!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  parent: Node
+  children: [Node!]!
+}
+
+enum NodeType {
+  FOLDER
+  ITEM
+  TEMPLATE
 }
 
 type Query {
@@ -93,6 +127,7 @@ type Query {
   item(id: UUID = null, path: String = null): Item
   itemFields(itemId: UUID!): [ItemField!]!
   itemField(id: UUID!): ItemField
+  node(id: UUID = null, path: String = null): Node
 }
 
 enum StorageType {
@@ -173,4 +208,11 @@ input UpdateItemInput {
   description: String
   sortOrder: Int
   fields: [UpdateItemFieldInput!]
+}
+
+input UpdateNodeInput {
+  name: String!
+  displayName: String
+  description: String
+  sortOrder: Int!
 }

@@ -6,7 +6,7 @@ from sqlalchemy.orm import selectinload
 from strawberry import UNSET
 
 from app.features.templates import TemplateRepository
-from app.core import validate_item_name, validate_field_value
+from app.core import validate_node_name, validate_field_value
 from app.core.field_types.base import ValidationConfig
 from app.features.templates import TemplateField
 
@@ -91,7 +91,7 @@ class ItemService:
     async def create(self, item: ItemInput) -> ItemType:
         """Creates an item its fields and also sets default value if present."""
 
-        validate_item_name(item.name)
+        validate_node_name(item.name)
         item_model = item_input_to_model(item)
 
         # set item path
@@ -168,7 +168,7 @@ class ItemService:
         if item.name == name:
             return item
 
-        validate_item_name(name)
+        validate_node_name(name)
 
         if await self.item_repository.has_sibling_with_name(item, name, None):
             raise ValueError("Duplicate name under same parent cannot be resolved")

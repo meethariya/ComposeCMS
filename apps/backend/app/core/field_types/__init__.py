@@ -1,4 +1,4 @@
-from .base import BaseFieldType, StorageType, ValidationConfig
+from .base import BaseFieldType, StorageType, ValidationConfig, NodeType
 from .checkbox import CheckboxField
 from .date import DateField
 from .datetime_field import DateTimeField
@@ -18,6 +18,7 @@ from .treelist import TreelistField
 __all__ = [
     "BaseFieldType",
     "StorageType",
+    "NodeType",
     "ValidationConfig",
     "CheckboxField",
     "DateField",

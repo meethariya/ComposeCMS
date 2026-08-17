@@ -2,6 +2,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+from fastapi.responses import RedirectResponse
 from strawberry.fastapi import GraphQLRouter
 
 from app.graphql import schema
@@ -37,6 +38,10 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
+
+@app.get("/")
+async def root():
+    return RedirectResponse(url="/healthz")
 
 graphql_router = GraphQLRouter(schema, context_getter=get_context, graphql_ide="graphiql")
 app.include_router(

@@ -55,3 +55,12 @@ class NodeMutation:
         parent_id: UUID
     ) -> NodeTypeType:
         return await info.context.services.nodes.move(node_id, parent_id)
+
+    @strawberry.mutation
+    async def copy_node(
+        self,
+        info: Info["Context"],
+        item_id: UUID,
+        parent_id: UUID
+    ) -> NodeTypeType:
+        return await info.context.services.copy.copy(item_id, parent_id)

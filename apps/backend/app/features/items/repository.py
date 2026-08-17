@@ -5,48 +5,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import BaseRepository
 from app.features.templates.models import TemplateField
+from app.features.nodes.models import Node
 from .models import Item, ItemField
 
 class ItemRepository(BaseRepository[Item]):
     def __init__(self, db: AsyncSession):
         super().__init__(db, Item)
 
-    async def has_sibling_with_name(self, item: Item, new_name: str, parent_id: UUID | None) -> bool:
-        stmt = (
-                select(Item.id)
-                .where(
-                    Item.parent_id == (parent_id or item.parent_id),
-                    Item.name == new_name,
-                    Item.id != item.id
-                )
-                .limit(1)
-            )
-        result = await self.db.scalar(stmt)
-        return result is not None
-
-    async def get_descendants(self, item_path: str) -> list[Item]:
+    async def get_by_node_id(self, node_id: UUID, *options: ExecutableOption) -> Item | None:
         stmt = (
             select(Item)
             .where(
-                Item.path.like(f"{item_path}/%")
+                Node.id == node_id
             )
-            .order_by(Item.path)
         )
-        result = await self.db.scalars(stmt)
-        return list(result.all())
-
-    async def is_name_available(self, parent_id: UUID, name: str) -> bool:
-        """Returns true if name is available or else False."""
-        stmt = (
-            select(Item.name)
-            .where(
-                Item.parent_id == parent_id,
-                Item.name == name
-            )
-            .limit(1)
-        )
-        result = await self.db.scalar(stmt)
-        return result is None
+        if options:
+            stmt.options(*options)
+        result = await self.db.execute(stmt)
+        return result.scalars().first()
 
 class ItemFieldRepository(BaseRepository[ItemField]):
     def __init__(self, db: AsyncSession):

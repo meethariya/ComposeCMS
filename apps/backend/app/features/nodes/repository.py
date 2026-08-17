@@ -43,6 +43,17 @@ class NodeRepository(BaseRepository[Node]):
             has_children=has_children,
         )
 
+    async def has_children(self, id: UUID, *options: ExecutableOption) -> bool:
+        child = aliased(Node)
+
+        stmt = select(1).where(child.parent_id == id)
+        if options:
+            stmt = stmt.options(*options)
+
+        result = await self.db.execute(stmt)
+        row = result.one_or_none()
+        return row is not None
+
     async def get_by_id_with_has_children(self, id: UUID, *options: ExecutableOption) -> NodeQueryResult | None:
         stmt = self._node_query().where(Node.id == id)
         if options:

@@ -1,6 +1,6 @@
 import re
 from uuid import UUID
-from typing import Any
+from typing import TYPE_CHECKING
 from sqlalchemy.orm import selectinload
 
 from app.core import validate_node_name, validate_field_value
@@ -31,6 +31,9 @@ from .repository import (
 )
 
 from .models import Template, TemplateBaseTemplates
+
+if TYPE_CHECKING:
+    from app.features.nodes import Node
 
 class TemplateService:
 
@@ -128,6 +131,9 @@ class TemplateService:
 
         await self.repository.db.commit()
         return True
+
+    async def copy(self, original_node_id: UUID, new_node: Node) -> None:
+        pass
 
 
 class TemplateFieldService:

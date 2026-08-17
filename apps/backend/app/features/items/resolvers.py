@@ -13,14 +13,14 @@ if TYPE_CHECKING:
 class ItemQuery:
 
     @strawberry.field
-    async def item(self, info: Info["Context"], id: UUID | None = None, path: str | None = None) -> ItemType | None:
-        if id is None and path is None:
+    async def item(self, info: Info["Context"], node_id: UUID | None = None, path: str | None = None) -> ItemType | None:
+        if node_id is None and path is None:
             raise ValueError("Either ID or Path must be provided.")
-        if id is not None and path is not None:
+        if node_id is not None and path is not None:
             raise ValueError("Provide either ID or Path only, not both.")
 
-        if id is not None:
-            return await info.context.services.items.get_by_id(id)
+        if node_id is not None:
+            return await info.context.services.items.get_by_node_id(node_id)
         elif path is not None:
             return await info.context.services.items.get_by_path(path)
         else:
@@ -39,40 +39,13 @@ class ItemMutation:
         self,
         info: Info["Context"],
         id: UUID,
-        input: ItemInput,
+        input: UpdateItemInput,
     ) -> ItemType | None:
         return await info.context.services.items.update(id, input)
 
     @strawberry.mutation
-    async def update_item_with_fields(
-        self,
-        info: Info["Context"],
-        id: UUID,
-        input: UpdateItemInput,
-    ) -> ItemType | None:
-        return await info.context.services.items.update_with_fields(id, input)
-
-    @strawberry.mutation
     async def delete_item(self, info: Info["Context"], id: UUID) -> bool:
         return await info.context.services.items.delete(id)
-
-    @strawberry.mutation
-    async def move_item(
-        self,
-        info: Info["Context"],
-        item_id: UUID,
-        parent_id: UUID
-    ) -> ItemType:
-        return await info.context.services.items.move(item_id, parent_id)
-
-    @strawberry.mutation
-    async def copy_item(
-        self,
-        info: Info["Context"],
-        item_id: UUID,
-        parent_id: UUID
-    ) -> ItemType:
-        return await info.context.services.items.copy(item_id, parent_id)
 
 
 @strawberry.type

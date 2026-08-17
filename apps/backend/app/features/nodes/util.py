@@ -1,0 +1,185 @@
+import posixpath
+from typing import Any, Type, Set, TypeVar, Tuple
+from uuid import UUID
+
+from sqlalchemy import inspect
+from strawberry import UNSET
+
+from app.core import validate_node_name
+
+from .graphql import UpdateNodeInput
+from .repository import NodeRepository
+from .models import Node
+
+T = TypeVar("T")
+
+class NodeUtil:
+    def __init__(self, node_repository: NodeRepository):
+        self.node_repository = node_repository
+
+    @classmethod
+    def clone_model_instance(cls, instance: T, exclude_fields: Set[str]) -> T:
+        """Clones a flat SQLAlchemy 2.0 object, automatically skipping IDs,
+
+        internal states, and any nested relationships.
+        """
+        model_class: Type[T] = instance.__class__
+        mapper = inspect(model_class)
+
+        if instance is None or mapper is None:
+            raise ValueError("Invalid model")
+
+        # 1. Dynamically find primary keys (ID) to ensure they are excluded
+        pk_fields = {key.name for key in mapper.primary_key}
+        full_exclude = pk_fields.union(exclude_fields)
+
+        # 2. Extract column data while explicitly bypassing relationship fields
+        clean_data: dict[str, Any] = {}
+        for column in mapper.column_attrs:
+            if column.key not in full_exclude:
+                clean_data[column.key] = getattr(instance, column.key)
+
+        # 3. Instantiate an entirely new, detached object
+        return model_class(**clean_data)
+
+    async def _generate_path(self, node: Node) -> str:
+        """Generates path for node using parent's path"""
+        parent_path = "/"
+        if node.parent_id:
+            parent_node = await self.node_repository.get_by_id(node.parent_id)
+            if not parent_node:
+                raise ValueError("Parent node not found")
+            else:
+                parent_path = parent_node.path + "/"
+        return posixpath.join(parent_path, node.name)
+
+    async def _rename(self, node: Node, name: str) -> Node:
+        """Rename a node if it exists. Update its paths and paths of its decendants"""
+
+        if node.name == name:
+            return node
+
+        validate_node_name(name)
+
+        if await self.node_repository.has_sibling_with_name(node, name, None):
+            raise ValueError("Duplicate name under same parent cannot be resolved")
+
+        old_path = node.path
+        head, _ = posixpath.split(old_path)
+        new_path = posixpath.join(head, name)
+
+        node.name = name
+        node.path = new_path
+
+        await self.change_descendants_paths(old_path, new_path)
+
+        return node
+
+    async def change_descendants_paths(self, old_path: str, new_path: str) -> None:
+        """Change the path of all descendants"""
+        descendants = await self.node_repository.get_descendants(old_path)
+
+        for descendant in descendants:
+            descendant.node.path = descendant.node.path.replace(old_path, new_path, 1)
+
+    async def create_node(self, node:Node) -> Node:
+        # set node path
+        node.path = await self._generate_path(node)
+
+        # create node
+        node = await self.node_repository.create(node)
+
+        return node
+
+    async def get_by_id(self, id: UUID) -> Tuple[Node, bool] | None:
+        """Returns the node and has_children with the given ID, or None if it doesn't exist."""
+        model = await self.node_repository.get_by_id_with_has_children(id)
+        return (model.node, model.has_children) if model else None
+
+    async def get_by_path(self, path: str) -> Tuple[Node, bool] | None:
+        """Returns the node and has_children with the given path, or None if it doesn't exist"""
+        model = await self.node_repository.get_by_path(path)
+        return (model.node, model.has_children) if model else None
+
+    async def get_children(self, id: UUID) -> list[Tuple[Node, bool]]:
+        """Returns the children of the given node."""
+        models = await self.node_repository.get_children(id)
+        return [(model.node, model.has_children) for model in models]
+
+    async def update_node(self, node_model: Node, node_input: UpdateNodeInput, has_children: bool | None = None) -> Tuple[Node, bool]:
+        """Updates a node, changes path of the node and it's descendants if required."""
+
+        # update name and path if name has changed
+        if node_input.name and node_model.name != node_input.name:
+            await self._rename(node_model, node_input.name)
+
+        if node_input.display_name is not UNSET:
+            node_model.display_name = node_input.display_name or node_model.name
+
+        if node_input.description is not UNSET:
+            node_model.description = node_input.description
+
+        if node_input.sort_order:
+            node_model.sort_order = node_input.sort_order
+
+        node_model = await self.node_repository.update(node_model)
+
+        if has_children is None:
+            has_children = await self.node_repository.has_children(node_model.id)
+
+        return (node_model, has_children)
+
+    async def delete(self, node: Node) -> None:
+        """Deletes a node"""
+
+        await self.node_repository.delete(node)
+
+    async def move(self, node: Node, parent: Node) -> Node:
+        """Moves a node under a different parent."""
+
+        if node.parent is None:
+            raise ValueError("Cannot move root node.")
+
+        if node.parent_id == parent.id:
+            return node
+
+        if await self.node_repository.has_sibling_with_name(node, node.name, parent.id):
+            raise ValueError("Duplicate name under same parent cannot be resolved.")
+
+        if parent.path.startswith(node.path + "/"):
+            raise ValueError("Cannot move a node into its own descendant.")
+
+        old_path = node.path
+        new_path = posixpath.join(parent.path, node.name)
+
+        node.parent_id = parent.id
+        node.path = new_path
+
+        await self.change_descendants_paths(old_path, new_path)
+
+        return node
+
+    async def has_children(self, id: UUID) -> bool:
+        return await self.node_repository.has_children(id)
+
+    async def determine_name(self, name: str, parent_id: UUID) -> str:
+        """
+        Iteratively checks for names. If name is unavailable, prefixes with `copy-of` to the existing name.
+        If that's also unavailable then starts adding suffix from 1 to 20, before raising an Error.
+        Example. item_name: author. Iteratively assigns `copy-of-author, copy-of-author-1, copy-of-author-2, ...
+        copy-of-author-20`
+        """
+        if await self.node_repository.is_name_available(parent_id, name):
+            return name
+
+        i = 0
+        while(True):
+            if i>=20:
+                raise ValueError("Please rename few items under the parent before copying.")
+            new_name = f"copy-of-{name}"
+            if i != 0:
+                new_name += f"-{i}"
+            if await self.node_repository.is_name_available(parent_id, new_name):
+                return new_name
+            i += 1
+

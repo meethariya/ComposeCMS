@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from app.core import ValidatedName
 from app.core.field_types import StorageType
+from app.features.nodes.graphql import NodeTypeType, CreateNodeInput, UpdateNodeInput
 
 if TYPE_CHECKING:
     from app.graphql import Context
@@ -19,21 +20,32 @@ class FieldTypeType:
     description: str | None
     storage_type: StorageType
 
+@strawberry.input
+class CreateFieldTypeInput:
+    """Input type for creating a FieldType."""
+    name: ValidatedName
+    display_name: str | None = strawberry.UNSET
+    description: str | None = strawberry.UNSET
+    storage_type: StorageType
+
+@strawberry.input
+class UpdateFieldTypeInput:
+    """Input type for updating a FieldType."""
+    name: ValidatedName | None = strawberry.UNSET
+    display_name: str | None = strawberry.UNSET
+    description: str | None = strawberry.UNSET
+    storage_type: StorageType | None = strawberry.UNSET
+
 @strawberry.type(name="TemplateField")
 class TemplateFieldType:
     """Represents a field within a Template."""
     id: UUID
-
+    node: "NodeTypeType"
     field_type: FieldTypeType
-
-    name: str
-    display_name: str | None
-    description: str | None
 
     source: str | None
     default_value: JSON | None
 
-    sort_order: int
     is_shared: bool
     is_unversioned: bool
 
@@ -44,13 +56,53 @@ class TemplateFieldType:
     min_value: int | None
     max_value: int | None
 
+@strawberry.input
+class CreateTemplateFieldInput:
+    """Input type for creating a TemplateField."""
+    template_id: UUID
+    field_type_id: UUID
+
+    node: "CreateNodeInput"
+
+    source: str | None = strawberry.UNSET
+    default_value: JSON | None = strawberry.UNSET
+
+    is_shared: bool | None = strawberry.UNSET
+    is_unversioned: bool | None = strawberry.UNSET
+
+    is_required: bool | None = strawberry.UNSET
+    regex: str | None = strawberry.UNSET
+    min_length: int | None = strawberry.UNSET
+    max_length: int | None = strawberry.UNSET
+    min_value: int | None = strawberry.UNSET
+    max_value: int | None = strawberry.UNSET
+
+@strawberry.input
+class UpdateTemplateFieldInput:
+    """Input type for updating a TemplateField."""
+    id: UUID
+    field_type_id: UUID | None = strawberry.UNSET
+
+    node: "UpdateNodeInput | None" = strawberry.UNSET
+
+    source: str | None = strawberry.UNSET
+    default_value: JSON | None = strawberry.UNSET
+
+    is_shared: bool | None = strawberry.UNSET
+    is_unversioned: bool | None = strawberry.UNSET
+
+    is_required: bool | None = strawberry.UNSET
+    regex: str | None = strawberry.UNSET
+    min_length: int | None = strawberry.UNSET
+    max_length: int | None = strawberry.UNSET
+    min_value: int | None = strawberry.UNSET
+    max_value: int | None = strawberry.UNSET
+
 @strawberry.type(name="Template")
 class TemplateType:
     """Represents a Template with its fields."""
     id: UUID
-    name: str
-    display_name: str
-    description: str | None
+    node: "NodeTypeType"
 
     @strawberry.field
     async def fields(self, info: Info["Context"]) -> list[TemplateFieldType]:
@@ -68,42 +120,12 @@ class TemplateType:
         return await info.context.services.templates.get_base_templates(self.id)
 
 @strawberry.input
-class TemplateFieldInput:
-    """Input type for creating or updating a TemplateField."""
-    template_id: UUID
-    field_type_id: UUID
-
-    name: ValidatedName
-    display_name: str | None
-    description: str | None = None
-
-    source: str | None = None
-    default_value: JSON | None = None
-
-    sort_order: int = 0
-
-    is_shared: bool = False
-    is_unversioned: bool = False
-
-    is_required: bool = False
-    regex: str | None = None
-    min_length: int | None = None
-    max_length: int | None = None
-    min_value: int | None = None
-    max_value: int | None = None
+class CreateTemplateInput:
+    """Input type for creating a Template."""
+    node: "CreateNodeInput"
 
 @strawberry.input
-class TemplateInput:
-    """Input type for creating or updating a Template."""
-    name: ValidatedName
-    display_name: str | None
-    description: str | None = None
-    fields: list[TemplateFieldInput] = strawberry.field(default_factory=list)
-
-@strawberry.input
-class FieldTypeInput:
-    """Input type for creating or updating a FieldType."""
-    name: ValidatedName
-    display_name: str | None
-    description: str | None
-    storage_type: StorageType
+class UpdateTemplateInput:
+    """Input type for updating a Template."""
+    node: "UpdateNodeInput | None" = strawberry.UNSET
+    fields: list[UpdateTemplateFieldInput] = strawberry.field(default_factory=list)

@@ -1,12 +1,12 @@
 from uuid import UUID
-from typing import Any, TYPE_CHECKING
+from typing import Any, TYPE_CHECKING, override
 
 from sqlalchemy.orm import selectinload
 from strawberry import UNSET
 
 from app.core import validate_field_value
 from app.core.field_types.base import ValidationConfig
-from app.features.nodes import NodeUtil, Node
+from app.core.CopyableService import CopyableService, CopyContext
 from app.features.nodes.mapper import create_input_to_model
 
 from .models import ItemField, Item
@@ -15,6 +15,7 @@ from .graphql import ItemFieldInput, ItemType, ItemFieldType, ItemInput, UpdateI
 from .mapper import item_to_schema, item_field_to_schema, item_input_to_model
 
 if TYPE_CHECKING:
+    from app.features.nodes import NodeUtil
     from app.features.templates import TemplateField, TemplateRepository
 
 async def _validated_value(template_field: "TemplateField", field_value: Any):
@@ -35,7 +36,7 @@ async def _validated_value(template_field: "TemplateField", field_value: Any):
     )
     return field_value
 
-class ItemService:
+class ItemService(CopyableService):
     def __init__(
             self,
             item_repository: ItemRepository,
@@ -118,7 +119,7 @@ class ItemService:
         return item_to_schema(item, has_children)
 
     async def get_by_path(self, path: str) -> ItemType | None:
-        """Gets an item by node id."""
+        """Gets an item by path."""
         node_model = await self.node_util.get_by_path(path)
         if not node_model:
             raise ValueError("Node not found")
@@ -176,9 +177,10 @@ class ItemService:
         await self.item_repository.db.commit()
         return item_to_schema(item, has_children)
 
-    async def copy(self, original_node_id: UUID, new_node: Node) -> None:
+    @override
+    async def copy(self, context: CopyContext) -> None:
         """Copy an item and it's fields"""
-        item_model = await self._get_by_node_id_helper(original_node_id)
+        item_model = await self._get_by_node_id_helper(context.original_node_id)
 
         if not item_model:
             raise ValueError("Item not found")
@@ -195,7 +197,7 @@ class ItemService:
         )
 
         # update new node details
-        new_item.node_id = new_node.id
+        new_item.node_id = context.new_node.id
 
         # save in DB to get UUID.
         new_item = await self.item_repository.create(new_item)

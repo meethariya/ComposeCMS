@@ -20,6 +20,7 @@ class NodeType(str, Enum):
     FOLDER = "folder"
     ITEM = "item"
     TEMPLATE = "template"
+    TEMPLATE_FIELD = "template_field"
 
 @dataclass(frozen=True)
 class ValidationConfig:

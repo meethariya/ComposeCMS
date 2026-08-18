@@ -1,35 +1,36 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.features.templates import (
-    TemplateRepository,
-    TemplateFieldRepository,
-    FieldTypeRepository,
-    TemplateService,
-    TemplateFieldService,
-    FieldTypeService,
-)
-
-from app.features.items import (
-    ItemRepository,
-    ItemService,
-    ItemFieldRepository,
-    ItemFieldService
-)
-
-from app.features.nodes import (
-    NodeRepository,
-    NodeService,
-    NodeUtil
-)
+from app.features.nodes.repository import NodeRepository
+from app.features.nodes.service import NodeService
+from app.features.nodes.util import NodeUtil
 from app.features.nodes.copy_service import CopyService
+
+from app.features.templates.repository import TemplateRepository, TemplateFieldRepository, FieldTypeRepository
+from app.features.templates.service import TemplateService, TemplateFieldService, FieldTypeService
+from app.features.templates.util import TemplateUtil
+
+from app.features.items.repository import ItemRepository, ItemFieldRepository
+from app.features.items.service import ItemService, ItemFieldService
 
 class ServiceFactory:
 
     def __init__(self, db: AsyncSession):
         self.db = db
 
-        self._nodes: NodeService | None = None
+        # Repositories
+        self._node_repo = NodeRepository(db)
+        self._template_repo = TemplateRepository(db)
+        self._template_field_repo = TemplateFieldRepository(db)
+        self._field_type_repo = FieldTypeRepository(db)
+        self._item_repo = ItemRepository(db)
+        self._item_field_repo = ItemFieldRepository(db)
+
+        # Utilities
         self._node_util: NodeUtil | None = None
+        self._template_util: TemplateUtil | None = None
+
+        # Services
+        self._nodes: NodeService | None = None
         self._copy: CopyService | None = None
 
         self._templates: TemplateService | None = None
@@ -39,92 +40,127 @@ class ServiceFactory:
         self._items: ItemService | None = None
         self._item_fields: ItemFieldService | None = None
 
+    # -------------------------------------------------------------------------
+    # Utilities
+    # -------------------------------------------------------------------------
+
+    @property
+    def node_util(self) -> NodeUtil:
+        if self._node_util is None:
+            self._node_util = NodeUtil(self._node_repo)
+
+        return self._node_util
+
+    @property
+    def template_util(self) -> TemplateUtil:
+        if self._template_util is None:
+            self._template_util = TemplateUtil(
+                self._template_repo,
+                self._template_field_repo,
+                self._field_type_repo,
+                self.node_util,
+            )
+
+        return self._template_util
+
+    # -------------------------------------------------------------------------
+    # Node
+    # -------------------------------------------------------------------------
+
     @property
     def nodes(self) -> NodeService:
-        if self._node_util is None:
-            self._node_util = NodeUtil(NodeRepository(self.db))
-
         if self._nodes is None:
             self._nodes = NodeService(
-                NodeRepository(self.db),
-                self._node_util
+                self._node_repo,
+                self.node_util,
             )
+
         return self._nodes
 
-    @property
-    def copy(self) -> CopyService:
-        if self._node_util is None:
-            self._node_util = NodeUtil(NodeRepository(self.db))
-
-        if self._templates is None:
-            self._templates = TemplateService(
-                TemplateRepository(self.db)
-            )
-
-        if self._items is None:
-            self._items = ItemService(
-                ItemRepository(self.db),
-                ItemFieldRepository(self.db),
-                TemplateRepository(self.db),
-                self._node_util
-            )
-
-        if self._copy is None:
-            self._copy = CopyService(
-                NodeRepository(self.db),
-                NodeUtil(NodeRepository(self.db)),
-                self._items,
-                self._templates
-            )
-
-        return self._copy
+    # -------------------------------------------------------------------------
+    # Template
+    # -------------------------------------------------------------------------
 
     @property
     def templates(self) -> TemplateService:
-        if self._node_util is None:
-            self._node_util = NodeUtil(NodeRepository(self.db))
-
         if self._templates is None:
             self._templates = TemplateService(
-                TemplateRepository(self.db)
+                self._template_repo,
+                self.template_util,
             )
+
         return self._templates
+
+    # -------------------------------------------------------------------------
+    # Template Field
+    # -------------------------------------------------------------------------
 
     @property
     def template_fields(self) -> TemplateFieldService:
         if self._template_fields is None:
             self._template_fields = TemplateFieldService(
-                TemplateFieldRepository(self.db),
-                FieldTypeRepository(self.db)
+                self._template_field_repo,
+                self.template_util,
             )
+
         return self._template_fields
+
+    # -------------------------------------------------------------------------
+    # Field Type
+    # -------------------------------------------------------------------------
 
     @property
     def field_types(self) -> FieldTypeService:
         if self._field_types is None:
             self._field_types = FieldTypeService(
-                FieldTypeRepository(self.db)
+                self._field_type_repo,
             )
+
         return self._field_types
+
+    # -------------------------------------------------------------------------
+    # Item
+    # -------------------------------------------------------------------------
 
     @property
     def items(self) -> ItemService:
-        if self._node_util is None:
-            self._node_util = NodeUtil(NodeRepository(self.db))
-
         if self._items is None:
             self._items = ItemService(
-                ItemRepository(self.db),
-                ItemFieldRepository(self.db),
-                TemplateRepository(self.db),
-                self._node_util
+                self._item_repo,
+                self._item_field_repo,
+                self._template_repo,
+                self.node_util,
             )
+
         return self._items
+
+    # -------------------------------------------------------------------------
+    # Item Field
+    # -------------------------------------------------------------------------
 
     @property
     def item_fields(self) -> ItemFieldService:
         if self._item_fields is None:
             self._item_fields = ItemFieldService(
-                ItemFieldRepository(self.db)
+                self._item_field_repo,
             )
+
         return self._item_fields
+
+    # -------------------------------------------------------------------------
+    # Copy
+    # -------------------------------------------------------------------------
+
+    @property
+    def copy(self) -> CopyService:
+        if self._copy is None:
+            self._copy = CopyService(
+                self._node_repo,
+                self.node_util,
+                self.nodes,
+                self.items,
+                self.templates,
+                self.template_fields,
+            )
+
+        return self._copy

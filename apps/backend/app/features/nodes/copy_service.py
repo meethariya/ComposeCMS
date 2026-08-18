@@ -1,12 +1,14 @@
 import posixpath
 from uuid import UUID
-from typing import Callable, Awaitable
 from sqlalchemy.orm import selectinload
 
 from app.features.items.service import ItemService
-from app.features.templates.service import TemplateService
-from app.core.field_types.base import NodeType
+from app.features.templates.service import TemplateService, TemplateFieldService
 
+from app.core.field_types.base import NodeType
+from app.core.CopyableService import CopyContext, CopyableService
+
+from .service import NodeService
 from .models import Node
 from .graphql import NodeTypeType
 from .repository import NodeRepository
@@ -15,15 +17,25 @@ from .mapper import model_to_schema
 
 
 class CopyService:
-    def __init__(self, node_repository: NodeRepository, node_util: NodeUtil, item_service: ItemService, template_service: TemplateService):
+    def __init__(
+            self,
+            node_repository: NodeRepository,
+            node_util: NodeUtil,
+            node_service: NodeService,
+            item_service: ItemService,
+            template_service: TemplateService,
+            template_field_service: TemplateFieldService
+        ):
         self.node_repository = node_repository
         self.node_util = node_util
         self.item_service = item_service
         self.template_service = template_service
-        self.copy_handlers: dict[NodeType, Callable[[UUID, Node], Awaitable[None]]] = {
-            NodeType.ITEM: self.item_service.copy,
-            NodeType.TEMPLATE: self.template_service.copy,
-            NodeType.FOLDER: self.copy_folder,
+        self.template_field_service = template_field_service
+        self.copy_handlers: dict[NodeType, CopyableService] = {
+            NodeType.ITEM: self.item_service,
+            NodeType.TEMPLATE: self.template_service,
+            NodeType.FOLDER: node_service,
+            NodeType.TEMPLATE_FIELD: self.template_field_service
         }
 
     async def _recursive_copy(self, node: Node, parent: Node, is_root: bool = False) -> Node:
@@ -55,7 +67,12 @@ class CopyService:
         new_node = await self.node_repository.create(new_node)
 
         # run logic for copying respective nodeTypes
-        await self.copy_handlers[new_node.node_type](node.id, new_node)
+        context = CopyContext(
+            original_node_id = node.id,
+            new_node = new_node,
+            parent_node_id=parent.id
+        )
+        await self.copy_handlers[new_node.node_type].copy(context)
 
         # DFS
         children = await self.node_repository.get_children(node.id)
@@ -86,6 +103,3 @@ class CopyService:
         await self.node_repository.db.commit()
 
         return model_to_schema(new_node, node.has_children)
-
-    async def copy_folder(self, original_node_id: UUID, new_node: Node) -> None:
-        pass

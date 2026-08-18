@@ -18,7 +18,7 @@ class Item(Base):
     """Item model representing an item with its fields."""
     __tablename__ = "items"
 
-    node_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("nodes.id", ondelete="CASCADE"), nullable=False, index=True)
+    node_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("nodes.id", ondelete="CASCADE"), nullable=False, index=True, unique=True)
     node: Mapped["Node"] = relationship("Node", lazy="joined")
 
     template_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("templates.id", ondelete="CASCADE"), nullable=False, index=True)

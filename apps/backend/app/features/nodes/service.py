@@ -1,9 +1,11 @@
 from uuid import UUID
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from sqlalchemy.orm import selectinload
 
 from app.core.validators import validate_node_name
+from app.core.CopyableService import CopyableService, CopyContext
+
 from .util import NodeUtil
 from .repository import NodeRepository
 from .graphql import CreateNodeInput, NodeTypeType, UpdateNodeInput
@@ -12,7 +14,7 @@ from .mapper import model_to_schema, create_input_to_model
 if TYPE_CHECKING:
     from .models import Node
 
-class NodeService:
+class NodeService(CopyableService):
     def __init__(self, node_repository: NodeRepository, node_util: NodeUtil):
         self.node_repository = node_repository
         self.node_util = node_util
@@ -84,3 +86,8 @@ class NodeService:
         await self.node_repository.db.refresh(node)
 
         return model_to_schema(node)
+
+    @override
+    async def copy(self, context: CopyContext) -> None:
+        """Copy a folder"""
+        pass

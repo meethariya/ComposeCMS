@@ -43,8 +43,7 @@ class Template(Base):
     fields: Mapped[list["TemplateField"]] = relationship(
         back_populates="template",
         cascade="all, delete-orphan",
-        passive_deletes=True,
-        order_by="Node.sort_order"
+        passive_deletes=True
     )
     items: Mapped[list["Item"]] = relationship(
         back_populates="template",

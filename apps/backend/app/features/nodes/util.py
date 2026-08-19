@@ -83,6 +83,9 @@ class NodeUtil:
             descendant.node.path = descendant.node.path.replace(old_path, new_path, 1)
 
     async def create_node(self, node:Node) -> Node:
+        # validate name
+        validate_node_name(node.name)
+
         # set node path
         node.path = await self._generate_path(node)
 

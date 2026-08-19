@@ -117,7 +117,10 @@ class TemplateUtil:
         if input.max_value is not UNSET:
             template_field.max_value = input.max_value
 
+        # validate new default value, else validate existing one incase new rules don't allow default value
         if input.default_value is not UNSET and template_field.default_value!=input.default_value:
             template_field.default_value = await self.validated_default_value(template_field, input.default_value)
+        else:
+            await self.validated_default_value(template_field, template_field.default_value)
 
         return await self.template_field_repository.update(template_field)

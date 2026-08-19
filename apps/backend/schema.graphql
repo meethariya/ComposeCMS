@@ -1,10 +1,37 @@
+input CreateFieldTypeInput {
+  name: String!
+  displayName: String
+  description: String
+  storageType: StorageType!
+}
+
 input CreateNodeInput {
   name: String!
-  displayName: String!
-  description: String!
-  sortOrder: Int!
-  parentId: UUID!
-  nodeType: NodeType!
+  displayName: String
+  description: String
+  sortOrder: Int
+  parentId: UUID
+  nodeType: NodeType
+}
+
+input CreateTemplateFieldInput {
+  templateId: UUID!
+  fieldTypeId: UUID!
+  node: CreateNodeInput!
+  source: String
+  defaultValue: JSON
+  isShared: Boolean
+  isUnversioned: Boolean
+  isRequired: Boolean
+  regex: String
+  minLength: Int
+  maxLength: Int
+  minValue: Int
+  maxValue: Int
+}
+
+input CreateTemplateInput {
+  node: CreateNodeInput!
 }
 
 """Date with time (isoformat)"""
@@ -18,28 +45,14 @@ type FieldType {
   storageType: StorageType!
 }
 
-input FieldTypeInput {
-  name: String!
-  displayName: String
-  description: String
-  storageType: StorageType!
-}
-
 type Item {
   id: UUID!
-  name: String!
-  displayName: String!
-  description: String
-  path: String!
-  sortOrder: Int!
+  node: Node!
   templateId: UUID!
-  parentId: UUID
   createdAt: DateTime!
   updatedAt: DateTime!
   template: Template!
-  parent: Item
   fields: [ItemField!]!
-  children: [Item!]!
 }
 
 type ItemField {
@@ -55,16 +68,12 @@ type ItemField {
 input ItemFieldInput {
   itemId: UUID!
   templateFieldId: UUID!
-  value: String
+  value: JSON
 }
 
 input ItemInput {
-  name: String!
-  displayName: String
-  description: String
-  sortOrder: Int
+  node: CreateNodeInput!
   templateId: UUID!
-  parentId: UUID
 }
 
 """
@@ -73,33 +82,33 @@ The `JSON` scalar type represents JSON values as specified by [ECMA-404](https:/
 scalar JSON @specifiedBy(url: "https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf")
 
 type Mutation {
-  createTemplate(input: TemplateInput!): Template!
-  updateTemplate(id: UUID!, input: TemplateInput!): Template
+  createTemplate(input: CreateTemplateInput!): Template!
+  updateTemplate(id: UUID!, input: UpdateTemplateInput!): Template
   deleteTemplate(id: UUID!): Boolean!
   addBaseTemplate(templateId: UUID!, baseTemplateIds: [UUID!]!): Boolean!
-  createTemplateField(input: TemplateFieldInput!): TemplateField!
-  updateTemplateField(id: UUID!, input: TemplateFieldInput!): TemplateField
+  removeBaseTemplate(templateId: UUID!, baseTemplateIds: [UUID!]!): Boolean!
+  createTemplateField(input: CreateTemplateFieldInput!): TemplateField!
+  updateTemplateField(input: UpdateTemplateFieldInput!): TemplateField
   deleteTemplateField(id: UUID!): Boolean!
-  createFieldType(input: FieldTypeInput!): FieldType!
-  updateFieldType(id: UUID!, input: FieldTypeInput!): FieldType
+  createFieldType(input: CreateFieldTypeInput!): FieldType!
+  updateFieldType(id: UUID!, input: UpdateFieldTypeInput!): FieldType
   deleteFieldType(id: UUID!): Boolean!
   createItem(input: ItemInput!): Item!
-  updateItem(id: UUID!, input: ItemInput!): Item
-  updateItemWithFields(id: UUID!, input: UpdateItemInput!): Item
+  updateItem(id: UUID!, input: UpdateItemInput!): Item
   deleteItem(id: UUID!): Boolean!
-  moveItem(itemId: UUID!, parentId: UUID!): Item!
-  copyItem(itemId: UUID!, parentId: UUID!): Item!
   updateItemField(id: UUID!, input: ItemFieldInput!): ItemField
   createNode(input: CreateNodeInput!): Node!
   updateNode(id: UUID!, input: UpdateNodeInput!): Node
   deleteNode(id: UUID!): Boolean!
   moveNode(nodeId: UUID!, parentId: UUID!): Node!
+  copyNode(itemId: UUID!, parentId: UUID!): Node!
 }
 
 type Node {
   id: UUID!
   name: String!
   displayName: String!
+  description: String
   path: String!
   sortOrder: Int!
   nodeType: NodeType!
@@ -115,16 +124,17 @@ enum NodeType {
   FOLDER
   ITEM
   TEMPLATE
+  TEMPLATE_FIELD
 }
 
 type Query {
   templates: [Template!]!
-  template(id: UUID!): Template
+  template(templateId: UUID = null, nodeId: UUID = null, path: String = null): Template
   templateFields: [TemplateField!]!
-  templateField(id: UUID!): TemplateField
+  templateField(templateFieldId: UUID = null, nodeId: UUID = null, path: String = null): TemplateField
   fieldTypes: [FieldType!]!
   fieldType(id: UUID!): FieldType
-  item(id: UUID = null, path: String = null): Item
+  item(nodeId: UUID = null, path: String = null): Item
   itemFields(itemId: UUID!): [ItemField!]!
   itemField(id: UUID!): ItemField
   node(id: UUID = null, path: String = null): Node
@@ -142,9 +152,7 @@ enum StorageType {
 
 type Template {
   id: UUID!
-  name: String!
-  displayName: String!
-  description: String
+  node: Node!
   fields: [TemplateField!]!
   allFields: [TemplateField!]!
   baseTemplates: [Template!]!
@@ -152,13 +160,10 @@ type Template {
 
 type TemplateField {
   id: UUID!
+  node: Node!
   fieldType: FieldType!
-  name: String!
-  displayName: String
-  description: String
   source: String
   defaultValue: JSON
-  sortOrder: Int!
   isShared: Boolean!
   isUnversioned: Boolean!
   isRequired: Boolean!
@@ -169,33 +174,14 @@ type TemplateField {
   maxValue: Int
 }
 
-input TemplateFieldInput {
-  templateId: UUID!
-  fieldTypeId: UUID!
-  name: String!
-  displayName: String
-  description: String = null
-  source: String = null
-  defaultValue: JSON = null
-  sortOrder: Int! = 0
-  isShared: Boolean! = false
-  isUnversioned: Boolean! = false
-  isRequired: Boolean! = false
-  regex: String = null
-  minLength: Int = null
-  maxLength: Int = null
-  minValue: Int = null
-  maxValue: Int = null
-}
-
-input TemplateInput {
-  name: String!
-  displayName: String
-  description: String = null
-  fields: [TemplateFieldInput!]! = []
-}
-
 scalar UUID
+
+input UpdateFieldTypeInput {
+  name: String
+  displayName: String
+  description: String
+  storageType: StorageType
+}
 
 input UpdateItemFieldInput {
   id: UUID!
@@ -203,16 +189,34 @@ input UpdateItemFieldInput {
 }
 
 input UpdateItemInput {
-  name: String
-  displayName: String
-  description: String
-  sortOrder: Int
+  node: UpdateNodeInput
   fields: [UpdateItemFieldInput!]
 }
 
 input UpdateNodeInput {
-  name: String!
+  name: String
   displayName: String
   description: String
-  sortOrder: Int!
+  sortOrder: Int
+}
+
+input UpdateTemplateFieldInput {
+  id: UUID!
+  fieldTypeId: UUID
+  node: UpdateNodeInput
+  source: String
+  defaultValue: JSON
+  isShared: Boolean
+  isUnversioned: Boolean
+  isRequired: Boolean
+  regex: String
+  minLength: Int
+  maxLength: Int
+  minValue: Int
+  maxValue: Int
+}
+
+input UpdateTemplateInput {
+  node: UpdateNodeInput
+  fields: [UpdateTemplateFieldInput!]! = []
 }

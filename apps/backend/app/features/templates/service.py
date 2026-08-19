@@ -156,7 +156,7 @@ class TemplateService(CopyableService):
             base_template_ids.remove(template_id)
 
         if not base_template_ids:
-            return True
+            return False
 
         base_templates = await self.repository.get_by_ids(base_template_ids)
 

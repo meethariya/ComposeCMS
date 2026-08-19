@@ -60,7 +60,7 @@ class ItemFieldInput:
     """Input type for creating or updating an item's field"""
     item_id: UUID
     template_field_id: UUID
-    value: str | None
+    value: JSON | None
 
 @strawberry.input(name="UpdateItemFieldInput")
 class UpdateItemFieldInput:

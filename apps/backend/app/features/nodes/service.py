@@ -3,9 +3,9 @@ from typing import TYPE_CHECKING, override
 
 from sqlalchemy.orm import selectinload
 
-from app.core.validators import validate_node_name
 from app.core.CopyableService import CopyableService, CopyContext
 
+from .models import Node
 from .util import NodeUtil
 from .repository import NodeRepository
 from .graphql import CreateNodeInput, NodeTypeType, UpdateNodeInput
@@ -22,7 +22,6 @@ class NodeService(CopyableService):
     async def create(self, node: CreateNodeInput) -> NodeTypeType:
         """Creates a node in the content tree."""
 
-        validate_node_name(node.name)
         node_model = create_input_to_model(node)
 
         node_model = await self.node_util.create_node(node_model)

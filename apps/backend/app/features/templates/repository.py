@@ -1,11 +1,10 @@
 from uuid import UUID
-from sqlalchemy import select, delete
+from sqlalchemy import exists, select, delete
 from sqlalchemy.sql.base import ExecutableOption
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from app.db import BaseRepository
-from app.features.nodes.models import Node
 from .models import Template, TemplateField, FieldType, TemplateBaseTemplates
 
 class TemplateRepository(BaseRepository[Template]):
@@ -75,6 +74,35 @@ class TemplateRepository(BaseRepository[Template]):
             )
             for base_id in base_template_ids
         )
+
+    async def has_inheritance_cycle(
+        self,
+        template_id: UUID,
+        base_template_ids: list[UUID],
+    ) -> bool:
+        template_tree = (
+            select(Template.id.label("template_id"))
+            .where(Template.id.in_(base_template_ids))
+            .cte(name="template_tree", recursive=True)
+        )
+
+        template_tree = template_tree.union_all(
+            select(TemplateBaseTemplates.base_template_id)
+            .join(
+                template_tree,
+                TemplateBaseTemplates.template_id == template_tree.c.template_id,
+            )
+        )
+
+        stmt = select(
+            exists().where(
+                template_tree.c.template_id == template_id
+            )
+        )
+
+        result = await self.db.scalar(stmt)
+
+        return bool(result)
 
 class TemplateFieldRepository(BaseRepository[TemplateField]):
 

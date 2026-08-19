@@ -149,10 +149,35 @@ class TemplateService(CopyableService):
         if not template:
             return False
 
+        base_template_ids = list(dict.fromkeys(base_template_ids))
+
+        # Prevent self-reference
+        if template_id in base_template_ids:
+            base_template_ids.remove(template_id)
+
+        if not base_template_ids:
+            return True
+
         base_templates = await self.repository.get_by_ids(base_template_ids)
 
         if not base_templates or len(base_templates) != len(base_template_ids):
             return False
+
+        existing_base_template_ids = set(map(lambda bt: bt.id, template.base_templates))
+
+        # Ignore relationships that already exist
+        base_template_ids = [
+            base_template_id
+            for base_template_id in base_template_ids
+            if base_template_id not in existing_base_template_ids
+        ]
+
+        if not base_template_ids:
+            return False
+
+        # check for cyclic inheritance using Postgres CTE
+        if await self.repository.has_inheritance_cycle(template.id, base_template_ids):
+            raise ValueError("Adding these base templates would create a circular inheritance.")
 
         # add new records for base templates
         await self.repository.add_base_templates(template.id, base_template_ids)

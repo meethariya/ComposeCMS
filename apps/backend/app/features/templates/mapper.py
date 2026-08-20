@@ -1,33 +1,14 @@
 from strawberry import UNSET
 
+from app.features.nodes.mapper import model_to_schema, create_input_to_model
+from app.features.field_types.mapper import field_type_to_schema
+
 from .graphql import (
-    CreateFieldTypeInput,
-    FieldTypeType,
     CreateTemplateFieldInput,
     TemplateFieldType,
-    TemplateType,
-    UpdateTemplateFieldInput
+    TemplateType
 )
-from .models import FieldType, Template, TemplateField
-from app.features.nodes.mapper import model_to_schema, create_input_to_model
-
-
-def field_type_to_schema(field_type_model: FieldType) -> FieldTypeType:
-    return FieldTypeType(
-        id=field_type_model.id,
-        name=field_type_model.name,
-        description=field_type_model.description,
-        display_name=field_type_model.display_name,
-        storage_type=field_type_model.storage_type,
-    )
-
-def create_field_type_to_model(field_type_input: CreateFieldTypeInput) -> FieldType:
-    return FieldType(
-        name=field_type_input.name,
-        description=field_type_input.description if field_type_input.description is not UNSET else None,
-        display_name=field_type_input.display_name or field_type_input.name,
-        storage_type=field_type_input.storage_type,
-    )
+from .models import Template, TemplateField
 
 def template_field_to_schema(template_field_model: TemplateField, has_children: bool = False) -> TemplateFieldType:
 
@@ -49,7 +30,6 @@ def template_field_to_schema(template_field_model: TemplateField, has_children: 
 
 def create_template_field_to_model(input: CreateTemplateFieldInput) -> TemplateField:
     template_field = TemplateField(
-        template_id=input.template_id,
         field_type_id=input.field_type_id,
         node = create_input_to_model(input.node),
         source=input.source if input.source is not UNSET else None,

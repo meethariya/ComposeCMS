@@ -6,32 +6,35 @@ from sqlalchemy import (
     Text,
     ForeignKey,
     Integer,
-    Float,
     Boolean,
     UniqueConstraint,
-    Enum as SQLEnum,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
-from app.core.field_types import StorageType
 
 if TYPE_CHECKING:
     from app.features.items.models import Item
     from app.features.nodes.models import Node
+    from app.features.field_types.models import FieldType
 
 class TemplateBaseTemplates(Base):
     """Association table for template inheritance, linking templates to their base templates."""
     __tablename__ = "template_base_templates"
 
-    __table_args__ = (UniqueConstraint("template_id", "base_template_id", name="uq_template_base_template"),)
+    __table_args__ = (
+        UniqueConstraint("template_id", "base_template_id", name="uq_template_base_template"),
+        UniqueConstraint("template_id", "sort_order", name="uq_template_base_template_sort_order",)
+    )
 
     template_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("templates.id", ondelete="CASCADE"))
     template: Mapped["Template"] = relationship("Template",foreign_keys=[template_id])
 
     base_template_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("templates.id", ondelete="CASCADE"))
     base_template: Mapped["Template"] = relationship("Template", foreign_keys=[base_template_id])
+
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 class Template(Base):
     """Template model representing a template with its fields."""
@@ -40,11 +43,6 @@ class Template(Base):
     node_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("nodes.id", ondelete="CASCADE"), nullable=False, index=True, unique=True)
     node: Mapped["Node"] = relationship("Node", lazy="joined")
 
-    fields: Mapped[list["TemplateField"]] = relationship(
-        back_populates="template",
-        cascade="all, delete-orphan",
-        passive_deletes=True
-    )
     items: Mapped[list["Item"]] = relationship(
         back_populates="template",
         cascade="all, delete-orphan",
@@ -58,18 +56,6 @@ class Template(Base):
         viewonly=True,
     )
 
-class FieldType(Base):
-    """Field type model representing the type of a template field."""
-    __tablename__ = "field_types"
-
-    name: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
-    display_name: Mapped[str] = mapped_column(String(50), nullable=False)
-    description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    storage_type: Mapped[StorageType] = mapped_column(
-        SQLEnum(StorageType),
-        nullable=False,
-        default=StorageType.STRING
-    )
 
 class TemplateField(Base):
     """Template field model representing a field within a template."""
@@ -77,9 +63,6 @@ class TemplateField(Base):
 
     node_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("nodes.id", ondelete="CASCADE"), nullable=False, index=True, unique=True)
     node: Mapped["Node"] = relationship("Node", lazy="joined")
-
-    template_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("templates.id", ondelete="CASCADE"), nullable=False)
-    template: Mapped["Template"] = relationship(back_populates="fields")
 
     field_type_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("field_types.id", ondelete="CASCADE"), nullable=False)
     field_type: Mapped["FieldType"] = relationship("FieldType", lazy="joined")

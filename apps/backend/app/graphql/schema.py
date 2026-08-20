@@ -1,6 +1,8 @@
 import strawberry
 
-from app.features.templates import TemplateQuery, TemplateMutation, TemplateFieldQuery, TemplateFieldMutation, FieldTypeQuery, FieldTypeMutation
+from app.features.field_types import FieldTypeQuery, FieldTypeMutation
+
+from app.features.templates import TemplateQuery, TemplateMutation, TemplateFieldQuery, TemplateFieldMutation
 
 from app.features.items import ItemQuery, ItemMutation, ItemFieldQuery, ItemFieldMutation
 

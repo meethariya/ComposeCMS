@@ -1,16 +1,20 @@
 import re
 from uuid import UUID
-from typing import Any
+from typing import Any, TYPE_CHECKING
 from strawberry import UNSET
 from sqlalchemy.sql.base import ExecutableOption
 
-from app.core.field_types.base import ValidationConfig
+from app.core.field_types.base import NodeType, ValidationConfig
 from app.core.validators import validate_field_value
 from app.features.nodes.util import NodeUtil
 
 from .graphql import UpdateTemplateFieldInput
 from .models import Template, TemplateField
-from .repository import TemplateRepository, TemplateFieldRepository, FieldTypeRepository
+from .repository import TemplateRepository, TemplateFieldRepository
+
+if TYPE_CHECKING:
+    from app.features.nodes.models import Node
+    from app.features.field_types.repository import FieldTypeRepository
 
 class TemplateUtil:
     def __init__(
@@ -124,3 +128,58 @@ class TemplateUtil:
             await self.validated_default_value(template_field, template_field.default_value)
 
         return await self.template_field_repository.update(template_field)
+
+    async def get_effective_groups(self, template_id: UUID) -> list[Node]:
+        return await self.template_repository.get_effective_groups(template_id)
+
+    async def get_effective_fields(self, template_id: UUID) -> list[TemplateField]:
+        return await self.template_field_repository.get_effective_fields(template_id)
+
+
+class TemplateHierarchyUtil:
+
+    @staticmethod
+    def get_template_node(node: "Node") -> "Node | None":
+        if node.node_type == NodeType.TEMPLATE:
+            return node
+
+        if node.node_type == NodeType.TEMPLATE_FIELD_GROUP:
+            return node.parent
+
+        if node.node_type == NodeType.TEMPLATE_FIELD:
+            group = TemplateHierarchyUtil.get_group_node(node)
+            if group:
+                return TemplateHierarchyUtil.get_template_node(group)
+
+        return None
+
+    @staticmethod
+    def get_group_node(node: "Node") -> "Node | None":
+        if node.node_type == NodeType.TEMPLATE_FIELD_GROUP:
+            return node
+
+        if node.node_type == NodeType.TEMPLATE_FIELD:
+            return node.parent
+
+        return None
+
+    @staticmethod
+    def get_group_nodes(node: "Node") -> "list[Node]":
+        if node.node_type == NodeType.TEMPLATE:
+            return node.children
+
+        return []
+
+    @staticmethod
+    def get_field_nodes(node: "Node") -> "list[Node]":
+        if node.node_type == NodeType.TEMPLATE:
+            return [
+                field
+                for group in TemplateHierarchyUtil.get_group_nodes(node)
+                for field in TemplateHierarchyUtil.get_field_nodes(group)
+            ]
+
+        if node.node_type == NodeType.TEMPLATE_FIELD_GROUP:
+            return node.children
+
+        return []

@@ -16,6 +16,7 @@ from .mapper import item_to_schema, item_field_to_schema, item_input_to_model
 
 if TYPE_CHECKING:
     from app.features.nodes import NodeUtil
+    from app.features.templates.util import TemplateUtil
     from app.features.templates import TemplateField, TemplateRepository
 
 async def _validated_value(template_field: "TemplateField", field_value: Any):
@@ -42,15 +43,17 @@ class ItemService(CopyableService):
             item_repository: ItemRepository,
             item_field_repository: ItemFieldRepository,
             template_repository: "TemplateRepository",
-            node_util: NodeUtil):
+            template_util: "TemplateUtil",
+            node_util: "NodeUtil"):
         self.item_repository = item_repository
         self.item_field_repository = item_field_repository
         self.template_repository = template_repository
         self.node_util = node_util
+        self.template_util = template_util
 
     async def _create_all_item_fields(self, item: Item) -> list[ItemField]:
         """Gets all the fields applicable for the item, set it's default values"""
-        all_template_fields = await self.template_repository.get_all_inherited_fields(item.template_id)
+        all_template_fields = await self.template_util.get_effective_fields(item.template_id)
         return [ItemField(
             template_field_id=template_field.id,
             value = template_field.default_value

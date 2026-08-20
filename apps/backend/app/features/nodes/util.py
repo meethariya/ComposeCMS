@@ -6,6 +6,7 @@ from sqlalchemy import inspect
 from strawberry import UNSET
 
 from app.core import validate_node_name
+from app.core.field_types.base import NodeType
 
 from .graphql import UpdateNodeInput
 from .repository import NodeRepository
@@ -16,6 +17,12 @@ T = TypeVar("T")
 class NodeUtil:
     def __init__(self, node_repository: NodeRepository):
         self.node_repository = node_repository
+        self.ALLOWED_PARENT_TYPES: dict[NodeType, set[NodeType]] = {
+            NodeType.TEMPLATE_FIELD_GROUP: {NodeType.TEMPLATE},
+            NodeType.TEMPLATE_FIELD: {NodeType.TEMPLATE_FIELD_GROUP},
+            NodeType.TEMPLATE: {NodeType.FOLDER},
+            NodeType.ITEM: {NodeType.FOLDER, NodeType.ITEM},
+        }
 
     @classmethod
     def clone_model_instance(cls, instance: T, exclude_fields: Set[str]) -> T:
@@ -83,6 +90,15 @@ class NodeUtil:
             descendant.node.path = descendant.node.path.replace(old_path, new_path, 1)
 
     async def create_node(self, node:Node) -> Node:
+
+        # validate node type with parent
+        parent_node: Node | None = None
+        if node.parent_id:
+            parent_node = await self.node_repository.get_by_id(node.parent_id)
+
+        if not self.validate_parent_for_child(node.node_type, parent_node.node_type if parent_node else None):
+            raise ValueError(f"{node.node_type} cannot be created under {parent_node.node_type if parent_node else 'None'}")
+
         # validate name
         validate_node_name(node.name)
 
@@ -152,6 +168,9 @@ class NodeUtil:
         if parent.path.startswith(node.path + "/"):
             raise ValueError("Cannot move a node into its own descendant.")
 
+        if not self.validate_parent_for_child(node.node_type, parent.node_type):
+            raise ValueError(f"{node.node_type} cannot be created under {parent.node_type}")
+
         old_path = node.path
         new_path = posixpath.join(parent.path, node.name)
 
@@ -186,3 +205,13 @@ class NodeUtil:
                 return new_name
             i += 1
 
+    def validate_parent_for_child(self, child_type: NodeType, parent_type: NodeType | None) -> bool:
+        if parent_type is None and child_type != NodeType.FOLDER:
+            return False
+
+        allowed_parents = self.ALLOWED_PARENT_TYPES.get(child_type, None)
+
+        if allowed_parents is None:
+            return True
+
+        return parent_type in allowed_parents

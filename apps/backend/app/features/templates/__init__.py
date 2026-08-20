@@ -1,25 +1,21 @@
-from .models import Template, TemplateField, FieldType
+from .models import Template, TemplateField
 
-from .resolvers import TemplateQuery, TemplateMutation, TemplateFieldQuery, TemplateFieldMutation, FieldTypeQuery, FieldTypeMutation
+from .resolvers import TemplateQuery, TemplateMutation, TemplateFieldQuery, TemplateFieldMutation
 
-from .service import TemplateService, TemplateFieldService, FieldTypeService
+from .service import TemplateService, TemplateFieldService, TemplateFieldGroupService
 
-from .repository import TemplateRepository, TemplateFieldRepository, FieldTypeRepository
+from .repository import TemplateRepository, TemplateFieldRepository
 
 __all__ = [
     "Template",
     "TemplateField",
-    "FieldType",
     "TemplateQuery",
     "TemplateMutation",
     "TemplateFieldQuery",
     "TemplateFieldMutation",
-    "FieldTypeQuery",
-    "FieldTypeMutation",
     "TemplateService",
     "TemplateFieldService",
-    "FieldTypeService",
+    "TemplateFieldGroupService",
     "TemplateRepository",
     "TemplateFieldRepository",
-    "FieldTypeRepository",
 ]

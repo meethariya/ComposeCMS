@@ -1,29 +1,22 @@
 import strawberry
 from uuid import UUID
 from strawberry.types import Info
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING
 
 from .graphql import (
     TemplateType,
-    CreateTemplateInput,
     UpdateTemplateInput,
     TemplateFieldType,
     CreateTemplateFieldInput,
-    UpdateTemplateFieldInput,
-    FieldTypeType,
-    CreateFieldTypeInput,
-    UpdateFieldTypeInput,
+    UpdateTemplateFieldInput
 )
+from app.features.nodes.graphql import CreateNodeInput
 
 if TYPE_CHECKING:
     from app.graphql import Context
 
 @strawberry.type
 class TemplateQuery:
-
-    @strawberry.field
-    async def templates(self, info: Info["Context"]) -> list[TemplateType]:
-        return await info.context.services.templates.get_all()
 
     @strawberry.field
     async def template(
@@ -59,10 +52,6 @@ class TemplateQuery:
 class TemplateFieldQuery:
 
     @strawberry.field
-    async def template_fields(self, info: Info["Context"]) -> list[TemplateFieldType]:
-        return await info.context.services.template_fields.get_all()
-
-    @strawberry.field
     async def template_field(
         self,
         info: Info["Context"],
@@ -91,21 +80,6 @@ class TemplateFieldQuery:
         else:
             return None
 
-@strawberry.type
-class FieldTypeQuery:
-
-    @strawberry.field
-    async def field_types(self, info: Info["Context"]) -> list[FieldTypeType]:
-        return await info.context.services.field_types.get_all()
-
-    @strawberry.field
-    async def field_type(
-        self,
-        info: Info["Context"],
-        id: UUID,
-    ) -> FieldTypeType | None:
-        return await info.context.services.field_types.get_by_id(id)
-
 
 @strawberry.type
 class TemplateMutation:
@@ -114,7 +88,7 @@ class TemplateMutation:
     async def create_template(
         self,
         info: Info["Context"],
-        input: CreateTemplateInput
+        input: CreateNodeInput
     ) -> TemplateType:
         return await info.context.services.templates.create(input)
 
@@ -134,15 +108,6 @@ class TemplateMutation:
         id: UUID
     ) -> bool:
         return await info.context.services.templates.delete(id)
-
-    @strawberry.mutation
-    async def add_base_template(self, info: Info["Context"], template_id: UUID, base_template_ids: List[UUID]) -> bool:
-        return await info.context.services.templates.add_base_template(template_id, base_template_ids)
-
-    @strawberry.mutation
-    async def remove_base_template(self, info: Info["Context"], template_id: UUID, base_template_ids: List[UUID]) -> bool:
-        return await info.context.services.templates.remove_base_template(template_id, base_template_ids)
-
 
 @strawberry.type
 class TemplateFieldMutation:
@@ -170,32 +135,3 @@ class TemplateFieldMutation:
         id: UUID,
     ) -> bool:
         return await info.context.services.template_fields.delete(id)
-
-
-@strawberry.type
-class FieldTypeMutation:
-
-    @strawberry.mutation
-    async def create_field_type(
-        self,
-        info: Info["Context"],
-        input: CreateFieldTypeInput,
-    ) -> FieldTypeType:
-        return await info.context.services.field_types.create(input)
-
-    @strawberry.mutation
-    async def update_field_type(
-        self,
-        info: Info["Context"],
-        id: UUID,
-        input: UpdateFieldTypeInput,
-    ) -> FieldTypeType | None:
-        return await info.context.services.field_types.update(id, input)
-
-    @strawberry.mutation
-    async def delete_field_type(
-        self,
-        info: Info["Context"],
-        id: UUID,
-    ) -> bool:
-        return await info.context.services.field_types.delete(id)

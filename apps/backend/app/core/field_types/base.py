@@ -21,6 +21,7 @@ class NodeType(str, Enum):
     ITEM = "item"
     TEMPLATE = "template"
     TEMPLATE_FIELD = "template_field"
+    TEMPLATE_FIELD_GROUP = "template_field_group"
 
 @dataclass(frozen=True)
 class ValidationConfig:

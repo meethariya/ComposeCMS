@@ -5,8 +5,11 @@ from app.features.nodes.service import NodeService
 from app.features.nodes.util import NodeUtil
 from app.features.nodes.copy_service import CopyService
 
-from app.features.templates.repository import TemplateRepository, TemplateFieldRepository, FieldTypeRepository
-from app.features.templates.service import TemplateService, TemplateFieldService, FieldTypeService
+from app.features.field_types.repository import FieldTypeRepository
+from app.features.field_types.service import FieldTypeService
+
+from app.features.templates.repository import TemplateRepository, TemplateFieldRepository
+from app.features.templates.service import TemplateFieldGroupService, TemplateService, TemplateFieldService
 from app.features.templates.util import TemplateUtil
 
 from app.features.items.repository import ItemRepository, ItemFieldRepository
@@ -35,6 +38,7 @@ class ServiceFactory:
 
         self._templates: TemplateService | None = None
         self._template_fields: TemplateFieldService | None = None
+        self._template_field_groups: TemplateFieldGroupService | None = None
         self._field_types: FieldTypeService | None = None
 
         self._items: ItemService | None = None
@@ -104,6 +108,20 @@ class ServiceFactory:
             )
 
         return self._template_fields
+
+    # -------------------------------------------------------------------------
+    # Template Field Group
+    # -------------------------------------------------------------------------
+
+    @property
+    def template_field_groups(self) -> TemplateFieldGroupService:
+        if self._template_field_groups is None:
+            self._template_field_groups = TemplateFieldGroupService(
+                self._template_repo,
+                self.template_util,
+            )
+
+        return self._template_field_groups
 
     # -------------------------------------------------------------------------
     # Field Type

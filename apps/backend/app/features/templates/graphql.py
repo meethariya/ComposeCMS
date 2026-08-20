@@ -4,37 +4,11 @@ from strawberry.types import Info
 from strawberry.scalars import JSON
 from typing import TYPE_CHECKING
 
-from app.core import ValidatedName
-from app.core.field_types import StorageType
 from app.features.nodes.graphql import NodeTypeType, CreateNodeInput, UpdateNodeInput
+from app.features.field_types.graphql import FieldTypeType
 
 if TYPE_CHECKING:
     from app.graphql import Context
-
-@strawberry.type(name="FieldType")
-class FieldTypeType:
-    """Represents a field type for Templates."""
-    id: UUID
-    name: str
-    display_name: str
-    description: str | None
-    storage_type: StorageType
-
-@strawberry.input
-class CreateFieldTypeInput:
-    """Input type for creating a FieldType."""
-    name: ValidatedName
-    display_name: str | None = strawberry.UNSET
-    description: str | None = strawberry.UNSET
-    storage_type: StorageType
-
-@strawberry.input
-class UpdateFieldTypeInput:
-    """Input type for updating a FieldType."""
-    name: ValidatedName | None = strawberry.UNSET
-    display_name: str | None = strawberry.UNSET
-    description: str | None = strawberry.UNSET
-    storage_type: StorageType | None = strawberry.UNSET
 
 @strawberry.type(name="TemplateField")
 class TemplateFieldType:
@@ -59,7 +33,6 @@ class TemplateFieldType:
 @strawberry.input
 class CreateTemplateFieldInput:
     """Input type for creating a TemplateField."""
-    template_id: UUID
     field_type_id: UUID
 
     node: "CreateNodeInput"
@@ -98,6 +71,14 @@ class UpdateTemplateFieldInput:
     min_value: int | None = strawberry.UNSET
     max_value: int | None = strawberry.UNSET
 
+@strawberry.type(name="TemplateFieldGroup")
+class TemplateFieldGroupType:
+    node: "NodeTypeType"
+
+    @strawberry.field
+    async def fields(self, info: Info["Context"]) -> list["TemplateFieldType"]:
+        return await info.context.services.templates.get_fields(self.node.id)
+
 @strawberry.type(name="Template")
 class TemplateType:
     """Represents a Template with its fields."""
@@ -105,14 +86,12 @@ class TemplateType:
     node: "NodeTypeType"
 
     @strawberry.field
-    async def fields(self, info: Info["Context"]) -> list[TemplateFieldType]:
-        """Returns the fields associated with this Template."""
-        return await info.context.services.template_fields.get_by_template_id(self.id)
+    async def groups(self, info: Info["Context"]) -> list[TemplateFieldGroupType]:
+        return await info.context.services.templates.get_groups(self.node.id)
 
     @strawberry.field
-    async def all_fields(self, info: Info["Context"]) -> list[TemplateFieldType]:
-        """Returns all fields associated with this Template, including inherited fields."""
-        return await info.context.services.templates.get_all_fields(self.id)
+    async def effective_groups(self, info: Info["Context"]) -> list[TemplateFieldGroupType]:
+        return await info.context.services.templates.get_effective_groups(self.id)
 
     @strawberry.field
     async def base_templates(self, info: Info["Context"]) -> list["TemplateType"]:
@@ -120,12 +99,7 @@ class TemplateType:
         return await info.context.services.templates.get_base_templates(self.id)
 
 @strawberry.input
-class CreateTemplateInput:
-    """Input type for creating a Template."""
-    node: "CreateNodeInput"
-
-@strawberry.input
 class UpdateTemplateInput:
     """Input type for updating a Template."""
     node: "UpdateNodeInput | None" = strawberry.UNSET
-    fields: list[UpdateTemplateFieldInput] = strawberry.field(default_factory=list)
+    base_templates: list[UUID] | None = strawberry.UNSET

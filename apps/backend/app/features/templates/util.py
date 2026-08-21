@@ -8,9 +8,10 @@ from app.core.field_types.base import NodeType, ValidationConfig
 from app.core.validators import validate_field_value
 from app.features.nodes.util import NodeUtil
 
-from .graphql import UpdateTemplateFieldInput
+from .graphql import CreateTemplateFieldInput, UpdateTemplateFieldInput
 from .models import Template, TemplateField
 from .repository import TemplateRepository, TemplateFieldRepository
+from .mapper import create_template_field_to_model
 
 if TYPE_CHECKING:
     from app.features.nodes.models import Node
@@ -81,11 +82,31 @@ class TemplateUtil:
 
         return (template_field, has_children)
 
-    async def update_template_field_util(self, input: UpdateTemplateFieldInput) -> TemplateField:
+    async def create_template_field_util(self, input: CreateTemplateFieldInput) -> TemplateField:
+        self.validate_regex(input.regex)
+
+        template_field = create_template_field_to_model(input)
+
+        # validate default value
+        template_field.default_value = await self.validated_default_value(template_field, template_field.default_value)
+
+        # create the node
+        node = await self.node_util.create_node(template_field.node)
+        template_field.node = node
+
+        saved_template_field = await self.template_field_repository.create(template_field)
+        return saved_template_field
+
+    async def update_template_field_util(self, input: UpdateTemplateFieldInput, parent_node_id: UUID | None = None) -> TemplateField:
+        if not input.id:
+            raise ValueError("ID is required to update the template field")
 
         template_field = await self.template_field_repository.get_by_id(input.id)
         if not template_field:
             raise ValueError("Template field not found")
+
+        if parent_node_id is not None and template_field.node.parent_id != parent_node_id:
+            raise ValueError(f"Template field with id {template_field.id} belongs to a different group")
 
         if input.field_type_id is not UNSET and input.field_type_id is not None and template_field.field_type_id!=input.field_type_id:
             field_type = await self.field_type_repository.get_by_id(input.field_type_id)

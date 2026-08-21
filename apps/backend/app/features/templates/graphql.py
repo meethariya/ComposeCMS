@@ -53,7 +53,7 @@ class CreateTemplateFieldInput:
 @strawberry.input
 class UpdateTemplateFieldInput:
     """Input type for updating a TemplateField."""
-    id: UUID
+    id: UUID | None = strawberry.UNSET
     field_type_id: UUID | None = strawberry.UNSET
 
     node: "UpdateNodeInput | None" = strawberry.UNSET
@@ -103,3 +103,17 @@ class UpdateTemplateInput:
     """Input type for updating a Template."""
     node: "UpdateNodeInput | None" = strawberry.UNSET
     base_templates: list[UUID] | None = strawberry.UNSET
+
+@strawberry.input
+class UpdateTemplateGroupInput:
+    """Input type for creating/updating template structure"""
+    id: UUID | None = strawberry.UNSET
+    node: UpdateNodeInput
+    fields: list[UpdateTemplateFieldInput] | None = strawberry.UNSET
+
+@strawberry.input
+class UpdateTemplateDesignerInput:
+    """Input type for creating/updating groups and fields under a template."""
+    template_id: UUID
+
+    groups: list[UpdateTemplateGroupInput]

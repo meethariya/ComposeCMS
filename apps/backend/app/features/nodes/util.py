@@ -153,6 +153,11 @@ class NodeUtil:
 
         await self.node_repository.delete(node)
 
+    async def delete_all(self, nodes: list[Node]) -> None:
+        """Delete a group of nodes"""
+
+        await self.node_repository.delete_all(nodes)
+
     async def move(self, node: Node, parent: Node) -> Node:
         """Moves a node under a different parent."""
 

@@ -135,3 +135,7 @@ class NodeRepository(BaseRepository[Node]):
         )
         result = await self.db.scalar(stmt)
         return result is None
+
+    async def delete_all(self, nodes: list[Node]) -> None:
+        for node in nodes:
+            await self.db.delete(node)

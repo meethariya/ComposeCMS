@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from .graphql import (
     TemplateType,
+    UpdateTemplateDesignerInput,
     UpdateTemplateInput,
     TemplateFieldType,
     CreateTemplateFieldInput,
@@ -100,6 +101,14 @@ class TemplateMutation:
         input: UpdateTemplateInput
     ) -> TemplateType | None:
         return await info.context.services.templates.update(id, input)
+
+    @strawberry.mutation
+    async def template_designer(
+        self,
+        info: Info["Context"],
+        input: UpdateTemplateDesignerInput
+    ) -> TemplateType:
+        return await info.context.services.templates.template_designer(input)
 
     @strawberry.mutation
     async def delete_template(

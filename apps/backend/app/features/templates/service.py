@@ -11,13 +11,14 @@ from app.features.nodes.graphql import CreateNodeInput
 from .graphql import (
     CreateTemplateFieldInput,
     TemplateFieldGroupType,
+    UpdateTemplateDesignerInput,
     UpdateTemplateFieldInput,
     TemplateFieldType,
     UpdateTemplateInput,
     TemplateType,
 )
 from .mapper import (
-    create_template_field_to_model,
+    create_template_field_from_update_schema,
     template_field_to_schema,
     template_to_schema,
 )
@@ -123,6 +124,72 @@ class TemplateService(CopyableService):
         await self.repository.db.commit()
         return template_to_schema(updated_template, has_children)
 
+    async def template_designer(self, input: UpdateTemplateDesignerInput) -> TemplateType:
+        """Update template's groups and fields"""
+
+        # get template
+        template = await self.repository.get_by_id(input.template_id)
+
+        if not template:
+            raise ValueError(f"Template with id: {input.template_id} not found")
+
+        existing_groups = await self.util.node_util.get_children(template.node_id)
+
+        for index, group in enumerate(input.groups):
+            if group.id is not UNSET and group.id is not None:
+                # update group node
+                node = await self.util.node_util.get_by_id(group.id)
+                if not node:
+                    raise ValueError(f"Template field group with id: {group.id} not found")
+
+                if node[0].parent_id != template.node_id:
+                    raise ValueError(f"Group id {group.id} belongs to a different template")
+
+                node = (await self.util.node_util.update_node(node[0], group.node, node[1]))[0]
+
+                # removing the id from existing_groups
+                existing_groups = list(filter(lambda n: n[0].id != group.id ,existing_groups))
+            else:
+                #create group node
+                if not group.node.name:
+                    raise ValueError("Name is required to create a new group")
+                node = create_input_to_model(CreateNodeInput(
+                    name=group.node.name,
+                    description=group.node.description if group.node.description is not UNSET else None,
+                    node_type=NodeType.TEMPLATE_FIELD_GROUP,
+                    display_name=group.node.display_name or group.node.name,
+                    parent_id=template.node_id,
+                    sort_order=group.node.sort_order if group.node.sort_order is not UNSET and group.node.sort_order is not None else index
+                ))
+                node = await self.util.node_util.create_node(node)
+
+            # update/create fields
+            input_fields = group.fields
+
+            existing_fields = await self.util.node_util.get_children(node.id)
+            for field_index, field in enumerate(input_fields or []):
+                if field.id is not UNSET and field.id is not None:
+                    # update the field
+                    udpated_field = await self.util.update_template_field_util(field, node.id)
+
+                    # removing the id from existing_fields
+                    existing_fields = list(filter(lambda f: f[0].id != udpated_field.node_id, existing_fields))
+                else:
+                    # create the field
+                    create_field = create_template_field_from_update_schema(field, node.id, field_index)
+
+                    await self.util.create_template_field_util(create_field)
+
+            # removing all the remaining existing fields.
+            await self.util.node_util.delete_all(list(map(lambda f: f[0], existing_fields)))
+
+        # remove all the remaining existing groups cascading it's fields as well
+        await self.util.node_util.delete_all(list(map(lambda n: n[0], existing_groups)))
+
+        await self.repository.db.commit()
+
+        return template_to_schema(template, len(input.groups) > 0)
+
     async def delete(self, template_id: UUID) -> bool:
         template = await self.repository.get_by_id(template_id)
 
@@ -184,18 +251,7 @@ class TemplateFieldService(CopyableService):
         self.util = util
 
     async def create(self, input: CreateTemplateFieldInput) -> TemplateFieldType:
-        self.util.validate_regex(input.regex)
-
-        template_field = create_template_field_to_model(input)
-
-        # validate default value
-        template_field.default_value = await self.util.validated_default_value(template_field, template_field.default_value)
-
-        # create the node
-        node = await self.util.node_util.create_node(template_field.node)
-        template_field.node = node
-
-        saved_template_field = await self.repository.create(template_field)
+        saved_template_field = await self.util.create_template_field_util(input)
         await self.repository.db.commit()
 
         return template_field_to_schema(saved_template_field)

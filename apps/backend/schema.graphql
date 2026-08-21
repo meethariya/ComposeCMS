@@ -79,6 +79,7 @@ scalar JSON @specifiedBy(url: "https://ecma-international.org/wp-content/uploads
 type Mutation {
   createTemplate(input: CreateNodeInput!): Template!
   updateTemplate(id: UUID!, input: UpdateTemplateInput!): Template
+  templateDesigner(input: UpdateTemplateDesignerInput!): Template!
   deleteTemplate(id: UUID!): Boolean!
   createTemplateField(input: CreateTemplateFieldInput!): TemplateField!
   updateTemplateField(input: UpdateTemplateFieldInput!): TemplateField
@@ -197,8 +198,13 @@ input UpdateNodeInput {
   sortOrder: Int
 }
 
+input UpdateTemplateDesignerInput {
+  templateId: UUID!
+  groups: [UpdateTemplateGroupInput!]!
+}
+
 input UpdateTemplateFieldInput {
-  id: UUID!
+  id: UUID
   fieldTypeId: UUID
   node: UpdateNodeInput
   source: String
@@ -211,6 +217,12 @@ input UpdateTemplateFieldInput {
   maxLength: Int
   minValue: Int
   maxValue: Int
+}
+
+input UpdateTemplateGroupInput {
+  id: UUID
+  node: UpdateNodeInput!
+  fields: [UpdateTemplateFieldInput!]
 }
 
 input UpdateTemplateInput {

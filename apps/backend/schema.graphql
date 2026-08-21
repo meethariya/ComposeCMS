@@ -47,17 +47,22 @@ type Item {
   createdAt: DateTime!
   updatedAt: DateTime!
   template: Template!
-  fields: [ItemField!]!
+  fields: [ItemFieldGroup!]!
 }
 
 type ItemField {
-  id: UUID!
+  id: UUID
   itemId: UUID!
   templateFieldId: UUID!
   templateField: TemplateField!
   value: JSON
-  createdAt: DateTime!
-  updatedAt: DateTime!
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+type ItemFieldGroup {
+  node: Node!
+  fields: [ItemField!]!
 }
 
 input ItemFieldInput {

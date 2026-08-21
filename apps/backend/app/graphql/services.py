@@ -146,7 +146,7 @@ class ServiceFactory:
             self._items = ItemService(
                 self._item_repo,
                 self._item_field_repo,
-                self._template_repo,
+                self.template_util,
                 self.node_util,
             )
 

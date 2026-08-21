@@ -1,8 +1,12 @@
+
+from uuid import UUID
+
 from .graphql import ItemFieldInput, ItemInput, ItemType, ItemFieldType
 from .models import Item, ItemField
 
 from app.features.nodes.mapper import model_to_schema
 from app.features.templates.mapper import template_field_to_schema
+from app.features.templates.models import TemplateField
 
 
 def item_field_to_schema(item_field_model: ItemField) -> ItemFieldType:
@@ -51,4 +55,15 @@ def item_input_to_model(item_input: ItemInput) -> Item:
     """
 	return Item(
 		template_id=item_input.template_id,
+    )
+
+def effective_item_field_to_schema(template_field: TemplateField, item_id: UUID, item_field: ItemField | None) -> ItemFieldType:
+	return ItemFieldType(
+		id=item_field.id if item_field else None,
+		template_field_id=item_field.template_field_id if item_field else template_field.id,
+		template_field=template_field_to_schema(template_field),
+		item_id=item_id,
+		created_at=item_field.created_at if item_field else None,
+		updated_at=item_field.updated_at if item_field else None,
+		value=item_field.value if item_field else template_field.default_value,
     )

@@ -27,18 +27,18 @@ class ItemType:
         return template
 
     @strawberry.field
-    async def fields(self, info: Info["Context"]) -> List["ItemFieldType"]:
+    async def fields(self, info: Info["Context"]) -> List["ItemFieldGroup"]:
         """Returns the fields associated with this item."""
 
-        return await info.context.services.item_fields.get_by_item_id(self.id)
+        return await info.context.services.items.get_effective_field_groups(self.id)
 
     created_at: datetime
     updated_at: datetime
 
 @strawberry.type(name="ItemField")
 class ItemFieldType:
-    """Represents a field within an item."""
-    id: UUID
+    """Represents a field within an item. If ID is not set, meaning the record does not exist in DB."""
+    id: UUID | None
 
     item_id: UUID
 
@@ -46,8 +46,15 @@ class ItemFieldType:
     template_field: "TemplateFieldType"
 
     value: JSON | None
-    created_at: datetime
-    updated_at: datetime
+    created_at: datetime | None
+    updated_at: datetime | None
+
+@strawberry.type(name="ItemFieldGroup")
+class ItemFieldGroup:
+    """Represents a node/group containing set of fields"""
+    node: NodeTypeType
+
+    fields: list[ItemFieldType]
 
 @strawberry.input(name="ItemInput")
 class ItemInput:

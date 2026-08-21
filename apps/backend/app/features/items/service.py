@@ -1,3 +1,4 @@
+from collections import defaultdict
 from uuid import UUID
 from typing import Any, TYPE_CHECKING, override
 
@@ -7,17 +8,17 @@ from strawberry import UNSET
 from app.core import validate_field_value
 from app.core.field_types.base import ValidationConfig
 from app.core.CopyableService import CopyableService, CopyContext
-from app.features.nodes.mapper import create_input_to_model
+from app.features.nodes.mapper import create_input_to_model, model_to_schema
 
 from .models import ItemField, Item
 from .repository import ItemRepository, ItemFieldRepository
-from .graphql import ItemFieldInput, ItemType, ItemFieldType, ItemInput, UpdateItemInput
-from .mapper import item_to_schema, item_field_to_schema, item_input_to_model
+from .graphql import ItemFieldGroup, ItemFieldInput, ItemType, ItemFieldType, ItemInput, UpdateItemInput
+from .mapper import item_to_schema, item_field_to_schema, item_input_to_model, effective_item_field_to_schema
 
 if TYPE_CHECKING:
     from app.features.nodes import NodeUtil
     from app.features.templates.util import TemplateUtil
-    from app.features.templates import TemplateField, TemplateRepository
+    from app.features.templates import TemplateField
 
 async def _validated_value(template_field: "TemplateField", field_value: Any):
     config = ValidationConfig(
@@ -42,22 +43,12 @@ class ItemService(CopyableService):
             self,
             item_repository: ItemRepository,
             item_field_repository: ItemFieldRepository,
-            template_repository: "TemplateRepository",
             template_util: "TemplateUtil",
             node_util: "NodeUtil"):
         self.item_repository = item_repository
         self.item_field_repository = item_field_repository
-        self.template_repository = template_repository
         self.node_util = node_util
         self.template_util = template_util
-
-    async def _create_all_item_fields(self, item: Item) -> list[ItemField]:
-        """Gets all the fields applicable for the item, set it's default values"""
-        all_template_fields = await self.template_util.get_effective_fields(item.template_id)
-        return [ItemField(
-            template_field_id=template_field.id,
-            value = template_field.default_value
-        ) for template_field in all_template_fields]
 
     async def _get_by_node_id_helper(self, node_id: UUID) -> tuple[Item, bool] | None:
         """Gets an item by node id."""
@@ -92,7 +83,7 @@ class ItemService(CopyableService):
         await self.item_field_repository.create_all(new_item_fields)
 
     async def create(self, item: ItemInput) -> ItemType:
-        """Creates an item its fields and also sets default value if present."""
+        """Creates an item."""
 
         # create the node
         node_model = create_input_to_model(item.node)
@@ -100,9 +91,6 @@ class ItemService(CopyableService):
 
         item_model = item_input_to_model(item)
         item_model.node = node
-
-        # get all the fields applicable to the item
-        item_model.fields = await self._create_all_item_fields(item_model)
 
         # create item
         item_model = await self.item_repository.create(item_model)
@@ -180,6 +168,53 @@ class ItemService(CopyableService):
         await self.item_repository.db.commit()
         return item_to_schema(item, has_children)
 
+    async def get_effective_field_groups(self, item_id: UUID) -> list[ItemFieldGroup]:
+        item = await self.item_repository.get_by_id(item_id)
+
+        if not item:
+            raise ValueError(f"Item with ID {item_id} not found")
+
+        # get effective groups
+        effective_groups = await self.template_util.get_effective_groups(item.template_id)
+        effective_groups_lookup = {
+            group.id: group
+            for group in effective_groups
+        }
+
+        # get effective fields
+        effective_fields = await self.template_util.get_effective_fields(item.template_id)
+
+        item_fields = await self.item_field_repository.get_by_item_id(item.id, selectinload(ItemField.template_field))
+        item_fields_lookup = {
+            item_field.template_field_id: item_field
+            for item_field in item_fields
+        }
+
+        fields_by_group: dict[UUID, list[ItemFieldType]] = defaultdict(list)
+
+        for template_field in effective_fields:
+            group_id = template_field.node.parent_id
+
+            if not group_id:
+                # ignore since field may never be root item
+                raise ValueError(f"Template Field {template_field.id} is not assigned to a group")
+
+            if group_id not in effective_groups_lookup:
+                raise ValueError(f"TemplateField {template_field.id} belongs to unknown effective group {group_id}")
+
+            item_field = item_fields_lookup.get(template_field.id)
+            fields_by_group[group_id].append(effective_item_field_to_schema(template_field, item_id, item_field))
+
+        output: list[ItemFieldGroup] = []
+        for group in effective_groups:
+            group_fields = fields_by_group.get(group.id, [])
+            output.append(ItemFieldGroup(
+                node=model_to_schema(group, len(group_fields) > 0),
+                fields=group_fields
+            ))
+
+        return output
+
     @override
     async def copy(self, context: CopyContext) -> None:
         """Copy an item and it's fields"""
@@ -207,7 +242,6 @@ class ItemService(CopyableService):
 
         # copy all the item fields
         await self._copy_item_fields(item.id, new_item.id)
-
 
 class ItemFieldService:
     def __init__(self, item_field_repository: ItemFieldRepository):

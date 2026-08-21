@@ -15,7 +15,6 @@ input CreateNodeInput {
 }
 
 input CreateTemplateFieldInput {
-  templateId: UUID!
   fieldTypeId: UUID!
   node: CreateNodeInput!
   source: String
@@ -28,10 +27,6 @@ input CreateTemplateFieldInput {
   maxLength: Int
   minValue: Int
   maxValue: Int
-}
-
-input CreateTemplateInput {
-  node: CreateNodeInput!
 }
 
 """Date with time (isoformat)"""
@@ -82,11 +77,9 @@ The `JSON` scalar type represents JSON values as specified by [ECMA-404](https:/
 scalar JSON @specifiedBy(url: "https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf")
 
 type Mutation {
-  createTemplate(input: CreateTemplateInput!): Template!
+  createTemplate(input: CreateNodeInput!): Template!
   updateTemplate(id: UUID!, input: UpdateTemplateInput!): Template
   deleteTemplate(id: UUID!): Boolean!
-  addBaseTemplate(templateId: UUID!, baseTemplateIds: [UUID!]!): Boolean!
-  removeBaseTemplate(templateId: UUID!, baseTemplateIds: [UUID!]!): Boolean!
   createTemplateField(input: CreateTemplateFieldInput!): TemplateField!
   updateTemplateField(input: UpdateTemplateFieldInput!): TemplateField
   deleteTemplateField(id: UUID!): Boolean!
@@ -125,12 +118,11 @@ enum NodeType {
   ITEM
   TEMPLATE
   TEMPLATE_FIELD
+  TEMPLATE_FIELD_GROUP
 }
 
 type Query {
-  templates: [Template!]!
   template(templateId: UUID = null, nodeId: UUID = null, path: String = null): Template
-  templateFields: [TemplateField!]!
   templateField(templateFieldId: UUID = null, nodeId: UUID = null, path: String = null): TemplateField
   fieldTypes: [FieldType!]!
   fieldType(id: UUID!): FieldType
@@ -153,8 +145,8 @@ enum StorageType {
 type Template {
   id: UUID!
   node: Node!
-  fields: [TemplateField!]!
-  allFields: [TemplateField!]!
+  groups: [TemplateFieldGroup!]!
+  effectiveGroups: [TemplateFieldGroup!]!
   baseTemplates: [Template!]!
 }
 
@@ -172,6 +164,11 @@ type TemplateField {
   maxLength: Int
   minValue: Int
   maxValue: Int
+}
+
+type TemplateFieldGroup {
+  node: Node!
+  fields: [TemplateField!]!
 }
 
 scalar UUID
@@ -218,5 +215,5 @@ input UpdateTemplateFieldInput {
 
 input UpdateTemplateInput {
   node: UpdateNodeInput
-  fields: [UpdateTemplateFieldInput!]! = []
+  baseTemplates: [UUID!]
 }

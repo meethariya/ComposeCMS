@@ -39,6 +39,7 @@ class TemplateService(CopyableService):
 
         # create the node
         node_model = create_input_to_model(input)
+        node_model.node_type = NodeType.TEMPLATE
         node = await self.util.node_util.create_node(node_model)
 
         template = Template(node=node)

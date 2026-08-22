@@ -54,7 +54,7 @@ class TemplateRepository(BaseRepository[Template]):
         result = await self.db.execute(
             select(self.model)
             .where(self.model.id.in_(template_ids))
-            .options(joinedload(self.model.node.children))
+            .options(joinedload(self.model.node).joinedload(Node.children))
         )
         return list(result.scalars().unique().all())
 

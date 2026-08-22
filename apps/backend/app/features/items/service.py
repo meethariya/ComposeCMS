@@ -6,14 +6,15 @@ from sqlalchemy.orm import selectinload
 from strawberry import UNSET
 
 from app.core import validate_field_value
-from app.core.field_types.base import ValidationConfig
+from app.core.field_types.base import NodeType, ValidationConfig
 from app.core.CopyableService import CopyableService, CopyContext
 from app.features.nodes.mapper import create_input_to_model, model_to_schema
+from app.features.templates.repository import TemplateFieldRepository
 
 from .models import ItemField, Item
 from .repository import ItemRepository, ItemFieldRepository
 from .graphql import ItemFieldGroup, ItemFieldInput, ItemType, ItemFieldType, ItemInput, UpdateItemInput
-from .mapper import item_to_schema, item_field_to_schema, item_input_to_model, effective_item_field_to_schema
+from .mapper import item_field_input_to_model, item_to_schema, item_field_to_schema, item_input_to_model, effective_item_field_to_schema
 
 if TYPE_CHECKING:
     from app.features.nodes import NodeUtil
@@ -87,6 +88,7 @@ class ItemService(CopyableService):
 
         # create the node
         node_model = create_input_to_model(item.node)
+        node_model.node_type = NodeType.ITEM
         node = await self.node_util.create_node(node_model)
 
         item_model = item_input_to_model(item)
@@ -244,8 +246,23 @@ class ItemService(CopyableService):
         await self._copy_item_fields(item.id, new_item.id)
 
 class ItemFieldService:
-    def __init__(self, item_field_repository: ItemFieldRepository):
+    def __init__(self, item_field_repository: ItemFieldRepository, template_field_repository: TemplateFieldRepository):
         self.item_field_repository = item_field_repository
+        self.template_field_repository = template_field_repository
+
+    async def create(self, input: ItemFieldInput) -> ItemFieldType:
+        item_field = item_field_input_to_model(input)
+
+        template_field = await self.template_field_repository.get_by_id(item_field.template_field_id)
+        if not template_field:
+            raise ValueError("Template field not found.")
+
+        item_field.value = await _validated_value(template_field, item_field.value)
+
+        item_field = await self.item_field_repository.create(item_field)
+        await self.item_field_repository.db.commit()
+        return item_field_to_schema(item_field)
+
 
     async def get(self, item_field_id: UUID) -> ItemFieldType | None:
         """Get item field by its ID"""

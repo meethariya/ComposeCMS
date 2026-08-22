@@ -92,6 +92,7 @@ class TemplateUtil:
 
         # create the node
         node = await self.node_util.create_node(template_field.node)
+        node.node_type = NodeType.TEMPLATE_FIELD
         template_field.node = node
 
         saved_template_field = await self.template_field_repository.create(template_field)

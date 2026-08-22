@@ -95,6 +95,7 @@ type Mutation {
   createItem(input: ItemInput!): Item!
   updateItem(id: UUID!, input: UpdateItemInput!): Item
   deleteItem(id: UUID!): Boolean!
+  createItemField(input: ItemFieldInput!): ItemField!
   updateItemField(id: UUID!, input: ItemFieldInput!): ItemField
   createNode(input: CreateNodeInput!): Node!
   updateNode(id: UUID!, input: UpdateNodeInput!): Node

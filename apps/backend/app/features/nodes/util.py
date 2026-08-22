@@ -138,7 +138,7 @@ class NodeUtil:
         if node_input.description is not UNSET:
             node_model.description = node_input.description
 
-        if node_input.sort_order:
+        if node_input.sort_order is not UNSET and node_input.sort_order is not None:
             node_model.sort_order = node_input.sort_order
 
         node_model = await self.node_repository.update(node_model)

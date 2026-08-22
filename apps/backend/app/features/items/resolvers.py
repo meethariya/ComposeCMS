@@ -64,6 +64,10 @@ class ItemFieldQuery:
 class ItemFieldMutation:
 
     @strawberry.mutation
+    async def create_item_field(self, info: Info["Context"], input: ItemFieldInput) -> ItemFieldType:
+        return await info.context.services.item_fields.create(input)
+
+    @strawberry.mutation
     async def update_item_field(
         self,
         info: Info["Context"],

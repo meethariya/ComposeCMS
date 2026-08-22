@@ -161,6 +161,7 @@ class ServiceFactory:
         if self._item_fields is None:
             self._item_fields = ItemFieldService(
                 self._item_field_repo,
+                self._template_field_repo
             )
 
         return self._item_fields

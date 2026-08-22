@@ -41,6 +41,9 @@ class CopyService:
     async def _recursive_copy(self, node: Node, parent: Node, is_root: bool = False) -> Node:
         """Recursively copies items and it's children using DFS approach."""
 
+        if not self.node_util.validate_parent_for_child(node.node_type, parent.node_type):
+            raise ValueError(f"{node.node_type} cannot be created under {parent.node_type}")
+
         # get name for new node
         new_name = await self.node_util.determine_name(node.name, parent.id) if is_root else node.name
 

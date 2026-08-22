@@ -14,6 +14,20 @@
       },
       "program": "${file}",
       "console": "integratedTerminal"
+    },
+    {
+      "name": "Python: FastAPI",
+      "type": "debugpy",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/backend",
+      "module": "uvicorn",
+      "env": {
+        "PYTHONPATH":"${workspaceFolder}/apps/backend"
+      },
+      "args": [
+        "app.main:app",
+        "--reload"
+      ]
     }
   ]
 }

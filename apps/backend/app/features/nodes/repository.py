@@ -118,7 +118,7 @@ class NodeRepository(BaseRepository[Node]):
             .order_by(Node.path)
             .order_by(Node.sort_order)
         )
-        result = await self.db.scalars(stmt)
+        result = await self.db.execute(stmt)
         rows = result.all()
 
         return [self._to_query_result(row) for row in rows]

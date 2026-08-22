@@ -179,6 +179,7 @@ class ServiceFactory:
                 self.items,
                 self.templates,
                 self.template_fields,
+                self.template_field_groups
             )
 
         return self._copy

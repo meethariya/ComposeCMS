@@ -2,6 +2,13 @@
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+export type NodeType =
+  | 'FOLDER'
+  | 'ITEM'
+  | 'TEMPLATE'
+  | 'TEMPLATE_FIELD'
+  | 'TEMPLATE_FIELD_GROUP';
+
 export type StorageType =
   | 'BOOLEAN'
   | 'DATETIME'
@@ -11,44 +18,25 @@ export type StorageType =
   | 'STRING'
   | 'UUID';
 
-export type UpdateItemFieldInput = {
-  id: string;
-  value?: JSON | null | undefined;
-};
-
-export type UpdateItemInput = {
-  description?: string | null | undefined;
-  displayName?: string | null | undefined;
-  fields?: Array<UpdateItemFieldInput> | null | undefined;
-  name?: string | null | undefined;
-  sortOrder?: number | null | undefined;
-};
-
-export type UpdateItemWithFieldsMutationVariables = Exact<{
-  id: string;
-  input: UpdateItemInput;
+export type GetItemByIdQueryVariables = Exact<{
+  nodeId: string;
 }>;
 
 
-export type UpdateItemWithFieldsMutation = { updateItemWithFields: { __typename: 'Item', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, createdAt: string, updatedAt: string, template: { __typename: 'Template', id: string, displayName: string }, parent: { __typename: 'Item', id: string, displayName: string } | null, fields: Array<{ __typename: 'ItemField', id: string, value: JSON | null, updatedAt: string, templateField: { __typename: 'TemplateField', id: string, name: string, displayName: string | null, description: string | null, source: string | null, defaultValue: JSON | null, sortOrder: number, isShared: boolean, isUnversioned: boolean, isRequired: boolean, regex: string | null, minLength: number | null, maxLength: number | null, minValue: number | null, maxValue: number | null, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } } }> } | null };
+export type GetItemByIdQuery = { item: { __typename: 'Item', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', name: string, displayName: string, description: string | null, path: string, sortOrder: number, parent: { __typename: 'Node', id: string, displayName: string } | null }, template: { __typename: 'Template', id: string, node: { __typename: 'Node', displayName: string } }, fields: Array<{ __typename: 'ItemFieldGroup', node: { __typename: 'Node', id: string, name: string, displayName: string }, fields: Array<{ __typename: 'ItemField', id: string | null, value: JSON | null, updatedAt: string | null, templateField: { __typename: 'TemplateField', id: string, source: string | null, defaultValue: JSON | null, isShared: boolean, isUnversioned: boolean, isRequired: boolean, regex: string | null, minLength: number | null, maxLength: number | null, minValue: number | null, maxValue: number | null, node: { __typename: 'Node', name: string, displayName: string, description: string | null, sortOrder: number }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } } }> }> } | null };
 
-export type GetContentNodeQueryVariables = Exact<{
+export type NodePropertiesFragment = { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean };
+
+export type GetNodeQueryVariables = Exact<{
   path: string;
 }>;
 
 
-export type GetContentNodeQuery = { item: { __typename: 'Item', id: string, displayName: string, path: string } | null };
+export type GetNodeQuery = { node: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean } | null };
 
-export type GetContentChildrenNodesQueryVariables = Exact<{
+export type GetNodeChildrenQueryVariables = Exact<{
   id: string;
 }>;
 
 
-export type GetContentChildrenNodesQuery = { item: { __typename: 'Item', id: string, children: Array<{ __typename: 'Item', id: string, displayName: string, path: string }> } | null };
-
-export type GetItemByIdQueryVariables = Exact<{
-  id: string;
-}>;
-
-
-export type GetItemByIdQuery = { item: { __typename: 'Item', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, createdAt: string, updatedAt: string, template: { __typename: 'Template', id: string, displayName: string }, parent: { __typename: 'Item', id: string, displayName: string } | null, fields: Array<{ __typename: 'ItemField', id: string, value: JSON | null, updatedAt: string, templateField: { __typename: 'TemplateField', id: string, name: string, displayName: string | null, description: string | null, source: string | null, defaultValue: JSON | null, sortOrder: number, isShared: boolean, isUnversioned: boolean, isRequired: boolean, regex: string | null, minLength: number | null, maxLength: number | null, minValue: number | null, maxValue: number | null, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } } }> } | null };
+export type GetNodeChildrenQuery = { node: { __typename: 'Node', id: string, children: Array<{ __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean }> } | null };

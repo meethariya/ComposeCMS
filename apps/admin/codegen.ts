@@ -28,9 +28,12 @@ const config: CodegenConfig = {
 
     './src/': {
       preset: 'near-operation-file',
+      presetConfig: {
+        extension: '.generated.ts',
+        baseTypesPath: 'types/__generated__/graphql.ts',
+      },
       plugins: ['typescript-operations', 'typed-document-node'],
       config: {
-        importSchemaTypesFrom: './types/__generated__/graphql.ts',
         nonOptionalTypename: true,
         skipTypeNameForRoot: true,
         scalars: {

@@ -1,75 +1,65 @@
 import { gql } from '@apollo/client';
 
-export const CONTENT_NODE = gql`
-  query GetContentNode($path: String!) {
-    item(path: $path) {
-      id
-      displayName
-      path
-    }
-  }
-`;
-
-export const CONTENT_CHILDREN_NODES = gql`
-  query GetContentChildrenNodes($id: UUID!) {
-    item(id: $id) {
-      id
-      children {
-        id
-        displayName
-        path
-      }
-    }
-  }
-`;
-
 export const GET_ITEM_BY_ID = gql`
-  query GetItemById($id: UUID!) {
-    item(id: $id) {
+  query GetItemById($nodeId: UUID!) {
+    item(nodeId: $nodeId) {
       id
-      name
-      displayName
-      description
-      path
-      sortOrder
+      node {
+        name
+        displayName
+        description
+        path
+        sortOrder
+        parent {
+          id
+          displayName
+        }
+      }
       template {
         id
-        displayName
-      }
-      parent {
-        id
-        displayName
+        node {
+          displayName
+        }
       }
       createdAt
       updatedAt
       fields {
-        id
-        templateField {
+        node {
           id
           name
           displayName
-          description
-          source
-          defaultValue
-          sortOrder
-          isShared
-          isUnversioned
-          isRequired
-          regex
-          minLength
-          maxLength
-          minValue
-          maxValue
-          fieldType {
-            id
-            name
-            displayName
-            description
-            storageType
-          }
         }
-        value
-        updatedAt
+        fields {
+          id
+          templateField {
+            id
+            node {
+              name
+              displayName
+              description
+              sortOrder
+            }
+            fieldType {
+              id
+              name
+              displayName
+              description
+              storageType
+            }
+            source
+            defaultValue
+            isShared
+            isUnversioned
+            isRequired
+            regex
+            minLength
+            maxLength
+            minValue
+            maxValue
+          }
+          value
+          updatedAt
+        }
       }
     }
   }

@@ -7,7 +7,7 @@ export default function ContentTree() {
   return (
     <aside className={styles.tree}>
       <ul className={styles.rootList}>
-        <ContentNode path={'/home'} defaultExpanded />
+        <ContentNode defaultExpanded />
       </ul>
     </aside>
   );

@@ -1,12 +1,12 @@
 'use client';
 
 import { useItemContext } from '@/contexts/itemContext';
+import { GetItemByIdDocument } from '@/graphql/queries/items.generated';
 import {
-  GetContentChildrenNodesDocument,
-  GetContentNodeDocument,
-  GetContentNodeQuery,
-  GetItemByIdDocument,
-} from '@/graphql/queries/items.generated';
+  GetNodeChildrenDocument,
+  GetNodeDocument,
+  NodePropertiesFragment,
+} from '@/graphql/queries/nodes.generated';
 import { ErrorLike } from '@apollo/client';
 import { useLazyQuery, useQuery } from '@apollo/client/react';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -17,8 +17,8 @@ import { memo, useState } from 'react';
 import styles from './ContentNode.module.scss';
 
 type Props = {
-  path: string;
-  node?: GetContentNodeQuery['item'];
+  path?: string;
+  node?: NodePropertiesFragment;
   defaultExpanded?: boolean;
   depth?: number;
 };
@@ -35,11 +35,11 @@ export default function ContentNode(props: Props) {
   const setContextError = contextValue.setError;
 
   const shouldFetchNode = !props.node;
-  const { data, loading, error } = useQuery(GetContentNodeDocument, {
-    variables: { path: props.path },
+  const { data, loading, error } = useQuery(GetNodeDocument, {
+    variables: { path: props.path ?? '/root' },
     skip: !shouldFetchNode,
   });
-  const item = props.node ?? data?.item;
+  const node = props.node ?? data?.node;
 
   const [
     loadItemQuery,
@@ -93,36 +93,38 @@ export default function ContentNode(props: Props) {
   return (
     <li className={styles.nodeWrapper}>
       <Box className={styles.nodeItem} sx={{ paddingLeft: `${depth * 1.25}rem` }}>
-        <IconButton
-          onClick={toggleExpanded}
-          aria-label={expanded ? 'close' : 'open'}
-          sx={{
-            height: 12,
-            width: 12,
-            padding: 0,
-          }}
-        >
-          <ChevronRightIcon
+        {node && node.hasChildren && (
+          <IconButton
+            onClick={toggleExpanded}
+            aria-label={expanded ? 'close' : 'open'}
             sx={{
-              transition: 'transform 150ms ease-in-out',
-              ...(expanded ? { transform: 'rotate(90deg)' } : {}),
+              height: 12,
+              width: 12,
+              padding: 0,
             }}
-          />
-        </IconButton>
+          >
+            <ChevronRightIcon
+              sx={{
+                transition: 'transform 150ms ease-in-out',
+                ...(expanded ? { transform: 'rotate(90deg)' } : {}),
+              }}
+            />
+          </IconButton>
+        )}
         {loading ? (
           <Skeleton variant="text" sx={{ width: '100%' }} />
-        ) : !item || error ? (
-          <Typography className={styles.nodeName}> Error fetching data</Typography>
+        ) : !node || error ? (
+          <Typography className={styles.nodeName}>Error fetching data</Typography>
         ) : (
           <button className={styles.nodeButton} onClick={loadItem}>
-            {item.displayName}
+            {node.displayName}
           </button>
         )}
       </Box>
 
-      {item && childrenLoaded && (
+      {node && childrenLoaded && (
         <div hidden={!expanded}>
-          <ContentNodeChildren parentId={item.id} depth={depth + 1} />
+          <ContentNodeChildren parentId={node.id} depth={depth + 1} />
         </div>
       )}
     </li>
@@ -136,11 +138,11 @@ const ContentNodeChildren = memo(function ContentNodeChildren({
   parentId: string;
   depth: number;
 }) {
-  const { data, loading, error } = useQuery(GetContentChildrenNodesDocument, {
+  const { data, loading, error } = useQuery(GetNodeChildrenDocument, {
     variables: { id: parentId },
   });
 
-  const children = data?.item?.children;
+  const children = data?.node?.children;
 
   if (loading)
     return (
@@ -153,7 +155,7 @@ const ContentNodeChildren = memo(function ContentNodeChildren({
 
   return (
     <ul className={styles.childrenList}>
-      {data?.item?.children.map((child) => (
+      {data?.node?.children.map((child) => (
         <ContentNode key={child.id} node={child} path={child.path} depth={depth} />
       ))}
     </ul>

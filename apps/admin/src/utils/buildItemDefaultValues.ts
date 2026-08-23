@@ -1,6 +1,6 @@
 import { allTypeCaster } from '@/atoms/FieldResolver/FieldResolver';
 import { GetItemByIdQuery } from '@/graphql/queries/items.generated';
-import { KnownTypes, StorageType } from '@/types/FieldType';
+import { KnownTypes } from '@/types/FieldType';
 
 export default function buildItemDefaultValues(
   item: GetItemByIdQuery['item'] | undefined
@@ -10,31 +10,25 @@ export default function buildItemDefaultValues(
   }
 
   return {
-    item_name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, StorageType.STRING, item.name),
+    item_name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', item.node.name),
 
-    item_display_name: allTypeCaster(
-      KnownTypes.SINGLE_LINE_TEXT,
-      StorageType.STRING,
-      item.displayName
-    ),
+    item_display_name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', item.node.displayName),
 
-    item_description: allTypeCaster(
-      KnownTypes.MULTI_LINE_TEXT,
-      StorageType.STRING,
-      item.description
-    ),
+    item_description: allTypeCaster(KnownTypes.MULTI_LINE_TEXT, 'STRING', item.node.description),
 
-    item_sort_order: allTypeCaster(KnownTypes.INTEGER, StorageType.INTEGER, item.sortOrder),
+    item_sort_order: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', item.node.sortOrder),
 
     ...Object.fromEntries(
-      item.fields.map((field) => [
-        field.id,
-        allTypeCaster(
-          field.templateField.fieldType.name,
-          field.templateField.fieldType.storageType,
-          field.value
-        ),
-      ])
+      item.fields
+        .flatMap((fieldGroup) => fieldGroup.fields)
+        .map((field) => [
+          field.id,
+          allTypeCaster(
+            field.templateField.fieldType.name,
+            field.templateField.fieldType.storageType,
+            field.value
+          ),
+        ])
     ),
   };
 }

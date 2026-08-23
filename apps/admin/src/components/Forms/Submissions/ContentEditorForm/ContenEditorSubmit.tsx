@@ -1,5 +1,5 @@
-import { useItemContext } from '@/contexts/itemContext';
-import { UpdateItemWithFieldsDocument } from '@/graphql/mutations/itemMutations.generated';
+import { useNodeContext } from '@/contexts/nodeContext';
+import { UpdateItemDocument, UpdateNodeInput } from '@/graphql/mutations/itemMutations.generated';
 import { UpdateItemInput } from '@/types/__generated__/graphql';
 import buildItemDefaultValues from '@/utils/buildItemDefaultValues';
 import { ErrorLike } from '@apollo/client';
@@ -7,7 +7,7 @@ import { useMutation } from '@apollo/client/react';
 import { Button } from '@mui/material';
 import { FieldValues, useFormContext, useFormState } from 'react-hook-form';
 
-const ITEM_FIELD_MAP: Record<string, keyof UpdateItemInput> = {
+const ITEM_FIELD_MAP: Record<string, keyof UpdateNodeInput> = {
   item_name: 'name',
   item_display_name: 'displayName',
   item_description: 'description',
@@ -15,11 +15,11 @@ const ITEM_FIELD_MAP: Record<string, keyof UpdateItemInput> = {
 };
 
 export default function ContentEditorSubmit() {
-  const { item, setItem } = useItemContext();
+  const { node, setNode } = useNodeContext();
 
   const { control, handleSubmit, reset } = useFormContext();
 
-  const [updateItemWithFields, { loading }] = useMutation(UpdateItemWithFieldsDocument);
+  const [updateItemMutation, { loading }] = useMutation(UpdateItemDocument);
 
   const { isDirty, dirtyFields } = useFormState({
     control,
@@ -33,7 +33,8 @@ export default function ContentEditorSubmit() {
       const itemProperty = ITEM_FIELD_MAP[key];
 
       if (itemProperty) {
-        input[itemProperty] = values[key];
+        if (!input.node) input.node = {};
+        input.node[itemProperty] = values[key];
       } else {
         fields.push({
           id: key,
@@ -50,14 +51,14 @@ export default function ContentEditorSubmit() {
   }
 
   async function updateItem(values: FieldValues) {
-    if (!item || Object.keys(dirtyFields).length === 0) return;
+    if (!node || Object.keys(dirtyFields).length === 0) return;
 
     const input = buildUpdateInput(values);
 
     try {
-      const result = await updateItemWithFields({
+      const result = await updateItemMutation({
         variables: {
-          id: item.id,
+          id: node.id,
           input,
         },
       });
@@ -67,7 +68,7 @@ export default function ContentEditorSubmit() {
         return;
       }
 
-      const updatedItem = result.data?.updateItemWithFields;
+      const updatedItem = result.data?.updateItem;
       if (!updatedItem) return;
 
       const newDefaultValues = buildItemDefaultValues(updatedItem);
@@ -76,7 +77,7 @@ export default function ContentEditorSubmit() {
         keepDirty: false,
         keepDirtyValues: false,
       });
-      setItem(updatedItem);
+      setNode(updatedItem.node);
     } catch (error) {
       console.warn(error as ErrorLike);
     }

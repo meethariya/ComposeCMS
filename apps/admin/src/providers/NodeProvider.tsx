@@ -1,24 +1,24 @@
 'use client';
 
-import { ItemContext } from '@/contexts/itemContext';
-import { GetItemByIdQuery } from '@/graphql/queries/items.generated';
+import { NodeContext } from '@/contexts/nodeContext';
+import { NodePropertiesFragment } from '@/graphql/queries/nodes.generated';
 import { ErrorLike } from '@apollo/client';
 import { useState } from 'react';
 
-interface ItemProps {
+interface Props {
   children: React.ReactNode;
 }
 
-export default function ItemProvider({ children }: ItemProps) {
-  const [item, setItem] = useState<GetItemByIdQuery['item'] | undefined>(undefined);
+export default function NodeProvider({ children }: Props) {
+  const [node, setNode] = useState<NodePropertiesFragment | undefined>(undefined);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<ErrorLike | undefined>(undefined);
 
   return (
-    <ItemContext.Provider
+    <NodeContext.Provider
       value={{
-        item,
-        setItem,
+        node,
+        setNode,
         loading,
         setLoading,
         error,
@@ -26,6 +26,6 @@ export default function ItemProvider({ children }: ItemProps) {
       }}
     >
       {children}
-    </ItemContext.Provider>
+    </NodeContext.Provider>
   );
 }

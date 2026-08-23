@@ -1,9 +1,9 @@
-import { useItemContext } from '@/contexts/itemContext';
+import { useNodeContext } from '@/contexts/nodeContext';
 import { Button } from '@mui/material';
 import { useFormContext, useFormState } from 'react-hook-form';
 
 export default function ContentEditorReset() {
-  const { loading } = useItemContext();
+  const { loading } = useNodeContext();
   const { control, reset } = useFormContext();
 
   const { isDirty } = useFormState({

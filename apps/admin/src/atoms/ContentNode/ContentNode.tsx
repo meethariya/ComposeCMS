@@ -1,14 +1,12 @@
 'use client';
 
-import { useItemContext } from '@/contexts/itemContext';
-import { GetItemByIdDocument } from '@/graphql/queries/items.generated';
+import { useNodeContext } from '@/contexts/nodeContext';
 import {
   GetNodeChildrenDocument,
   GetNodeDocument,
   NodePropertiesFragment,
 } from '@/graphql/queries/nodes.generated';
-import { ErrorLike } from '@apollo/client';
-import { useLazyQuery, useQuery } from '@apollo/client/react';
+import { useQuery } from '@apollo/client/react';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { Box, IconButton } from '@mui/material';
 import Skeleton from '@mui/material/Skeleton';
@@ -27,12 +25,9 @@ export default function ContentNode(props: Props) {
   const [expanded, setExpanded] = useState(props.defaultExpanded ?? false);
   const [childrenLoaded, setChildrenLoaded] = useState(props.defaultExpanded ?? false);
 
-  const depth = props.depth ?? 0;
+  const nodeContext = useNodeContext();
 
-  const contextValue = useItemContext();
-  const setContextItem = contextValue.setItem;
-  const setContextLoading = contextValue.setLoading;
-  const setContextError = contextValue.setError;
+  const depth = props.depth ?? 0;
 
   const shouldFetchNode = !props.node;
   const { data, loading, error } = useQuery(GetNodeDocument, {
@@ -40,11 +35,6 @@ export default function ContentNode(props: Props) {
     skip: !shouldFetchNode,
   });
   const node = props.node ?? data?.node;
-
-  const [
-    loadItemQuery,
-    { data: contextItemData, loading: contextItemLoading, error: contextItemError },
-  ] = useLazyQuery(GetItemByIdDocument);
 
   function toggleExpanded() {
     setExpanded((prev) => {
@@ -58,36 +48,12 @@ export default function ContentNode(props: Props) {
     });
   }
 
-  async function loadItem() {
-    if (!item) return;
+  function loadData() {
+    if (!node) return;
 
-    if (
-      (contextItemData && contextItemData.item) ||
-      (contextItemError && contextItemError.message)
-    ) {
-      setContextItem(contextItemData?.item);
-      setContextLoading(contextItemLoading);
-      setContextError(contextItemError);
-      return;
-    }
+    if (nodeContext.node && nodeContext.node.id === node.id) return;
 
-    setContextLoading(true);
-    setContextError(undefined);
-
-    try {
-      const result = await loadItemQuery({
-        variables: {
-          id: item.id,
-        },
-      });
-
-      if (result.error) setContextError(result.error);
-      else setContextItem(result.data?.item);
-    } catch (error) {
-      setContextError(error as ErrorLike);
-    } finally {
-      setContextLoading(false);
-    }
+    nodeContext.setNode(node);
   }
 
   return (
@@ -116,7 +82,7 @@ export default function ContentNode(props: Props) {
         ) : !node || error ? (
           <Typography className={styles.nodeName}>Error fetching data</Typography>
         ) : (
-          <button className={styles.nodeButton} onClick={loadItem}>
+          <button className={styles.nodeButton} onClick={loadData}>
             {node.displayName}
           </button>
         )}

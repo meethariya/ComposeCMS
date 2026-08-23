@@ -6,6 +6,8 @@ export type Incremental<T> =
 import * as Types from '../../types/__generated__/graphql';
 
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
+export type NodeType = 'FOLDER' | 'ITEM' | 'TEMPLATE' | 'TEMPLATE_FIELD' | 'TEMPLATE_FIELD_GROUP';
+
 export type StorageType = 'BOOLEAN' | 'DATETIME' | 'FLOAT' | 'INTEGER' | 'JSON' | 'STRING' | 'UUID';
 
 export type GetItemByIdQueryVariables = Exact<{
@@ -20,11 +22,13 @@ export type GetItemByIdQuery = {
     updatedAt: string;
     node: {
       __typename: 'Node';
+      id: string;
       name: string;
       displayName: string;
       description: string | null;
       path: string;
       sortOrder: number;
+      nodeType: Types.NodeType;
       parent: { __typename: 'Node'; id: string; displayName: string } | null;
     };
     template: {
@@ -114,11 +118,13 @@ export const GetItemByIdDocument = {
                   selectionSet: {
                     kind: 'SelectionSet',
                     selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'name' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'description' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'path' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'sortOrder' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'nodeType' } },
                       {
                         kind: 'Field',
                         name: { kind: 'Name', value: 'parent' },

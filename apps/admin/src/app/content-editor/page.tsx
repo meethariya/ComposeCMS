@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import ContentTree from '@/components/Content-Editor/ContentTree/ContentTree';
 import Editor from '@/components/Content-Editor/Editor/Editor';
 import MetadataSection from '@/components/Content-Editor/Metadata/Metadata';
-import ItemProvider from '@/providers/ItemProvider';
+import ItemProvider from '@/providers/NodeProvider';
 
 export const metadata: Metadata = {
   title: 'ComposeCMS | Content Editor',

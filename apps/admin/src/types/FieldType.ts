@@ -1,12 +1,4 @@
-export enum StorageType {
-  STRING = 'string',
-  INTEGER = 'integer',
-  FLOAT = 'float',
-  BOOLEAN = 'boolean',
-  JSON = 'json',
-  DATETIME = 'datetime',
-  UUID = 'uuid',
-}
+import { StorageType } from '@/graphql/queries/items.generated';
 
 export enum KnownTypes {
   CHECKBOX = 'checkbox',

@@ -18,12 +18,37 @@ export type StorageType =
   | 'STRING'
   | 'UUID';
 
+export type UpdateItemFieldInput = {
+  id: string;
+  value?: JSON | null | undefined;
+};
+
+export type UpdateItemInput = {
+  fields?: Array<UpdateItemFieldInput> | null | undefined;
+  node?: UpdateNodeInput | null | undefined;
+};
+
+export type UpdateNodeInput = {
+  description?: string | null | undefined;
+  displayName?: string | null | undefined;
+  name?: string | null | undefined;
+  sortOrder?: number | null | undefined;
+};
+
+export type UpdateItemMutationVariables = Exact<{
+  id: string;
+  input: UpdateItemInput;
+}>;
+
+
+export type UpdateItemMutation = { updateItem: { __typename: 'Item', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, nodeType: NodeType, hasChildren: boolean, parent: { __typename: 'Node', id: string, displayName: string } | null }, template: { __typename: 'Template', id: string, node: { __typename: 'Node', displayName: string } }, fields: Array<{ __typename: 'ItemFieldGroup', node: { __typename: 'Node', id: string, name: string, displayName: string }, fields: Array<{ __typename: 'ItemField', id: string | null, value: JSON | null, updatedAt: string | null, templateField: { __typename: 'TemplateField', id: string, source: string | null, defaultValue: JSON | null, isShared: boolean, isUnversioned: boolean, isRequired: boolean, regex: string | null, minLength: number | null, maxLength: number | null, minValue: number | null, maxValue: number | null, node: { __typename: 'Node', name: string, displayName: string, description: string | null, sortOrder: number }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } } }> }> } | null };
+
 export type GetItemByIdQueryVariables = Exact<{
   nodeId: string;
 }>;
 
 
-export type GetItemByIdQuery = { item: { __typename: 'Item', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', name: string, displayName: string, description: string | null, path: string, sortOrder: number, parent: { __typename: 'Node', id: string, displayName: string } | null }, template: { __typename: 'Template', id: string, node: { __typename: 'Node', displayName: string } }, fields: Array<{ __typename: 'ItemFieldGroup', node: { __typename: 'Node', id: string, name: string, displayName: string }, fields: Array<{ __typename: 'ItemField', id: string | null, value: JSON | null, updatedAt: string | null, templateField: { __typename: 'TemplateField', id: string, source: string | null, defaultValue: JSON | null, isShared: boolean, isUnversioned: boolean, isRequired: boolean, regex: string | null, minLength: number | null, maxLength: number | null, minValue: number | null, maxValue: number | null, node: { __typename: 'Node', name: string, displayName: string, description: string | null, sortOrder: number }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } } }> }> } | null };
+export type GetItemByIdQuery = { item: { __typename: 'Item', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, nodeType: NodeType, parent: { __typename: 'Node', id: string, displayName: string } | null }, template: { __typename: 'Template', id: string, node: { __typename: 'Node', displayName: string } }, fields: Array<{ __typename: 'ItemFieldGroup', node: { __typename: 'Node', id: string, name: string, displayName: string }, fields: Array<{ __typename: 'ItemField', id: string | null, value: JSON | null, updatedAt: string | null, templateField: { __typename: 'TemplateField', id: string, source: string | null, defaultValue: JSON | null, isShared: boolean, isUnversioned: boolean, isRequired: boolean, regex: string | null, minLength: number | null, maxLength: number | null, minValue: number | null, maxValue: number | null, node: { __typename: 'Node', name: string, displayName: string, description: string | null, sortOrder: number }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } } }> }> } | null };
 
 export type NodePropertiesFragment = { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean };
 

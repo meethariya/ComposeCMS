@@ -5,11 +5,13 @@ export const GET_ITEM_BY_ID = gql`
     item(nodeId: $nodeId) {
       id
       node {
+        id
         name
         displayName
         description
         path
         sortOrder
+        nodeType
         parent {
           id
           displayName

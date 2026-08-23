@@ -1,51 +1,69 @@
-// export const UPDATE_ITEM_WITH_FIELDS = gql`
-//   mutation UpdateItemWithFields($id: UUID!, $input: UpdateItemInput!) {
-//     updateItemWithFields(id: $id, input: $input) {
-//       id
-//       name
-//       displayName
-//       description
-//       path
-//       sortOrder
-//       template {
-//         id
-//         displayName
-//       }
-//       parent {
-//         id
-//         displayName
-//       }
-//       createdAt
-//       updatedAt
-//       fields {
-//         id
-//         templateField {
-//           id
-//           name
-//           displayName
-//           description
-//           source
-//           defaultValue
-//           sortOrder
-//           isShared
-//           isUnversioned
-//           isRequired
-//           regex
-//           minLength
-//           maxLength
-//           minValue
-//           maxValue
-//           fieldType {
-//             id
-//             name
-//             displayName
-//             description
-//             storageType
-//           }
-//         }
-//         value
-//         updatedAt
-//       }
-//     }
-//   }
-// `;
+import { gql } from '@apollo/client';
+
+export const UPDATE_ITEM = gql`
+  mutation UpdateItem($id: UUID!, $input: UpdateItemInput!) {
+    updateItem(id: $id, input: $input) {
+      id
+      node {
+        id
+        name
+        displayName
+        description
+        path
+        sortOrder
+        nodeType
+        hasChildren
+        parent {
+          id
+          displayName
+        }
+      }
+      template {
+        id
+        node {
+          displayName
+        }
+      }
+      createdAt
+      updatedAt
+      fields {
+        node {
+          id
+          name
+          displayName
+        }
+        fields {
+          id
+          templateField {
+            id
+            node {
+              name
+              displayName
+              description
+              sortOrder
+            }
+            fieldType {
+              id
+              name
+              displayName
+              description
+              storageType
+            }
+            source
+            defaultValue
+            isShared
+            isUnversioned
+            isRequired
+            regex
+            minLength
+            maxLength
+            minValue
+            maxValue
+          }
+          value
+          updatedAt
+        }
+      }
+    }
+  }
+`;

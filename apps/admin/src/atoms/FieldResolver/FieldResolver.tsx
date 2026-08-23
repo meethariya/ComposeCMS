@@ -5,10 +5,10 @@ import NumberInput from '@/components/Forms/Fields/Number/Number';
 import RichText from '@/components/Forms/Fields/RichText/RichText';
 import TextField from '@/components/Forms/Fields/Text/Text';
 import TextArea from '@/components/Forms/Fields/TextArea/TextArea';
+import { StorageType } from '@/graphql/queries/items.generated';
 import FieldProps from '@/types/Fields/FieldProps';
 import type FieldType from '@/types/FieldType';
-import { KnownTypes, StorageType } from '@/types/FieldType';
-import TemplateField from '@/types/TemplateField';
+import { KnownTypes } from '@/types/FieldType';
 import {
   booleanTypeCaster,
   dateTimeTypeCaster,
@@ -86,25 +86,25 @@ const KNOWN_FIELDS: Record<KnownTypes, FieldDefinition> = {
 };
 
 const STORAGE_FIELDS: Record<StorageType, FieldDefinition> = {
-  [StorageType.STRING]: { component: (props) => <TextField {...props} />, caster: textTypeCaster },
-  [StorageType.BOOLEAN]: {
+  STRING: { component: (props) => <TextField {...props} />, caster: textTypeCaster },
+  BOOLEAN: {
     component: (props) => <CheckboxField {...props} />,
     caster: booleanTypeCaster,
   },
-  [StorageType.DATETIME]: {
+  DATETIME: {
     component: (props) => <DateTimeField {...props} />,
     caster: dateTimeTypeCaster,
   },
-  [StorageType.FLOAT]: {
+  FLOAT: {
     component: (props) => <NumberInput {...props} />,
     caster: numberTypeCaster,
   },
-  [StorageType.INTEGER]: {
+  INTEGER: {
     component: (props) => <NumberInput {...props} />,
     caster: numberTypeCaster,
   },
-  [StorageType.UUID]: { component: (props) => <TextField {...props} />, caster: textTypeCaster },
-  [StorageType.JSON]: {
+  UUID: { component: (props) => <TextField {...props} />, caster: textTypeCaster },
+  JSON: {
     component: (props) => (
       <Typography variant="body1">{JSON.stringify(props, undefined, 4)}</Typography>
     ),
@@ -134,9 +134,22 @@ export default function FieldResolver(props: Props) {
   return <Typography variant="body1">No available field type.</Typography>;
 }
 
-export const getValidationRules = (templateField: TemplateField): RegisterOptions => {
+type ValidationProps = {
+  node: {
+    displayName?: string;
+    name: string;
+  };
+  isRequired: boolean | null;
+  regex: string | null;
+  minLength: number | null;
+  maxLength: number | null;
+  minValue: number | null;
+  maxValue: number | null;
+};
+
+export const getValidationRules = (templateField: ValidationProps): RegisterOptions => {
   const rules: RegisterOptions = {};
-  const label = templateField.displayName ?? templateField.name;
+  const label = templateField.node.displayName ?? templateField.node.name;
 
   if (templateField.isRequired) {
     rules.required = `${label} is required.`;

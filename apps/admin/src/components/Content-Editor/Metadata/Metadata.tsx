@@ -3,12 +3,12 @@
 import CircularProgress from '@mui/material/CircularProgress';
 
 import MetadataRow from '@/atoms/MetadataRow/MetadataRow';
-import { useItemContext } from '@/contexts/itemContext';
+import { useNodeContext } from '@/contexts/nodeContext';
 import { Typography } from '@mui/material';
 import styles from './Metadata.module.scss';
 
 export default function Metadata() {
-  const { item, loading, error } = useItemContext();
+  const { node, loading, error } = useNodeContext();
 
   return (
     <section className={styles.metadataSection}>
@@ -16,23 +16,24 @@ export default function Metadata() {
         <CircularProgress aria-label="Loading…" className={styles.loader} />
       ) : error ? (
         <Typography className={styles.plainBg}>Error fetching item data</Typography>
-      ) : !item ? (
+      ) : !node ? (
         <div className={styles.plainBg}></div>
       ) : (
         <>
           <Typography variant="h3">Metadata</Typography>
-          <MetadataRow label="ID" value={item.id} />
-          <MetadataRow label="Path" value={item.path} />
-          <MetadataRow label="Template" value={item.template} />
-          <MetadataRow label="Parent" value={item.parent} />
+          <MetadataRow label="ID" value={node.id} />
+          <MetadataRow label="Path" value={node.path} />
+          <MetadataRow label="NodeType" value={node.nodeType} />
+          {/* <MetadataRow label="Template" value={node.template} />
+          <MetadataRow label="Parent" value={node.parent} />
           <MetadataRow
             label="Created on"
-            value={item.createdAt ? new Date(item.createdAt) : undefined}
+            value={node.createdAt ? new Date(node.createdAt) : undefined}
           />
           <MetadataRow
             label="Last updated"
-            value={item.updatedAt ? new Date(item.updatedAt) : undefined}
-          />
+            value={node.updatedAt ? new Date(node.updatedAt) : undefined}
+          /> */}
         </>
       )}
     </section>

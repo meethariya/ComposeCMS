@@ -12,12 +12,7 @@ class ItemRepository(BaseRepository[Item]):
         super().__init__(db, Item)
 
     async def get_by_node_id(self, node_id: UUID, *options: ExecutableOption) -> Item | None:
-        stmt = (
-            select(Item)
-            .where(
-                Node.id == node_id
-            )
-        )
+        stmt = select(Item).where(self.model.node_id == node_id)
         if options:
             stmt.options(*options)
         result = await self.db.execute(stmt)

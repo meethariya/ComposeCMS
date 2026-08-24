@@ -2,7 +2,6 @@ import NumberInput from '@/components/Forms/Fields/Number/Number';
 import TextField from '@/components/Forms/Fields/Text/Text';
 import TextArea from '@/components/Forms/Fields/TextArea/TextArea';
 import FormContainer from '@/components/Forms/FormContainer/FormContainer';
-import ItemEditorReset from '@/components/Forms/Submissions/ItemUpdate/ItemEditorReset';
 import ItemEditorSubmit from '@/components/Forms/Submissions/ItemUpdate/ItemEditorSubmit';
 import { useNodeContext } from '@/contexts/nodeContext';
 import { GetItemByIdDocument } from '@/graphql/queries/items.generated';
@@ -61,7 +60,6 @@ export default function ItemEditor() {
           }}
         >
           <ItemEditorSubmit />
-          <ItemEditorReset />
         </Box>
       </Box>
       <FieldWrapper

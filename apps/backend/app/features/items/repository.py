@@ -4,7 +4,6 @@ from sqlalchemy.sql.base import ExecutableOption
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import BaseRepository
-from app.features.nodes.models import Node
 from .models import Item, ItemField
 
 class ItemRepository(BaseRepository[Item]):
@@ -14,7 +13,7 @@ class ItemRepository(BaseRepository[Item]):
     async def get_by_node_id(self, node_id: UUID, *options: ExecutableOption) -> Item | None:
         stmt = select(Item).where(self.model.node_id == node_id)
         if options:
-            stmt.options(*options)
+            stmt = stmt.options(*options)
         result = await self.db.execute(stmt)
         return result.scalars().first()
 
@@ -25,8 +24,21 @@ class ItemFieldRepository(BaseRepository[ItemField]):
     async def get_by_item_id(self, item_id: UUID, *options: ExecutableOption) -> list[ItemField]:
         stmt = (select(ItemField)
                 .join(ItemField.template_field)
-                .where(ItemField.item_id == item_id))
+                .where(self.model.item_id == item_id))
         if options:
             stmt = stmt.options(*options)
         result = await self.db.execute(stmt)
         return list(result.scalars().all())
+
+    async def get_by_item_id_and_template_field_id(self, item_id: UUID, template_field_id: UUID, *options: ExecutableOption) -> ItemField | None:
+        stmt = (
+            select(ItemField)
+            .where(self.model.item_id == item_id, self.model.template_field_id == template_field_id)
+        )
+        if options:
+            stmt = stmt.options(*options)
+        result = (await self.db.execute(stmt)).one_or_none()
+        if result is None:
+            return None
+
+        return result.tuple()[0]

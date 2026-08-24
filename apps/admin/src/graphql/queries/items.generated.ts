@@ -6,8 +6,6 @@ export type Incremental<T> =
 import * as Types from '../../types/__generated__/graphql';
 
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
-export type NodeType = 'FOLDER' | 'ITEM' | 'TEMPLATE' | 'TEMPLATE_FIELD' | 'TEMPLATE_FIELD_GROUP';
-
 export type StorageType = 'BOOLEAN' | 'DATETIME' | 'FLOAT' | 'INTEGER' | 'JSON' | 'STRING' | 'UUID';
 
 export type GetItemByIdQueryVariables = Exact<{
@@ -18,25 +16,15 @@ export type GetItemByIdQuery = {
   item: {
     __typename: 'Item';
     id: string;
-    createdAt: string;
-    updatedAt: string;
     node: {
       __typename: 'Node';
       id: string;
       name: string;
       displayName: string;
       description: string | null;
-      path: string;
       sortOrder: number;
-      nodeType: Types.NodeType;
-      parent: { __typename: 'Node'; id: string; displayName: string } | null;
     };
-    template: {
-      __typename: 'Template';
-      id: string;
-      node: { __typename: 'Node'; displayName: string };
-    };
-    fields: Array<{
+    groups: Array<{
       __typename: 'ItemFieldGroup';
       node: { __typename: 'Node'; id: string; name: string; displayName: string };
       fields: Array<{
@@ -62,7 +50,6 @@ export type GetItemByIdQuery = {
             name: string;
             displayName: string;
             description: string | null;
-            sortOrder: number;
           };
           fieldType: {
             __typename: 'FieldType';
@@ -75,6 +62,31 @@ export type GetItemByIdQuery = {
         };
       }>;
     }>;
+  } | null;
+};
+
+export type GetItemMetaDataQueryVariables = Exact<{
+  nodeId: string;
+}>;
+
+export type GetItemMetaDataQuery = {
+  item: {
+    __typename: 'Item';
+    id: string;
+    createdAt: string;
+    updatedAt: string;
+    node: {
+      __typename: 'Node';
+      id: string;
+      createdAt: string;
+      updatedAt: string;
+      parent: { __typename: 'Node'; id: string; displayName: string; path: string } | null;
+    };
+    template: {
+      __typename: 'Template';
+      id: string;
+      node: { __typename: 'Node'; id: string; displayName: string; path: string };
+    };
   } | null;
 };
 
@@ -122,48 +134,13 @@ export const GetItemByIdDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'name' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'description' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'path' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'sortOrder' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'nodeType' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'parent' },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            { kind: 'Field', name: { kind: 'Name', value: 'id' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
-                          ],
-                        },
-                      },
                     ],
                   },
                 },
                 {
                   kind: 'Field',
-                  name: { kind: 'Name', value: 'template' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'node' },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
-                          ],
-                        },
-                      },
-                    ],
-                  },
-                },
-                { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'fields' },
+                  name: { kind: 'Name', value: 'groups' },
                   selectionSet: {
                     kind: 'SelectionSet',
                     selections: [
@@ -207,10 +184,6 @@ export const GetItemByIdDocument = {
                                         {
                                           kind: 'Field',
                                           name: { kind: 'Name', value: 'description' },
-                                        },
-                                        {
-                                          kind: 'Field',
-                                          name: { kind: 'Name', value: 'sortOrder' },
                                         },
                                       ],
                                     },
@@ -267,3 +240,104 @@ export const GetItemByIdDocument = {
     },
   ],
 } as unknown as DocumentNode<GetItemByIdQuery, GetItemByIdQueryVariables>;
+export const GetItemMetaDataDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetItemMetaData' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'nodeId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'item' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'nodeId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'nodeId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'node' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'FragmentSpread', name: { kind: 'Name', value: 'NodeMetadata' } },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'template' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'node' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                            { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+                            { kind: 'Field', name: { kind: 'Name', value: 'path' } },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'NodeMetadata' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'Node' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'parent' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'path' } },
+              ],
+            },
+          },
+          { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetItemMetaDataQuery, GetItemMetaDataQueryVariables>;

@@ -3,9 +3,11 @@ import EmergencyIcon from '@mui/icons-material/Emergency';
 import HistoryToggleOffIcon from '@mui/icons-material/HistoryToggleOff';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import ShareIcon from '@mui/icons-material/Share';
+import UpdateIcon from '@mui/icons-material/Update';
 import { Chip, Tooltip, Typography } from '@mui/material';
 import { ReactNode } from 'react';
 
+import { formattedDate } from '@/utils/DateUtils';
 import styles from './FieldWrapper.module.scss';
 
 type Props = {
@@ -18,6 +20,7 @@ type Props = {
   isUnversioned: boolean;
   isRequired: boolean;
   disabled?: boolean;
+  updatedAt?: string | null;
 };
 
 export default function FieldWrapper(props: Props) {
@@ -66,6 +69,15 @@ export default function FieldWrapper(props: Props) {
               size="small"
               label="Unversioned"
               icon={<HistoryToggleOffIcon color="primary" />}
+            />
+          )}
+          {props.updatedAt && (
+            <Chip
+              variant="outlined"
+              color="primary"
+              size="small"
+              label={`Updated at: ${formattedDate(new Date(props.updatedAt))}`}
+              icon={<UpdateIcon color="primary" />}
             />
           )}
         </div>

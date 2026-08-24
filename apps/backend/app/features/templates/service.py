@@ -258,7 +258,7 @@ class TemplateFieldService(CopyableService):
         return template_field_to_schema(saved_template_field)
 
     async def get_by_id(self, template_field_id: UUID) -> TemplateFieldType | None:
-        template_field = await self.repository.get_by_id(template_field_id)
+        template_field = await self.util.get_template_field_by_id(template_field_id)
 
         if not template_field:
             return None

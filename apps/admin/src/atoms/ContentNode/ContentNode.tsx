@@ -89,9 +89,9 @@ export default function ContentNode(props: Props) {
       </Box>
 
       {node && childrenLoaded && (
-        <div hidden={!expanded}>
+        <ul className={styles.childrenList} hidden={!expanded}>
           <ContentNodeChildren parentId={node.id} depth={depth + 1} />
-        </div>
+        </ul>
       )}
     </li>
   );
@@ -120,10 +120,10 @@ const ContentNodeChildren = memo(function ContentNodeChildren({
   if (!loading && (!children || error)) return <Typography>Error fetching data</Typography>;
 
   return (
-    <ul className={styles.childrenList}>
+    <>
       {data?.node?.children.map((child) => (
         <ContentNode key={child.id} node={child} path={child.path} depth={depth} />
       ))}
-    </ul>
+    </>
   );
 });

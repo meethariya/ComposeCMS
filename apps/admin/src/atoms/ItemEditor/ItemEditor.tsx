@@ -2,8 +2,8 @@ import NumberInput from '@/components/Forms/Fields/Number/Number';
 import TextField from '@/components/Forms/Fields/Text/Text';
 import TextArea from '@/components/Forms/Fields/TextArea/TextArea';
 import FormContainer from '@/components/Forms/FormContainer/FormContainer';
-import ContentEditorSubmit from '@/components/Forms/Submissions/ContentEditorForm/ContenEditorSubmit';
-import ContentEditorReset from '@/components/Forms/Submissions/ContentEditorForm/ContentEditorReset';
+import ItemEditorReset from '@/components/Forms/Submissions/ItemUpdate/ItemEditorReset';
+import ItemEditorSubmit from '@/components/Forms/Submissions/ItemUpdate/ItemEditorSubmit';
 import { useNodeContext } from '@/contexts/nodeContext';
 import { GetItemByIdDocument } from '@/graphql/queries/items.generated';
 import buildItemDefaultValues from '@/utils/buildItemDefaultValues';
@@ -60,8 +60,8 @@ export default function ItemEditor() {
             gap: '1rem',
           }}
         >
-          <ContentEditorSubmit />
-          <ContentEditorReset />
+          <ItemEditorSubmit />
+          <ItemEditorReset />
         </Box>
       </Box>
       <FieldWrapper
@@ -118,9 +118,21 @@ export default function ItemEditor() {
       <Typography variant="h4" sx={{ marginBottom: '2rem' }}>
         Fields
       </Typography>
-      {item.fields.map((group, index) => {
+      {item.groups.map((group, index) => {
         return (
-          <Accordion key={group.node.id} defaultExpanded={!index}>
+          <Accordion
+            key={group.node.id}
+            defaultExpanded={!index}
+            slotProps={{
+              root: {
+                sx: {
+                  '&.Mui-expanded': {
+                    margin: 0,
+                  },
+                },
+              },
+            }}
+          >
             <AccordionSummary
               expandIcon={<ExpandMoreIcon />}
               aria-controls={`${group.node.id}-${group.node.name}-content`}
@@ -141,8 +153,8 @@ export default function ItemEditor() {
               {group.fields.map((field) => {
                 return (
                   <FieldResolver
-                    key={field.id ?? field.templateField.id}
-                    id={field.id ?? field.templateField.id}
+                    key={field.templateField.id}
+                    id={field.templateField.id}
                     description={field.templateField.node.description}
                     isShared={field.templateField.isShared}
                     isUnversioned={field.templateField.isUnversioned}
@@ -151,6 +163,7 @@ export default function ItemEditor() {
                       field.templateField.node.displayName ?? field.templateField.node.name
                     }
                     name={field.templateField.node.name}
+                    updatedAt={field.updatedAt}
                     source={field.templateField.source}
                     type={field.templateField.fieldType}
                     disabled={false}
@@ -167,7 +180,12 @@ export default function ItemEditor() {
 }
 function FormSkeleton() {
   return (
-    <Box sx={{ maxWidth: 600, mx: 'auto', p: 3 }}>
+    <Box sx={{ width: '100%', mx: 'auto', p: 3 }}>
+      {/* Action Buttons */}
+      <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
+        <Skeleton variant="rounded" width={100} height={40} />
+        <Skeleton variant="rounded" width={120} height={40} />
+      </Stack>
       <Stack spacing={3}>
         {/* Form Title & Subtitle */}
         <Box>
@@ -209,12 +227,6 @@ function FormSkeleton() {
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <Skeleton variant="circular" width={24} height={24} />
           <Skeleton variant="text" width="50%" height={20} />
-        </Stack>
-
-        {/* Action Buttons */}
-        <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
-          <Skeleton variant="rounded" width={100} height={40} />
-          <Skeleton variant="rounded" width={120} height={40} />
         </Stack>
       </Stack>
     </Box>

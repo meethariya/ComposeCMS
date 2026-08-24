@@ -157,6 +157,9 @@ class TemplateUtil:
     async def get_effective_fields(self, template_id: UUID) -> list[TemplateField]:
         return await self.template_field_repository.get_effective_fields(template_id)
 
+    async def get_template_field_by_id(self, template_field_id: UUID) -> TemplateField | None:
+        return await self.template_field_repository.get_by_id(template_field_id)
+
 
 class TemplateHierarchyUtil:
 

@@ -1,4 +1,5 @@
 import { gql } from '@apollo/client';
+import { NODE_METADATA } from './nodes';
 
 export const GET_ITEM_BY_ID = gql`
   query GetItemById($nodeId: UUID!) {
@@ -9,23 +10,9 @@ export const GET_ITEM_BY_ID = gql`
         name
         displayName
         description
-        path
         sortOrder
-        nodeType
-        parent {
-          id
-          displayName
-        }
       }
-      template {
-        id
-        node {
-          displayName
-        }
-      }
-      createdAt
-      updatedAt
-      fields {
+      groups {
         node {
           id
           name
@@ -39,7 +26,6 @@ export const GET_ITEM_BY_ID = gql`
               name
               displayName
               description
-              sortOrder
             }
             fieldType {
               id
@@ -65,4 +51,26 @@ export const GET_ITEM_BY_ID = gql`
       }
     }
   }
+`;
+
+export const GET_ITEM_METADATA = gql`
+  query GetItemMetaData($nodeId: UUID!) {
+    item(nodeId: $nodeId) {
+      id
+      node {
+        ...NodeMetadata
+      }
+      template {
+        id
+        node {
+          id
+          displayName
+          path
+        }
+      }
+      createdAt
+      updatedAt
+    }
+  }
+  ${NODE_METADATA}
 `;

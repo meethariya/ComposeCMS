@@ -31,6 +31,8 @@ type Props = {
   isUnversioned: boolean;
   isRequired: boolean;
 
+  updatedAt?: string | null;
+
   disabled?: boolean;
   rules?: RegisterOptions;
   styles?: SxProps<Theme>;

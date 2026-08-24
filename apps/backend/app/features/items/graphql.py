@@ -27,7 +27,7 @@ class ItemType:
         return template
 
     @strawberry.field
-    async def fields(self, info: Info["Context"]) -> List["ItemFieldGroup"]:
+    async def groups(self, info: Info["Context"]) -> List["ItemFieldGroup"]:
         """Returns the fields associated with this item."""
 
         return await info.context.services.items.get_effective_field_groups(self.id)
@@ -72,7 +72,7 @@ class ItemFieldInput:
 @strawberry.input(name="UpdateItemFieldInput")
 class UpdateItemFieldInput:
     """Input type for updating an item field"""
-    id: UUID
+    template_field_id: UUID
     value: JSON | None = strawberry.UNSET
 
 @strawberry.input(name="UpdateItemInput")

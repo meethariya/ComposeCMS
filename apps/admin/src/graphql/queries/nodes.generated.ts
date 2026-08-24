@@ -8,6 +8,14 @@ import * as Types from '../../types/__generated__/graphql';
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
 export type NodeType = 'FOLDER' | 'ITEM' | 'TEMPLATE' | 'TEMPLATE_FIELD' | 'TEMPLATE_FIELD_GROUP';
 
+export type NodeMetadataFragment = {
+  __typename: 'Node';
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  parent: { __typename: 'Node'; id: string; displayName: string; path: string } | null;
+};
+
 export type NodePropertiesFragment = {
   __typename: 'Node';
   id: string;
@@ -51,6 +59,36 @@ export type GetNodeChildrenQuery = {
   } | null;
 };
 
+export const NodeMetadataFragmentDoc = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'NodeMetadata' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'Node' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'parent' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'path' } },
+              ],
+            },
+          },
+          { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<NodeMetadataFragment, unknown>;
 export const GetNodeDocument = {
   kind: 'Document',
   definitions: [

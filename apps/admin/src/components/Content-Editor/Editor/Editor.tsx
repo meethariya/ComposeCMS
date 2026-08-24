@@ -8,16 +8,22 @@ import { useNodeContext } from '@/contexts/nodeContext';
 import { NodeType } from '@/graphql/queries/nodes.generated';
 import styles from './Editor.module.scss';
 
-const EDITOR_MAPPER: Record<NodeType, React.ReactNode> = {
-  ITEM: <ItemEditor />,
-  FOLDER: <></>,
-  TEMPLATE: <></>,
-  TEMPLATE_FIELD: <></>,
-  TEMPLATE_FIELD_GROUP: <></>,
+const EDITOR_MAPPER: Record<NodeType, React.ComponentType> = {
+  ITEM: ItemEditor,
+  FOLDER: () => <></>,
+  TEMPLATE: () => <></>,
+  TEMPLATE_FIELD: () => <></>,
+  TEMPLATE_FIELD_GROUP: () => <></>,
+};
+
+const NoNodeComponent = () => {
+  return <div className={styles.plainBg}></div>;
 };
 
 export default function Editor() {
   const { node, loading, error } = useNodeContext();
+
+  const EditorComponent = node ? EDITOR_MAPPER[node.nodeType] : NoNodeComponent;
 
   return (
     <section className={styles.editorSection}>
@@ -26,9 +32,9 @@ export default function Editor() {
       ) : error ? (
         <Typography className={styles.plainBg}>Error fetching item data</Typography>
       ) : !node ? (
-        <div className={styles.plainBg}></div>
+        <NoNodeComponent />
       ) : (
-        EDITOR_MAPPER[node.nodeType]
+        <EditorComponent key={node.id} />
       )}
     </section>
   );

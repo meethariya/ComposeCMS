@@ -37,7 +37,7 @@ export default function ContentEditorSubmit() {
         input.node[itemProperty] = values[key];
       } else {
         fields.push({
-          id: key,
+          templateFieldId: key,
           value: values[key],
         });
       }
@@ -58,7 +58,7 @@ export default function ContentEditorSubmit() {
     try {
       const result = await updateItemMutation({
         variables: {
-          id: node.id,
+          itemNodeId: node.id,
           input,
         },
       });

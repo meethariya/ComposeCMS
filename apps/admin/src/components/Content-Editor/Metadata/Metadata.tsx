@@ -1,19 +1,37 @@
 'use client';
 
-import CircularProgress from '@mui/material/CircularProgress';
-
-import MetadataRow from '@/atoms/MetadataRow/MetadataRow';
+import MetadataRow, { MetadataRowSkeleton } from '@/atoms/MetadataRow/MetadataRow';
 import { useNodeContext } from '@/contexts/nodeContext';
+import { GetItemMetaDataDocument } from '@/graphql/queries/items.generated';
+import { NodeType } from '@/graphql/queries/nodes.generated';
+import { useQuery } from '@apollo/client/react';
 import { Typography } from '@mui/material';
 import styles from './Metadata.module.scss';
 
+const METADATA_MAPPER: Record<NodeType, React.ComponentType> = {
+  ITEM: ItemMetadata,
+  FOLDER: () => <></>,
+  TEMPLATE: () => <></>,
+  TEMPLATE_FIELD: () => <></>,
+  TEMPLATE_FIELD_GROUP: () => <></>,
+};
+const NoNodeComponent = () => {
+  return <></>;
+};
 export default function Metadata() {
   const { node, loading, error } = useNodeContext();
+
+  const MetadataComponent = node ? METADATA_MAPPER[node.nodeType] : NoNodeComponent;
 
   return (
     <section className={styles.metadataSection}>
       {loading ? (
-        <CircularProgress aria-label="Loading…" className={styles.loader} />
+        <>
+          <MetadataRowSkeleton />
+          <MetadataRowSkeleton />
+          <MetadataRowSkeleton />
+          <MetadataRowSkeleton />
+        </>
       ) : error ? (
         <Typography className={styles.plainBg}>Error fetching item data</Typography>
       ) : !node ? (
@@ -24,18 +42,44 @@ export default function Metadata() {
           <MetadataRow label="ID" value={node.id} />
           <MetadataRow label="Path" value={node.path} />
           <MetadataRow label="NodeType" value={node.nodeType} />
-          {/* <MetadataRow label="Template" value={node.template} />
-          <MetadataRow label="Parent" value={node.parent} />
-          <MetadataRow
-            label="Created on"
-            value={node.createdAt ? new Date(node.createdAt) : undefined}
-          />
-          <MetadataRow
-            label="Last updated"
-            value={node.updatedAt ? new Date(node.updatedAt) : undefined}
-          /> */}
+          <MetadataComponent />
         </>
       )}
     </section>
+  );
+}
+
+function ItemMetadata() {
+  const { node } = useNodeContext();
+
+  const { data, loading, error } = useQuery(GetItemMetaDataDocument, {
+    variables: {
+      nodeId: node?.id ?? 'DEFAULT-UUID',
+    },
+    skip: !node || node.nodeType !== 'ITEM',
+  });
+
+  const item = data?.item;
+
+  if (loading)
+    return (
+      <>
+        <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
+      </>
+    );
+
+  if (error) {
+    console.warn(`Error fetching Item metadata: ${error.message}`);
+    return <></>;
+  }
+  if (!item) return <></>;
+  return (
+    <>
+      <MetadataRow label="Template" value={item.template.node} />
+      <MetadataRow label="Parent" value={item.node.parent} />
+      {item.createdAt && <MetadataRow label="Created on" value={new Date(item.createdAt)} />}
+      {item.updatedAt && <MetadataRow label="Last updated" value={new Date(item.updatedAt)} />}
+    </>
   );
 }

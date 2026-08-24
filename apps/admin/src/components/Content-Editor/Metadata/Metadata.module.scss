@@ -13,10 +13,4 @@
 
   position: fixed;
   right: 0;
-
-  &:has(.loader) {
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
-  }
 }

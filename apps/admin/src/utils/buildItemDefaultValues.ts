@@ -9,7 +9,7 @@ export default function buildItemDefaultValues(
     return {};
   }
 
-  return {
+  const op: Record<string, unknown> = {
     item_name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', item.node.name),
 
     item_display_name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', item.node.displayName),
@@ -17,18 +17,17 @@ export default function buildItemDefaultValues(
     item_description: allTypeCaster(KnownTypes.MULTI_LINE_TEXT, 'STRING', item.node.description),
 
     item_sort_order: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', item.node.sortOrder),
-
-    ...Object.fromEntries(
-      item.fields
-        .flatMap((fieldGroup) => fieldGroup.fields)
-        .map((field) => [
-          field.id,
-          allTypeCaster(
-            field.templateField.fieldType.name,
-            field.templateField.fieldType.storageType,
-            field.value
-          ),
-        ])
-    ),
   };
+
+  item.groups.forEach((group) => {
+    group.fields.forEach((field) => {
+      op[field.templateField.id] = allTypeCaster(
+        field.templateField.fieldType.name,
+        field.templateField.fieldType.storageType,
+        field.value
+      );
+    });
+  });
+
+  return op;
 }

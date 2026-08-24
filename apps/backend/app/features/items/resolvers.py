@@ -38,10 +38,10 @@ class ItemMutation:
     async def update_item(
         self,
         info: Info["Context"],
-        id: UUID,
+        item_node_id: UUID,
         input: UpdateItemInput,
     ) -> ItemType | None:
-        return await info.context.services.items.update(id, input)
+        return await info.context.services.items.update(item_node_id, input)
 
     @strawberry.mutation
     async def delete_item(self, info: Info["Context"], id: UUID) -> bool:
@@ -50,10 +50,6 @@ class ItemMutation:
 
 @strawberry.type
 class ItemFieldQuery:
-
-    @strawberry.field
-    async def item_fields(self, info: Info["Context"], item_id: UUID) -> list[ItemFieldType]:
-        return await info.context.services.item_fields.get_by_item_id(item_id)
 
     @strawberry.field
     async def item_field(self, info: Info["Context"], id: UUID) -> ItemFieldType | None:

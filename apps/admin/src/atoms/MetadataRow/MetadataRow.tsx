@@ -1,5 +1,8 @@
 import LaunchIcon from '@mui/icons-material/Launch';
-import { Box, Button, Checkbox, Typography } from '@mui/material';
+import { Box, Button, Checkbox, Skeleton, Typography } from '@mui/material';
+
+import { formattedDate } from '@/utils/DateUtils';
+import styles from './MetadataRow.module.scss';
 
 type Props = {
   label: string;
@@ -8,15 +11,7 @@ type Props = {
 
 export default function MetadataRow(props: Props) {
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        justifyContent: 'flex-start',
-        gap: '0.5rem',
-        alignItems: 'flex-start',
-        flexWrap: 'nowrap',
-      }}
-    >
+    <Box className={styles.metadataRow}>
       <Typography variant="body2">{props.label}:</Typography>
       <ReturnValueHTML {...props} />
     </Box>
@@ -34,11 +29,7 @@ function ReturnValueHTML(props: Props) {
   if (value === undefined || value === null) return <Typography variant="body2">-</Typography>;
 
   if (value instanceof Date) {
-    const formatted = new Intl.DateTimeFormat(undefined, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(value);
-    return <Typography variant="body2">{formatted}</Typography>;
+    return <Typography variant="body2">{formattedDate(value)}</Typography>;
   }
 
   switch (typeof value) {
@@ -77,4 +68,22 @@ function ReturnValueHTML(props: Props) {
     default:
       return <Typography variant="body2">{value}</Typography>;
   }
+}
+
+export function MetadataRowSkeleton({
+  labelWidth = '80px',
+  valueWidth = '140px',
+}: {
+  labelWidth?: string;
+  valueWidth?: string;
+}) {
+  return (
+    <Box className={styles.metadataRow}>
+      {/* Label Skeleton (Matches variant="body2") */}
+      <Skeleton variant="text" width={labelWidth} height={20} />
+
+      {/* Value Skeleton */}
+      <Skeleton variant="text" width={valueWidth} height={20} />
+    </Box>
+  );
 }

@@ -136,11 +136,16 @@ class ItemService(CopyableService):
         await self.item_repository.db.commit()
         return True
 
-    async def update(self, item_id: UUID, update_item: UpdateItemInput) -> ItemType | None:
+    async def update(self, item_node_id: UUID, update_item: UpdateItemInput) -> ItemType | None:
         """Update item's properties along with the fields supplied to it."""
-        item = await self.item_repository.get_by_id(item_id, selectinload(Item.fields))
+        item = await self.item_repository.get_by_node_id(item_node_id, selectinload(Item.fields).selectinload(ItemField.template_field))
         if not item:
             raise ValueError("Item not found.")
+
+        item_fields_lookup = {
+            field.template_field_id: field
+            for field in item.fields
+        }
 
         has_children:bool | None = None
 
@@ -148,21 +153,31 @@ class ItemService(CopyableService):
             node, has_children = await self.node_util.update_node(item.node, update_item.node)
             item.node = node
 
-        await self.item_repository.update(item)
-
         if update_item.fields:
             for field in update_item.fields:
                 if field.value is UNSET:
                     continue
 
-                item_field_model = await self.item_field_repository.get_by_id(field.id)
-                if not item_field_model:
-                    raise ValueError(f"Item field {field.id} not found.")
+                item_field = item_fields_lookup.get(field.template_field_id)
+                if item_field:
+                    # update item field
+                    validated_value = await _validated_value(item_field.template_field, field.value)
+                    if item_field.value != validated_value:
+                        item_field.value = validated_value
+                        await self.item_field_repository.update(item_field)
+                else:
+                    # create item field
+                    template_field = await self.template_util.get_template_field_by_id(field.template_field_id)
+                    if not template_field:
+                        raise ValueError("Template field not found.")
 
-                validated_value = await _validated_value(item_field_model.template_field, field.value)
-                if item_field_model.value != validated_value:
-                    item_field_model.value = validated_value
-                    await self.item_field_repository.update(item_field_model)
+                    validated_value = await _validated_value(template_field, field.value)
+                    item_field = item_field_input_to_model(ItemFieldInput(
+                        template_field_id=template_field.id,
+                        item_id=item.id,
+                        value=validated_value
+                    ))
+                    await self.item_field_repository.create(item_field)
 
         if has_children is None:
             has_children = await self.node_util.has_children(item.node_id)

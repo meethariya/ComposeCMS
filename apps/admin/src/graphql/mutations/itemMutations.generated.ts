@@ -11,7 +11,7 @@ export type NodeType = 'FOLDER' | 'ITEM' | 'TEMPLATE' | 'TEMPLATE_FIELD' | 'TEMP
 export type StorageType = 'BOOLEAN' | 'DATETIME' | 'FLOAT' | 'INTEGER' | 'JSON' | 'STRING' | 'UUID';
 
 export type UpdateItemFieldInput = {
-  id: string;
+  templateFieldId: string;
   value?: JSON | null | undefined;
 };
 
@@ -28,7 +28,7 @@ export type UpdateNodeInput = {
 };
 
 export type UpdateItemMutationVariables = Exact<{
-  id: string;
+  itemNodeId: string;
   input: Types.UpdateItemInput;
 }>;
 
@@ -55,7 +55,7 @@ export type UpdateItemMutation = {
       id: string;
       node: { __typename: 'Node'; displayName: string };
     };
-    fields: Array<{
+    groups: Array<{
       __typename: 'ItemFieldGroup';
       node: { __typename: 'Node'; id: string; name: string; displayName: string };
       fields: Array<{
@@ -107,7 +107,7 @@ export const UpdateItemDocument = {
       variableDefinitions: [
         {
           kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'itemNodeId' } },
           type: {
             kind: 'NonNullType',
             type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
@@ -131,8 +131,8 @@ export const UpdateItemDocument = {
             arguments: [
               {
                 kind: 'Argument',
-                name: { kind: 'Name', value: 'id' },
-                value: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+                name: { kind: 'Name', value: 'itemNodeId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'itemNodeId' } },
               },
               {
                 kind: 'Argument',
@@ -196,7 +196,7 @@ export const UpdateItemDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
                 {
                   kind: 'Field',
-                  name: { kind: 'Name', value: 'fields' },
+                  name: { kind: 'Name', value: 'groups' },
                   selectionSet: {
                     kind: 'SelectionSet',
                     selections: [

@@ -1,8 +1,8 @@
 import { gql } from '@apollo/client';
 
 export const UPDATE_ITEM = gql`
-  mutation UpdateItem($id: UUID!, $input: UpdateItemInput!) {
-    updateItem(id: $id, input: $input) {
+  mutation UpdateItem($itemNodeId: UUID!, $input: UpdateItemInput!) {
+    updateItem(itemNodeId: $itemNodeId, input: $input) {
       id
       node {
         id
@@ -26,7 +26,7 @@ export const UPDATE_ITEM = gql`
       }
       createdAt
       updatedAt
-      fields {
+      groups {
         node {
           id
           name

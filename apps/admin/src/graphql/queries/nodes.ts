@@ -1,5 +1,18 @@
 import { gql } from '@apollo/client';
 
+export const NODE_METADATA = gql`
+  fragment NodeMetadata on Node {
+    id
+    parent {
+      id
+      displayName
+      path
+    }
+    createdAt
+    updatedAt
+  }
+`;
+
 export const NODE_PROPERTIES = gql`
   fragment NodeProperties on Node {
     id

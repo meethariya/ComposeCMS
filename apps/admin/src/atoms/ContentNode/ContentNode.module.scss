@@ -1,6 +1,5 @@
 .nodeWrapper {
   list-style: none;
-  padding: 0.5rem 0;
 }
 
 .nodeItem {
@@ -24,4 +23,6 @@
   border: none;
   outline: none;
   cursor: pointer;
+  padding: 0.25rem 0;
+  text-wrap: nowrap;
 }

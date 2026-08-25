@@ -1,8 +1,9 @@
 import { allTypeCaster } from '@/atoms/FieldResolver/FieldResolver';
 import { GetItemByIdQuery } from '@/graphql/queries/items.generated';
+import { GetFolderQuery } from '@/graphql/queries/nodes.generated';
 import { KnownTypes } from '@/types/FieldType';
 
-export default function buildItemDefaultValues(
+export function buildItemDefaultValues(
   item: GetItemByIdQuery['item'] | undefined
 ): Record<string, unknown> {
   if (!item) {
@@ -28,6 +29,26 @@ export default function buildItemDefaultValues(
       );
     });
   });
+
+  return op;
+}
+
+export function buildNodeDefaultValues(
+  node: GetFolderQuery['node'] | undefined
+): Record<string, unknown> {
+  if (!node) {
+    return {};
+  }
+
+  const op: Record<string, unknown> = {
+    item_name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', node.name),
+
+    item_display_name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', node.displayName),
+
+    item_description: allTypeCaster(KnownTypes.MULTI_LINE_TEXT, 'STRING', node.description),
+
+    item_sort_order: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', node.sortOrder),
+  };
 
   return op;
 }

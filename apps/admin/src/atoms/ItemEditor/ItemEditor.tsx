@@ -5,7 +5,7 @@ import FormContainer from '@/components/Forms/FormContainer/FormContainer';
 import ItemEditorSubmit from '@/components/Forms/Submissions/ItemUpdate/ItemEditorSubmit';
 import { useNodeContext } from '@/contexts/nodeContext';
 import { GetItemByIdDocument } from '@/graphql/queries/items.generated';
-import buildItemDefaultValues from '@/utils/buildItemDefaultValues';
+import { buildItemDefaultValues } from '@/utils/buildDefaultValues';
 import { useQuery } from '@apollo/client/react';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import Accordion from '@mui/material/Accordion';

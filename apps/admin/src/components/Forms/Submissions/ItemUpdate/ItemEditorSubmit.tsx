@@ -2,7 +2,7 @@ import { useNodeContext } from '@/contexts/nodeContext';
 import { UpdateItemDocument, UpdateNodeInput } from '@/graphql/mutations/itemMutations.generated';
 import useSaveShortcut from '@/hooks/useSaveShortcut';
 import { UpdateItemInput } from '@/types/__generated__/graphql';
-import buildItemDefaultValues from '@/utils/buildItemDefaultValues';
+import { buildItemDefaultValues } from '@/utils/buildDefaultValues';
 import { ErrorLike } from '@apollo/client';
 import { useMutation } from '@apollo/client/react';
 import { Button } from '@mui/material';
@@ -44,7 +44,7 @@ const buildUpdateInput = (
   return input;
 };
 
-export default function ContentEditorSubmit() {
+export default function ItemEditorSubmit() {
   const { node, setNode } = useNodeContext();
 
   const { control, handleSubmit, reset } = useFormContext();

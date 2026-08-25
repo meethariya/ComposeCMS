@@ -45,7 +45,7 @@ class NodeRepository(BaseRepository[Node]):
 
     async def has_children(self, id: UUID, *options: ExecutableOption) -> bool:
         stmt = select(
-            exists().where(Node.parent_id == id)
+            exists().where(self.model.parent_id == id)
         )
         if options:
             stmt = stmt.options(*options)
@@ -54,7 +54,7 @@ class NodeRepository(BaseRepository[Node]):
         return bool(result.scalar())
 
     async def get_by_id_with_has_children(self, id: UUID, *options: ExecutableOption) -> NodeQueryResult | None:
-        stmt = self._node_query().where(Node.id == id)
+        stmt = self._node_query().where(self.model.id == id)
         if options:
             stmt = stmt.options(*options)
         result = await self.db.execute(stmt)
@@ -74,7 +74,7 @@ class NodeRepository(BaseRepository[Node]):
         return [self._to_query_result(row) for row in rows]
 
     async def get_by_path(self, path: str, *options: ExecutableOption) -> NodeQueryResult | None:
-        stmt = self._node_query().where(Node.path == path)
+        stmt = self._node_query().where(self.model.path == path)
         if options:
             stmt = stmt.options(*options)
         result = await self.db.execute(stmt)
@@ -87,7 +87,7 @@ class NodeRepository(BaseRepository[Node]):
 
 
     async def get_children(self, id: UUID | None, *options: ExecutableOption) -> list[NodeQueryResult]:
-        stmt = self._node_query().where(Node.parent_id == id).order_by(Node.sort_order)
+        stmt = self._node_query().where(self.model.parent_id == id).order_by(self.model.sort_order)
         if options:
             stmt = stmt.options(*options)
         result = await self.db.execute(stmt)
@@ -97,11 +97,11 @@ class NodeRepository(BaseRepository[Node]):
 
     async def has_sibling_with_name(self, node: Node, new_name: str, parent_id: UUID | None) -> bool:
         stmt = (
-                select(Node.id)
+                select(self.model.id)
                 .where(
-                    Node.parent_id == (parent_id or node.parent_id),
-                    Node.name == new_name,
-                    Node.id != node.id
+                    self.model.parent_id == (parent_id or node.parent_id),
+                    self.model.name == new_name,
+                    self.model.id != node.id
                 )
                 .limit(1)
             )
@@ -112,10 +112,10 @@ class NodeRepository(BaseRepository[Node]):
         stmt = (
             self._node_query()
             .where(
-                Node.path.like(f"{item_path}/%")
+                self.model.path.like(f"{item_path}/%")
             )
-            .order_by(Node.path)
-            .order_by(Node.sort_order)
+            .order_by(self.model.path)
+            .order_by(self.model.sort_order)
         )
         result = await self.db.execute(stmt)
         rows = result.all()
@@ -125,10 +125,10 @@ class NodeRepository(BaseRepository[Node]):
     async def is_name_available(self, parent_id: UUID, name: str) -> bool:
         """Returns true if name is available or else False."""
         stmt = (
-            select(Node.name)
+            select(self.model.name)
             .where(
-                Node.parent_id == parent_id,
-                Node.name == name
+                self.model.parent_id == parent_id,
+                self.model.name == name
             )
             .limit(1)
         )

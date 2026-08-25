@@ -43,3 +43,24 @@ export const GET_NODE_CHILDREN = gql`
   }
   ${NODE_PROPERTIES}
 `;
+
+export const FOLDER_DETAILS = gql`
+  query GetFolder($id: UUID) {
+    node(id: $id) {
+      id
+      name
+      displayName
+      description
+      sortOrder
+    }
+  }
+`;
+
+export const FOLDER_METADATA = gql`
+  query GetFolderMetaData($id: UUID) {
+    node(id: $id) {
+      ...NodeMetadata
+    }
+  }
+  ${NODE_METADATA}
+`;

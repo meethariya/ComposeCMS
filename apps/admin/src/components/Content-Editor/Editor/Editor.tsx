@@ -4,16 +4,17 @@ import { Typography } from '@mui/material';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import ItemEditor from '@/atoms/ItemEditor/ItemEditor';
+import NodeEditor from '@/atoms/NodeEditor/NodeEditor';
 import { useNodeContext } from '@/contexts/nodeContext';
 import { NodeType } from '@/graphql/queries/nodes.generated';
 import styles from './Editor.module.scss';
 
 const EDITOR_MAPPER: Record<NodeType, React.ComponentType> = {
   ITEM: ItemEditor,
-  FOLDER: () => <></>,
+  FOLDER: NodeEditor,
   TEMPLATE: () => <></>,
   TEMPLATE_FIELD: () => <></>,
-  TEMPLATE_FIELD_GROUP: () => <></>,
+  TEMPLATE_FIELD_GROUP: NodeEditor,
 };
 
 const NoNodeComponent = () => {

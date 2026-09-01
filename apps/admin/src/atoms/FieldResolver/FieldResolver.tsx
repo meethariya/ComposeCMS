@@ -1,11 +1,13 @@
 import CheckboxField from '@/components/Forms/Fields/Checkbox/Checkbox';
 import DateField from '@/components/Forms/Fields/Date/Date';
 import DateTimeField from '@/components/Forms/Fields/DateTime/DateTime';
+import NodePicker from '@/components/Forms/Fields/NodePicker/NodePicker';
 import NumberInput from '@/components/Forms/Fields/Number/Number';
 import RichText from '@/components/Forms/Fields/RichText/RichText';
 import TextField from '@/components/Forms/Fields/Text/Text';
 import TextArea from '@/components/Forms/Fields/TextArea/TextArea';
 import { StorageType } from '@/graphql/queries/items.generated';
+import { NodeType } from '@/graphql/queries/nodes.generated';
 import FieldProps from '@/types/Fields/FieldProps';
 import type FieldType from '@/types/FieldType';
 import { KnownTypes } from '@/types/FieldType';
@@ -13,6 +15,8 @@ import {
   booleanTypeCaster,
   dateTimeTypeCaster,
   dateTypeCaster,
+  droplinkTypeCaster,
+  multilistTypeCaster,
   numberTypeCaster,
   textTypeCaster,
 } from '@/utils/CastFieldType';
@@ -36,6 +40,10 @@ type Props = {
   disabled?: boolean;
   rules?: RegisterOptions;
   styles?: SxProps<Theme>;
+
+  hasHierarchy?: boolean;
+  multiple?: boolean;
+  allowedNodeTypes?: Set<NodeType>;
 
   type: FieldType;
 };
@@ -78,10 +86,30 @@ const KNOWN_FIELDS: Record<KnownTypes, FieldDefinition> = {
     component: (fieldProps: FieldProps) => <TextField {...fieldProps} />,
     caster: textTypeCaster,
   },
-  // "droplink": TreeViewField
-  // "droptree": TreeViewField
-  // "multilist": TreeViewField
-  // "treelist": TreeViewField
+  droplink: {
+    component: (fieldProps: FieldProps) => (
+      <NodePicker {...fieldProps} hasHierarchy={false} multiple={false} />
+    ),
+    caster: droplinkTypeCaster,
+  },
+  droptree: {
+    component: (fieldProps: FieldProps) => (
+      <NodePicker {...fieldProps} hasHierarchy={true} multiple={false} />
+    ),
+    caster: droplinkTypeCaster,
+  },
+  multilist: {
+    component: (fieldProps: FieldProps) => (
+      <NodePicker {...fieldProps} hasHierarchy={false} multiple={true} />
+    ),
+    caster: multilistTypeCaster,
+  },
+  treelist: {
+    component: (fieldProps: FieldProps) => (
+      <NodePicker {...fieldProps} hasHierarchy={true} multiple={true} />
+    ),
+    caster: multilistTypeCaster,
+  },
   // "file": FilePicker
   // "general_link": CustomLink
   // "image": ImagePicker

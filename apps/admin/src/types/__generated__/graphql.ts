@@ -96,3 +96,10 @@ export type GetFolderMetaDataQueryVariables = Exact<{
 
 
 export type GetFolderMetaDataQuery = { node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null } | null };
+
+export type GetAllNodesQueryVariables = Exact<{
+  ids?: Array<string> | string | null | undefined;
+}>;
+
+
+export type GetAllNodesQuery = { nodes: Array<{ __typename: 'Node', id: string, displayName: string }> };

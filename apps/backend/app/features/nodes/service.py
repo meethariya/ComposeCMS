@@ -34,6 +34,16 @@ class NodeService(CopyableService):
         model = await self.node_repository.get_by_id_with_has_children(id)
         return model_to_schema(model.node, model.has_children) if model else None
 
+    async def get_all_by_ids(self, ids: list[UUID]) -> list[NodeTypeType]:
+        """Returns the node with the given ID, or None if it doesn't exist."""
+        result = await self.node_repository.get_all_by_ids(ids)
+        return [model_to_schema(model.node, model.has_children) for model in result]
+
+    async def get_all_by_paths(self, paths: list[str]) -> list[NodeTypeType]:
+        """Returns the node with the given ID, or None if it doesn't exist."""
+        result = await self.node_repository.get_all_by_paths(paths)
+        return [model_to_schema(model.node, model.has_children) for model in result]
+
     async def get_by_path(self, path: str) -> NodeTypeType | None:
         """Returns the node with the given path, or None if it doesn't exist"""
         model = await self.node_repository.get_by_path(path)

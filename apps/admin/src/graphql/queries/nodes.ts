@@ -64,3 +64,12 @@ export const FOLDER_METADATA = gql`
   }
   ${NODE_METADATA}
 `;
+
+export const NODE_PICKER_DETAILS = gql`
+  query GetAllNodes($ids: [UUID!]) {
+    nodes(ids: $ids) {
+      id
+      displayName
+    }
+  }
+`;

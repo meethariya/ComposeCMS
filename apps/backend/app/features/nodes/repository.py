@@ -64,8 +64,17 @@ class NodeRepository(BaseRepository[Node]):
 
         return self._to_query_result(row)
 
-    async def get_all_with_has_children(self, *options: ExecutableOption) -> list[NodeQueryResult]:
-        stmt = self._node_query()
+    async def get_all_by_ids(self, ids: list[UUID], *options: ExecutableOption) -> list[NodeQueryResult]:
+        stmt = self._node_query().where(self.model.id.in_(ids))
+        if options:
+            stmt = stmt.options(*options)
+        result = await self.db.execute(stmt)
+        rows = result.all()
+
+        return [self._to_query_result(row) for row in rows]
+
+    async def get_all_by_paths(self, paths: list[str], *options: ExecutableOption) -> list[NodeQueryResult]:
+        stmt = self._node_query().where(self.model.path.in_(paths))
         if options:
             stmt = stmt.options(*options)
         result = await self.db.execute(stmt)

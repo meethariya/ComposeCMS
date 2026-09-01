@@ -65,3 +65,27 @@ export function textTypeCaster(value: unknown): string {
 
   return '';
 }
+
+export function droplinkTypeCaster(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+
+  if (typeof value === 'string') return value;
+
+  if (typeof value === 'number' || typeof value === 'bigint') return String(value);
+
+  if (Array.isArray(value) && value.length) return droplinkTypeCaster(value[0]);
+
+  return null;
+}
+
+export function multilistTypeCaster(value: unknown): string[] | null {
+  if (value === undefined || value === null) return null;
+
+  if (typeof value === 'string') return [value];
+
+  if (typeof value === 'number' || typeof value === 'bigint') return [String(value)];
+
+  if (Array.isArray(value) && value.length) return value;
+
+  return null;
+}

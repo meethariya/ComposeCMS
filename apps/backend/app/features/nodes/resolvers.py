@@ -26,6 +26,20 @@ class NodeQuery:
         else:
             return None
 
+    @strawberry.field
+    async def nodes(self, info: Info["Context"], ids: list[UUID] | None = None, paths: list[str] | None = None) -> list[NodeTypeType]:
+        if ids is None and paths is None:
+            raise ValueError("Either ID or Path must be provided.")
+        if ids is not None and paths is not None:
+            raise ValueError("Provide either ID or Path only, not both.")
+
+        if ids is not None:
+            return await info.context.services.nodes.get_all_by_ids(ids)
+        elif paths is not None:
+            return await info.context.services.nodes.get_all_by_paths(paths)
+        else:
+            raise ValueError("Invalid Input")
+
 
 @strawberry.type
 class NodeMutation:

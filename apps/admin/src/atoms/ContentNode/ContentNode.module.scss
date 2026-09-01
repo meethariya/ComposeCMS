@@ -19,7 +19,9 @@
   background-color: transparent;
   border: none;
   outline: none;
-  cursor: pointer;
   padding: 0.25rem 0;
   text-wrap: nowrap;
+  &:not(:disabled) {
+    cursor: pointer;
+  }
 }

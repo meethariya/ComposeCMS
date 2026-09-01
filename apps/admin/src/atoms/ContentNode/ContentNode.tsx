@@ -1,65 +1,62 @@
 'use client';
-
-import { useNodeContext } from '@/contexts/nodeContext';
 import {
   GetNodeChildrenDocument,
   GetNodeDocument,
   NodePropertiesFragment,
+  NodeType,
 } from '@/graphql/queries/nodes.generated';
 import { useQuery } from '@apollo/client/react';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { Box, IconButton } from '@mui/material';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
-import { memo, useState } from 'react';
+import { memo, MouseEvent, useState } from 'react';
 import styles from './ContentNode.module.scss';
 
+export type NodeClickEvent = (
+  node: NodePropertiesFragment,
+  event: MouseEvent<HTMLButtonElement>
+) => void;
+
 type Props = {
+  onClick: NodeClickEvent;
   path?: string;
   node?: NodePropertiesFragment;
   defaultExpanded?: boolean;
   depth?: number;
+  hasHierarchy?: boolean;
+  allowedNodeTypes?: Set<NodeType>;
 };
 
 export default function ContentNode(props: Props) {
+  const hasHierarchy = props.hasHierarchy ?? false;
   const [expanded, setExpanded] = useState(props.defaultExpanded ?? false);
   const [childrenLoaded, setChildrenLoaded] = useState(props.defaultExpanded ?? false);
-
-  const nodeContext = useNodeContext();
 
   const depth = props.depth ?? 0;
 
   const shouldFetchNode = !props.node;
   const { data, loading, error } = useQuery(GetNodeDocument, {
-    variables: { path: props.path ?? '/root' },
+    variables: { path: props.path ?? process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root' },
     skip: !shouldFetchNode,
   });
   const node = props.node ?? data?.node;
+  const allowedNode = isNodeAllowed(props.allowedNodeTypes, node);
 
   function toggleExpanded() {
     setExpanded((prev) => {
       const next = !prev;
 
-      if (next) {
-        setChildrenLoaded(true);
-      }
+      if (next) setChildrenLoaded(true);
 
       return next;
     });
   }
 
-  function loadData() {
-    if (!node) return;
-
-    if (nodeContext.node && nodeContext.node.id === node.id) return;
-
-    nodeContext.setNode(node);
-  }
-
   return (
     <li className={styles.nodeWrapper}>
       <Box className={styles.nodeItem} sx={{ paddingLeft: `${depth * 1.25}rem` }}>
-        {node && node.hasChildren && (
+        {hasHierarchy && node && node.hasChildren && (
           <IconButton
             onClick={toggleExpanded}
             aria-label={expanded ? 'close' : 'open'}
@@ -82,7 +79,12 @@ export default function ContentNode(props: Props) {
         ) : !node || error ? (
           <Typography className={styles.nodeName}>Error fetching data</Typography>
         ) : (
-          <button className={styles.nodeButton} onClick={loadData}>
+          <button
+            className={`${styles.nodeButton}`}
+            onClick={(e) => props.onClick(node, e)}
+            disabled={!allowedNode}
+            title={!allowedNode ? `Node type: ${node.nodeType} is not allowed` : node.path}
+          >
             {node.displayName}
           </button>
         )}
@@ -90,19 +92,31 @@ export default function ContentNode(props: Props) {
 
       {node && childrenLoaded && (
         <ul className={styles.childrenList} hidden={!expanded}>
-          <ContentNodeChildren parentId={node.id} depth={depth + 1} />
+          <ContentNodeChildren
+            parentId={node.id}
+            depth={depth + 1}
+            onClick={props.onClick}
+            hasHierarchy={props.hasHierarchy ?? false}
+            allowedNodeTypes={props.allowedNodeTypes}
+          />
         </ul>
       )}
     </li>
   );
 }
 
-const ContentNodeChildren = memo(function ContentNodeChildren({
+export const ContentNodeChildren = memo(function ContentNodeChildren({
   parentId,
   depth,
+  onClick,
+  hasHierarchy,
+  allowedNodeTypes,
 }: {
   parentId: string;
   depth: number;
+  onClick: NodeClickEvent;
+  hasHierarchy: boolean;
+  allowedNodeTypes?: Set<NodeType>;
 }) {
   const { data, loading, error } = useQuery(GetNodeChildrenDocument, {
     variables: { id: parentId },
@@ -122,8 +136,27 @@ const ContentNodeChildren = memo(function ContentNodeChildren({
   return (
     <>
       {data?.node?.children.map((child) => (
-        <ContentNode key={child.id} node={child} path={child.path} depth={depth} />
+        <ContentNode
+          key={child.id}
+          node={child}
+          path={child.path}
+          depth={depth}
+          onClick={onClick}
+          hasHierarchy={hasHierarchy}
+          allowedNodeTypes={allowedNodeTypes}
+        />
       ))}
     </>
   );
 });
+
+function isNodeAllowed(
+  allowedNodeTypes?: Set<NodeType>,
+  node?: NodePropertiesFragment | null
+): boolean {
+  if (!node) return false;
+
+  if (!allowedNodeTypes || !allowedNodeTypes.size) return true;
+
+  return allowedNodeTypes.has(node.nodeType);
+}

@@ -88,6 +88,14 @@ export type GetFolderMetaDataQuery = {
   } | null;
 };
 
+export type GetAllNodesQueryVariables = Exact<{
+  ids?: Array<string> | string | null | undefined;
+}>;
+
+export type GetAllNodesQuery = {
+  nodes: Array<{ __typename: 'Node'; id: string; displayName: string }>;
+};
+
 export const GetNodeDocument = {
   kind: 'Document',
   definitions: [
@@ -319,3 +327,49 @@ export const GetFolderMetaDataDocument = {
     },
   ],
 } as unknown as DocumentNode<GetFolderMetaDataQuery, GetFolderMetaDataQueryVariables>;
+export const GetAllNodesDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetAllNodes' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'ids' } },
+          type: {
+            kind: 'ListType',
+            type: {
+              kind: 'NonNullType',
+              type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'nodes' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'ids' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'ids' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetAllNodesQuery, GetAllNodesQueryVariables>;

@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import strawberry
 from uuid import UUID
 from strawberry.types import Info
@@ -97,6 +99,9 @@ class TemplateType:
     async def base_templates(self, info: Info["Context"]) -> list["TemplateType"]:
         """Returns the base templates associated with this Template."""
         return await info.context.services.templates.get_base_templates(self.id)
+
+    created_at: datetime
+    updated_at: datetime
 
 @strawberry.input
 class UpdateTemplateInput:

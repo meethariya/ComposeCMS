@@ -1,6 +1,7 @@
 import { allTypeCaster } from '@/atoms/FieldResolver/FieldResolver';
 import { GetItemByIdQuery } from '@/graphql/queries/items.generated';
 import { GetFolderQuery } from '@/graphql/queries/nodes.generated';
+import { GetTemplateByNodeIdQuery } from '@/graphql/queries/templates.generated';
 import { KnownTypes } from '@/types/FieldType';
 
 export function buildItemDefaultValues(
@@ -48,6 +49,36 @@ export function buildNodeDefaultValues(
     item_description: allTypeCaster(KnownTypes.MULTI_LINE_TEXT, 'STRING', node.description),
 
     item_sort_order: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', node.sortOrder),
+  };
+
+  return op;
+}
+
+export function buildTemplateSettingsDefaultValues(
+  template?: GetTemplateByNodeIdQuery['template'] | null
+): Record<string, unknown> {
+  if (!template) return {};
+
+  const op: Record<string, unknown> = {
+    name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', template.node.name),
+
+    displayName: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', template.node.displayName),
+
+    description: allTypeCaster(KnownTypes.MULTI_LINE_TEXT, 'STRING', template.node.description),
+
+    sortOrder: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', template.node.sortOrder),
+
+    baseTemplates: allTypeCaster(
+      KnownTypes.TREELIST,
+      'JSON',
+      template.baseTemplates.map((bt) => {
+        return {
+          __typename: 'Node',
+          id: bt.node.id,
+          displayName: bt.node.displayName,
+        };
+      })
+    ),
   };
 
   return op;

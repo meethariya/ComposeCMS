@@ -85,7 +85,29 @@ export function multilistTypeCaster(value: unknown): string[] | null {
 
   if (typeof value === 'number' || typeof value === 'bigint') return [String(value)];
 
-  if (Array.isArray(value) && value.length) return value;
+  if (Array.isArray(value) && value.length) {
+    const results: string[] = [];
+    for (let i = 0; i < value.length; i++) {
+      const result = multilistTypeCaster(value[i]);
+      if (result !== null) {
+        results.push(...result);
+      }
+    }
+    return results.length > 0 ? results : null;
+  }
+
+  if (typeof value === 'object') {
+    const values: string[] = [];
+    for (const key in value) {
+      if (Object.prototype.hasOwnProperty.call(value, key) && key === 'id') {
+        const result = multilistTypeCaster((value as Record<string, unknown>)[key]);
+        if (result !== null) {
+          values.push(...result);
+        }
+      }
+    }
+    return values.length > 0 ? values : null;
+  }
 
   return null;
 }

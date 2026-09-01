@@ -1,7 +1,6 @@
 import ContentNode, { ContentNodeChildren, NodeClickEvent } from '@/atoms/ContentNode/ContentNode';
 import {
   GetAllNodesDocument,
-  GetAllNodesQuery,
   GetNodeDocument,
   NodePropertiesFragment,
   NodeType,
@@ -23,6 +22,11 @@ import { Dispatch, JSX, SetStateAction, useState } from 'react';
 import { FieldError, useController } from 'react-hook-form';
 
 type NodeOnChange = (value: string | string[] | null) => void;
+
+type NodeData = {
+  id: string;
+  displayName: string;
+};
 
 type Props = FieldProps & {
   source?: string | null;
@@ -48,8 +52,8 @@ type DialogProps = {
   open: boolean;
   setOpen: Dispatch<SetStateAction<boolean>>;
 
-  tempValue: GetAllNodesQuery['nodes'];
-  setTempValue: Dispatch<SetStateAction<GetAllNodesQuery['nodes']>>;
+  tempValue: NodeData[];
+  setTempValue: Dispatch<SetStateAction<NodeData[]>>;
 
   onChange: NodeOnChange;
 
@@ -98,7 +102,7 @@ function NodeInput(props: NodeInputProps) {
     skip: !selectedIds?.length,
   });
   const selectedNodes = data?.nodes ?? [];
-  const [tempValue, setTempValue] = useState<typeof selectedNodes>(selectedNodes);
+  const [tempValue, setTempValue] = useState<NodeData[]>(selectedNodes);
 
   function handleOpen(e: MouseEvent | KeyboardEvent) {
     if (loading) return;
@@ -174,14 +178,10 @@ function NodeDialog(props: DialogProps) {
       return;
     }
     if (props.multiple)
-      setTempValue((val) => [
-        ...val,
-        { __typename: 'Node', id: node.id, displayName: node.displayName },
-      ]);
+      setTempValue((val) => [...val, { id: node.id, displayName: node.displayName }]);
     else
       setTempValue([
         {
-          __typename: 'Node',
           id: node.id,
           displayName: node.displayName,
         },

@@ -5,6 +5,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 
 import ItemEditor from '@/atoms/ItemEditor/ItemEditor';
 import NodeEditor from '@/atoms/NodeEditor/NodeEditor';
+import TemplateEditor from '@/atoms/TemplateEditor/TemplateEditor';
 import { useNodeContext } from '@/contexts/nodeContext';
 import { NodeType } from '@/graphql/queries/nodes.generated';
 import styles from './Editor.module.scss';
@@ -12,7 +13,7 @@ import styles from './Editor.module.scss';
 const EDITOR_MAPPER: Record<NodeType, React.ComponentType> = {
   ITEM: ItemEditor,
   FOLDER: NodeEditor,
-  TEMPLATE: () => <></>,
+  TEMPLATE: TemplateEditor,
   TEMPLATE_FIELD: () => <></>,
   TEMPLATE_FIELD_GROUP: NodeEditor,
 };

@@ -103,3 +103,17 @@ export type GetAllNodesQueryVariables = Exact<{
 
 
 export type GetAllNodesQuery = { nodes: Array<{ __typename: 'Node', id: string, displayName: string }> };
+
+export type GetTemplateByNodeIdQueryVariables = Exact<{
+  nodeId: string;
+}>;
+
+
+export type GetTemplateByNodeIdQuery = { template: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, baseTemplates: Array<{ __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } }>, groups: Array<{ __typename: 'TemplateFieldGroup', node: { __typename: 'Node', id: string, name: string, displayName: string }, fields: Array<{ __typename: 'TemplateField', id: string, source: string | null, isShared: boolean, isUnversioned: boolean, isRequired: boolean, node: { __typename: 'Node', id: string, name: string, displayName: string }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } }> }> } | null };
+
+export type GetTemplateMetaDataQueryVariables = Exact<{
+  nodeId: string;
+}>;
+
+
+export type GetTemplateMetaDataQuery = { template: { __typename: 'Template', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null } } | null };

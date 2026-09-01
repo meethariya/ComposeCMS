@@ -84,5 +84,7 @@ def create_template_field_from_update_schema(field: UpdateTemplateFieldInput, pa
 def template_to_schema(template_model: Template, has_children: bool = False) -> TemplateType:
     return TemplateType(
         id=template_model.id,
-        node=model_to_schema(template_model.node, has_children)
+        node=model_to_schema(template_model.node, has_children),
+        created_at=template_model.created_at,
+        updated_at=template_model.updated_at,
     )

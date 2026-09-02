@@ -1,44 +1,48 @@
 import { useNodeContext } from '@/contexts/nodeContext';
-import { UpdateItemDocument } from '@/graphql/mutations/itemMutations.generated';
+import { UpdateNodeInput } from '@/graphql/mutations/nodeMutations.generated';
+import {
+  UpdateTemplateDocument,
+  UpdateTemplateInput,
+} from '@/graphql/mutations/templateMutations.generated';
 import useSaveShortcut from '@/hooks/useSaveShortcut';
-import { UpdateItemInput } from '@/types/__generated__/graphql';
-import { buildItemDefaultValues } from '@/utils/buildDefaultValues';
+import { buildTemplateSettingsDefaultValues } from '@/utils/buildDefaultValues';
 import { ErrorLike } from '@apollo/client';
 import { useMutation } from '@apollo/client/react';
 import { Button } from '@mui/material';
 import { useCallback } from 'react';
 import { FieldValues, useFormContext, useFormState } from 'react-hook-form';
 
-const FIELD_MAP = new Set<string>([
+type NodeField = keyof UpdateNodeInput;
+
+const FIELD_MAP = new Set<keyof NonNullable<UpdateTemplateInput['node']>>([
   'name',
   'displayName',
   'description',
   'sortOrder',
-  'baseTemplates',
 ]);
+
+function isNodeField(key: string): key is NodeField {
+  return FIELD_MAP.has(key as NodeField);
+}
 
 const buildUpdateInput = (
   values: FieldValues,
   dirtyFields: ReturnType<typeof useFormState>['dirtyFields']
-): UpdateItemInput => {
-  const input: UpdateItemInput = {};
-  const fields: NonNullable<UpdateItemInput['fields']> = [];
+): UpdateTemplateInput => {
+  const input: UpdateTemplateInput = {};
 
   Object.keys(dirtyFields).forEach((key) => {
-    if (FIELD_MAP.has(key)) {
-      if (!input.node) input.node = {};
-      input.node[key] = values[key];
-    } else {
-      fields.push({
-        templateFieldId: key,
-        value: values[key],
-      });
+    if (key === 'baseTemplates') {
+      input.baseTemplates = values[key];
+      return;
     }
-  });
 
-  if (fields.length > 0) {
-    input.fields = fields;
-  }
+    if (!isNodeField(key)) return;
+
+    input.node ??= {};
+
+    input.node[key] = values[key];
+  });
 
   return input;
 };
@@ -48,7 +52,7 @@ export default function TemplateSettingsSubmit() {
 
   const { control, handleSubmit, reset } = useFormContext();
 
-  const [updateItemMutation, { loading }] = useMutation(UpdateItemDocument);
+  const [updateTemplateMutation, { loading }] = useMutation(UpdateTemplateDocument);
 
   const { isDirty, dirtyFields } = useFormState({
     control,
@@ -61,9 +65,9 @@ export default function TemplateSettingsSubmit() {
       const input = buildUpdateInput(values, dirtyFields);
 
       try {
-        const result = await updateItemMutation({
+        const result = await updateTemplateMutation({
           variables: {
-            itemNodeId: node.id,
+            id: values['templateId'],
             input,
           },
         });
@@ -73,21 +77,21 @@ export default function TemplateSettingsSubmit() {
           return;
         }
 
-        const updatedItem = result.data?.updateItem;
-        if (!updatedItem) return;
+        const updatedTemplate = result.data?.updateTemplate;
+        if (!updatedTemplate) return;
 
-        const newDefaultValues = buildItemDefaultValues(updatedItem);
+        const newDefaultValues = buildTemplateSettingsDefaultValues(updatedTemplate);
         reset(newDefaultValues, {
           keepDefaultValues: false,
           keepDirty: false,
           keepDirtyValues: false,
         });
-        setNode(updatedItem.node);
+        setNode(updatedTemplate.node);
       } catch (error) {
         console.warn(error as ErrorLike);
       }
     },
-    [dirtyFields, node, reset, setNode, updateItemMutation]
+    [dirtyFields, node, reset, setNode, updateTemplateMutation]
   );
 
   const submit = handleSubmit(updateTemplate);

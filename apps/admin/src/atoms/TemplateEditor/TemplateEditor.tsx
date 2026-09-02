@@ -1,10 +1,13 @@
 'use client';
 
+import CheckboxField from '@/components/Forms/Fields/Checkbox/Checkbox';
 import NodePicker from '@/components/Forms/Fields/NodePicker/NodePicker';
 import NumberInput from '@/components/Forms/Fields/Number/Number';
+import SelectField from '@/components/Forms/Fields/Select/SelectField';
 import TextField from '@/components/Forms/Fields/Text/Text';
 import TextArea from '@/components/Forms/Fields/TextArea/TextArea';
 import FormContainer from '@/components/Forms/FormContainer/FormContainer';
+import TemplateDesignerSubmit from '@/components/Forms/Submissions/TemplateUpdate/TemplateDesignerSubmit';
 import TemplateSettingsSubmit from '@/components/Forms/Submissions/TemplateUpdate/TemplateSettingsSubmit';
 import { useNodeContext } from '@/contexts/nodeContext';
 import { NodeType } from '@/graphql/queries/nodes.generated';
@@ -12,21 +15,35 @@ import {
   GetTemplateByNodeIdDocument,
   GetTemplateByNodeIdQuery,
 } from '@/graphql/queries/templates.generated';
-import { buildTemplateSettingsDefaultValues } from '@/utils/buildDefaultValues';
+import useFieldTypes from '@/hooks/useFieldTypes';
+import {
+  buildTemplateDesignerDefaultValues,
+  buildTemplateSettingsDefaultValues,
+} from '@/utils/buildDefaultValues';
 import { ErrorLike } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
+import DatasetIcon from '@mui/icons-material/Dataset';
+import HistoryToggleOffIcon from '@mui/icons-material/HistoryToggleOff';
+import SettingsSuggestIcon from '@mui/icons-material/SettingsSuggest';
+import ShareIcon from '@mui/icons-material/Share';
 import Box from '@mui/material/Box';
-import Grid from '@mui/material/Grid';
+import Paper from '@mui/material/Paper';
 import Skeleton from '@mui/material/Skeleton';
-import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
 import Tabs from '@mui/material/Tabs';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import FieldWrapper from '../FieldWrapper/FieldWrapper';
 
 type Props = {
-  template: GetTemplateByNodeIdQuery['template'];
+  template?: GetTemplateByNodeIdQuery['template'] | null;
   loading: boolean;
   error: ErrorLike | undefined;
 };
@@ -73,18 +90,17 @@ export default function TemplateEditor() {
 
   const template = data?.template;
 
-  if (loading) return <FormSkeleton />;
-
-  if (error) return <Typography>Error loading item: {JSON.stringify(error.message)}</Typography>;
-
-  if (!template) return <></>;
-
   return (
     <Box sx={{ width: '100%' }}>
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Tabs value={value} onChange={(_, v) => setValue(v)} aria-label="Template Editor">
-          <Tab label="Fields" {...a11yProps(0)} />
-          <Tab label="Settings" {...a11yProps(1)} />
+          <Tab icon={<DatasetIcon />} iconPosition="start" label="Fields" {...a11yProps(0)} />
+          <Tab
+            icon={<SettingsSuggestIcon />}
+            iconPosition="start"
+            label="Settings"
+            {...a11yProps(1)}
+          />
         </Tabs>
       </Box>
       <TabPanel value={value} index={0}>
@@ -100,71 +116,237 @@ export default function TemplateEditor() {
 
 function FormSkeleton() {
   return (
-    <Box sx={{ width: '100%', mx: 'auto', p: 3 }}>
-      {/* Action Buttons */}
-      <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
+    <Box sx={{ width: '100%' }}>
+      {/* Top Action Button */}
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          gap: '1rem',
+          marginBottom: '2rem',
+          width: '100%',
+        }}
+      >
         <Skeleton variant="rounded" width={100} height={40} />
-        <Skeleton variant="rounded" width={120} height={40} />
-      </Stack>
-      <Stack spacing={3}>
-        {/* Form Title & Subtitle */}
-        <Box>
-          <Skeleton variant="text" width="40%" height={40} />
-          <Skeleton variant="text" width="65%" height={20} />
-        </Box>
+        <Skeleton variant="rounded" width={100} height={40} />
+      </Box>
 
-        {/* First Name & Last Name (Side-by-Side) */}
-        <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <Skeleton variant="text" width="30%" height={20} sx={{ mb: 1 }} />
-            <Skeleton variant="rounded" height={56} />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <Skeleton variant="text" width="30%" height={20} sx={{ mb: 1 }} />
-            <Skeleton variant="rounded" height={56} />
-          </Grid>
-        </Grid>
+      {/* Table Skeleton */}
+      <TableContainer component={Paper}>
+        <Table sx={{ width: '100%', tableLayout: 'fixed' }}>
+          {/* Header */}
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ width: '30%' }}>
+                <Skeleton variant="text" width="40%" height={24} />
+              </TableCell>
+              <TableCell sx={{ width: '20%' }}>
+                <Skeleton variant="text" width="50%" height={24} />
+              </TableCell>
+              <TableCell sx={{ width: '30%' }}>
+                <Skeleton variant="text" width="40%" height={24} />
+              </TableCell>
+              <TableCell sx={{ width: '10%' }} align="center">
+                <Skeleton variant="circular" width={20} height={20} sx={{ mx: 'auto' }} />
+              </TableCell>
+              <TableCell sx={{ width: '10%' }} align="center">
+                <Skeleton variant="circular" width={20} height={20} sx={{ mx: 'auto' }} />
+              </TableCell>
+            </TableRow>
+          </TableHead>
 
-        {/* Email Address Input */}
-        <Box>
-          <Skeleton variant="text" width="25%" height={20} sx={{ mb: 1 }} />
-          <Skeleton variant="rounded" height={56} />
-        </Box>
+          {/* Body */}
+          <TableBody>
+            {[1, 2].map((groupIndex) => (
+              <Fragment key={groupIndex}>
+                {/* Group Header Row */}
+                <TableRow>
+                  <TableCell colSpan={6}>
+                    <Skeleton variant="rounded" height={40} width="100%" />
+                  </TableCell>
+                </TableRow>
 
-        {/* Dropdown Select Input */}
-        <Box>
-          <Skeleton variant="text" width="35%" height={20} sx={{ mb: 1 }} />
-          <Skeleton variant="rounded" height={56} />
-        </Box>
-
-        {/* Multiline Textarea / Message Input */}
-        <Box>
-          <Skeleton variant="text" width="20%" height={20} sx={{ mb: 1 }} />
-          <Skeleton variant="rounded" height={120} />
-        </Box>
-
-        {/* Checkbox / Agreement Row */}
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Skeleton variant="circular" width={24} height={24} />
-          <Skeleton variant="text" width="50%" height={20} />
-        </Stack>
-      </Stack>
+                {/* Field Rows for Group */}
+                {[1, 2].map((fieldIndex) => (
+                  <TableRow key={fieldIndex}>
+                    {/* Name Input */}
+                    <TableCell>
+                      <Skeleton variant="rounded" height={40} width="100%" />
+                    </TableCell>
+                    {/* Type Select */}
+                    <TableCell>
+                      <Skeleton variant="rounded" height={40} width="100%" />
+                    </TableCell>
+                    {/* Source Input */}
+                    <TableCell>
+                      <Skeleton variant="rounded" height={40} width="100%" />
+                    </TableCell>
+                    {/* Is Shared Checkbox */}
+                    <TableCell align="center">
+                      <Skeleton
+                        variant="rounded"
+                        width={20}
+                        height={20}
+                        sx={{ borderRadius: 0.5, mx: 'auto' }}
+                      />
+                    </TableCell>
+                    {/* Is Unversioned Checkbox */}
+                    <TableCell align="center">
+                      <Skeleton
+                        variant="rounded"
+                        width={20}
+                        height={20}
+                        sx={{ borderRadius: 0.5, mx: 'auto' }}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </Fragment>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
     </Box>
   );
 }
 
 function TemplateDesigner(props: Props) {
-  return <code>{JSON.stringify(props.template, undefined, 2)}</code>;
-}
+  const { template, loading, error } = props;
+  const defaultValues = buildTemplateDesignerDefaultValues(template);
 
-function TemplateSettings(props: Props) {
-  const template = props.template;
-  const defaultValues = buildTemplateSettingsDefaultValues(template);
+  const { fieldTypes, loading: fieldTypeLoading, error: fieldTypeError } = useFieldTypes();
+
+  const options = fieldTypes.map((val) => {
+    return { label: val.displayName, value: val.id };
+  });
+
+  if (loading) return <FormSkeleton />;
+
+  if (error)
+    return <Typography>Error loading template: {JSON.stringify(error.message)}</Typography>;
 
   if (!template) return <></>;
 
   return (
-    <FormContainer key={`form-${template.id}`} defaultValues={defaultValues}>
+    <FormContainer key={`form-${template.id}-designer`} defaultValues={defaultValues}>
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          gap: '1rem',
+          marginBottom: '2rem',
+        }}
+      >
+        <TemplateDesignerSubmit />
+      </Box>
+      <TableContainer component={Paper}>
+        <Table sx={{ width: '100%', tableLayout: 'fixed' }} aria-label="Template Designer">
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ width: '30%' }}>Name</TableCell>
+              <TableCell sx={{ width: '20%' }}>Type</TableCell>
+              <TableCell sx={{ width: '30%' }}>Source</TableCell>
+              <TableCell sx={{ width: '10%' }} align="center">
+                <Tooltip title="Is Shared?">
+                  <ShareIcon fontSize="small" />
+                </Tooltip>
+              </TableCell>
+              <TableCell sx={{ width: '10%' }} align="center">
+                <Tooltip title="Is Unversioned?">
+                  <HistoryToggleOffIcon fontSize="small" />
+                </Tooltip>
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {template.groups.map((group) => (
+              <Fragment key={group.node.id}>
+                <TableRow sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
+                  <TableCell component="th" scope="row" colSpan={6}>
+                    <TextField
+                      name={`group##${group.node.id}##name`}
+                      rules={{ required: 'Name is required' }}
+                      styles={{ marginBottom: 0 }}
+                    />
+                  </TableCell>
+                </TableRow>
+                {group.fields.map((field) => (
+                  <TableRow
+                    key={field.id}
+                    sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
+                  >
+                    <TableCell>
+                      <TextField
+                        name={`group##${group.node.id}##field$$${field.id}$$name`}
+                        rules={{ required: 'Name is required' }}
+                        styles={{ marginBottom: 0 }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      {fieldTypeLoading ? (
+                        <Skeleton />
+                      ) : fieldTypeError ? (
+                        <Typography>Error loading types</Typography>
+                      ) : options.length ? (
+                        <SelectField
+                          name={`group##${group.node.id}##field$$${field.id}$$type`}
+                          rules={{ required: 'Type is required' }}
+                          styles={{
+                            marginBottom: 0,
+                            '& .MuiSelect-outlined.MuiInputBase-input': {
+                              fontSize: '10px',
+                            },
+                          }}
+                          options={options}
+                        />
+                      ) : (
+                        <Skeleton />
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        name={`group##${group.node.id}##field$$${field.id}$$source`}
+                        styles={{ marginBottom: 0 }}
+                      />
+                    </TableCell>
+                    <TableCell align="center">
+                      <CheckboxField
+                        name={`group##${group.node.id}##field$$${field.id}$$isShared`}
+                        styles={{ marginBottom: 0 }}
+                      />
+                    </TableCell>
+                    <TableCell align="center">
+                      <CheckboxField
+                        name={`group##${group.node.id}##field$$${field.id}$$isUnversioned`}
+                        styles={{ marginBottom: 0 }}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </Fragment>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </FormContainer>
+  );
+}
+
+function TemplateSettings(props: Props) {
+  const { template, loading, error } = props;
+  const defaultValues = buildTemplateSettingsDefaultValues(template);
+
+  if (loading) return <FormSkeleton />;
+
+  if (error)
+    return <Typography>Error loading template: {JSON.stringify(error.message)}</Typography>;
+
+  if (!template) return <></>;
+
+  return (
+    <FormContainer key={`form-${template.id}-settings`} defaultValues={defaultValues}>
       <Box
         sx={{
           display: 'flex',

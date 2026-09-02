@@ -55,11 +55,16 @@ export function buildNodeDefaultValues(
 }
 
 export function buildTemplateSettingsDefaultValues(
-  template?: GetTemplateByNodeIdQuery['template'] | null
+  template?: Pick<
+    NonNullable<GetTemplateByNodeIdQuery['template']>,
+    'id' | 'node' | 'baseTemplates'
+  > | null
 ): Record<string, unknown> {
   if (!template) return {};
 
   const op: Record<string, unknown> = {
+    templateId: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', template.id),
+
     name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', template.node.name),
 
     displayName: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', template.node.displayName),
@@ -73,13 +78,70 @@ export function buildTemplateSettingsDefaultValues(
       'JSON',
       template.baseTemplates.map((bt) => {
         return {
-          __typename: 'Node',
           id: bt.node.id,
           displayName: bt.node.displayName,
         };
       })
     ),
   };
+
+  return op;
+}
+
+export function buildTemplateDesignerDefaultValues(
+  template?: GetTemplateByNodeIdQuery['template'] | null
+): Record<string, unknown> {
+  if (!template) return {};
+
+  const op: Record<string, unknown> = {
+    templateId: template.id,
+  };
+
+  template.groups.forEach((group) => {
+    op[`group##${group.node.id}##id`] = allTypeCaster(
+      KnownTypes.SINGLE_LINE_TEXT,
+      'STRING',
+      group.node.id
+    );
+    op[`group##${group.node.id}##name`] = allTypeCaster(
+      KnownTypes.SINGLE_LINE_TEXT,
+      'STRING',
+      group.node.name
+    );
+
+    group.fields.forEach((field) => {
+      op[`group##${group.node.id}##field$$${field.id}$$id`] = allTypeCaster(
+        KnownTypes.SINGLE_LINE_TEXT,
+        'STRING',
+        field.id
+      );
+      op[`group##${group.node.id}##field$$${field.id}$$name`] = allTypeCaster(
+        KnownTypes.SINGLE_LINE_TEXT,
+        'STRING',
+        field.node.name
+      );
+      op[`group##${group.node.id}##field$$${field.id}$$type`] = allTypeCaster(
+        KnownTypes.SINGLE_LINE_TEXT,
+        'STRING',
+        field.fieldType.id
+      );
+      op[`group##${group.node.id}##field$$${field.id}$$source`] = allTypeCaster(
+        KnownTypes.SINGLE_LINE_TEXT,
+        'STRING',
+        field.source
+      );
+      op[`group##${group.node.id}##field$$${field.id}$$isShared`] = allTypeCaster(
+        KnownTypes.CHECKBOX,
+        'BOOLEAN',
+        field.isShared
+      );
+      op[`group##${group.node.id}##field$$${field.id}$$isUnversioned`] = allTypeCaster(
+        KnownTypes.CHECKBOX,
+        'BOOLEAN',
+        field.isUnversioned
+      );
+    });
+  });
 
   return op;
 }

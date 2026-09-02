@@ -43,7 +43,6 @@ export const GET_TEMPLATE_DATA = gql`
           source
           isShared
           isUnversioned
-          isRequired
         }
       }
     }

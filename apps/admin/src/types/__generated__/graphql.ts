@@ -35,6 +35,11 @@ export type UpdateNodeInput = {
   sortOrder?: number | null | undefined;
 };
 
+export type UpdateTemplateInput = {
+  baseTemplates?: Array<string> | null | undefined;
+  node?: UpdateNodeInput | null | undefined;
+};
+
 export type UpdateItemMutationVariables = Exact<{
   itemNodeId: string;
   input: UpdateItemInput;
@@ -50,6 +55,21 @@ export type UpdateNodeMutationVariables = Exact<{
 
 
 export type UpdateNodeMutation = { updateNode: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number, path: string } | null };
+
+export type ExtendedNodePropertiesFragment = { __typename: 'Node', name: string, description: string | null, sortOrder: number, id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean };
+
+export type UpdateTemplateMutationVariables = Exact<{
+  id: string;
+  input: UpdateTemplateInput;
+}>;
+
+
+export type UpdateTemplateMutation = { updateTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', name: string, description: string | null, sortOrder: number, id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean }, baseTemplates: Array<{ __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } }> } | null };
+
+export type GetFieldTypesQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type GetFieldTypesQuery = { fieldTypes: Array<{ __typename: 'FieldType', id: string, displayName: string }> };
 
 export type GetItemByIdQueryVariables = Exact<{
   nodeId: string;
@@ -109,7 +129,7 @@ export type GetTemplateByNodeIdQueryVariables = Exact<{
 }>;
 
 
-export type GetTemplateByNodeIdQuery = { template: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, baseTemplates: Array<{ __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } }>, groups: Array<{ __typename: 'TemplateFieldGroup', node: { __typename: 'Node', id: string, name: string, displayName: string }, fields: Array<{ __typename: 'TemplateField', id: string, source: string | null, isShared: boolean, isUnversioned: boolean, isRequired: boolean, node: { __typename: 'Node', id: string, name: string, displayName: string }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } }> }> } | null };
+export type GetTemplateByNodeIdQuery = { template: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, baseTemplates: Array<{ __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } }>, groups: Array<{ __typename: 'TemplateFieldGroup', node: { __typename: 'Node', id: string, name: string, displayName: string }, fields: Array<{ __typename: 'TemplateField', id: string, source: string | null, isShared: boolean, isUnversioned: boolean, node: { __typename: 'Node', id: string, name: string, displayName: string }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } }> }> } | null };
 
 export type GetTemplateMetaDataQueryVariables = Exact<{
   nodeId: string;

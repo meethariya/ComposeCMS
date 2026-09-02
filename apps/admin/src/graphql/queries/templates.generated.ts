@@ -38,7 +38,6 @@ export type GetTemplateByNodeIdQuery = {
         source: string | null;
         isShared: boolean;
         isUnversioned: boolean;
-        isRequired: boolean;
         node: { __typename: 'Node'; id: string; name: string; displayName: string };
         fieldType: {
           __typename: 'FieldType';
@@ -197,7 +196,6 @@ export const GetTemplateByNodeIdDocument = {
                             { kind: 'Field', name: { kind: 'Name', value: 'source' } },
                             { kind: 'Field', name: { kind: 'Name', value: 'isShared' } },
                             { kind: 'Field', name: { kind: 'Name', value: 'isUnversioned' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'isRequired' } },
                           ],
                         },
                       },

@@ -151,6 +151,7 @@ function FormSkeleton() {
           }}
         >
           <Skeleton variant="rounded" width={120} height={36} />
+          <Skeleton variant="rounded" width={120} height={36} />
         </Box>
       </Box>
 

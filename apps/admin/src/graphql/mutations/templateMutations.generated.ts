@@ -8,11 +8,40 @@ import * as Types from '../../types/__generated__/graphql';
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
 export type NodeType = 'FOLDER' | 'ITEM' | 'TEMPLATE' | 'TEMPLATE_FIELD' | 'TEMPLATE_FIELD_GROUP';
 
+export type StorageType = 'BOOLEAN' | 'DATETIME' | 'FLOAT' | 'INTEGER' | 'JSON' | 'STRING' | 'UUID';
+
 export type UpdateNodeInput = {
   description?: string | null | undefined;
   displayName?: string | null | undefined;
   name?: string | null | undefined;
   sortOrder?: number | null | undefined;
+};
+
+export type UpdateTemplateDesignerInput = {
+  groups: Array<UpdateTemplateGroupInput>;
+  templateId: string;
+};
+
+export type UpdateTemplateFieldInput = {
+  defaultValue?: JSON | null | undefined;
+  fieldTypeId?: string | null | undefined;
+  id?: string | null | undefined;
+  isRequired?: boolean | null | undefined;
+  isShared?: boolean | null | undefined;
+  isUnversioned?: boolean | null | undefined;
+  maxLength?: number | null | undefined;
+  maxValue?: number | null | undefined;
+  minLength?: number | null | undefined;
+  minValue?: number | null | undefined;
+  node?: UpdateNodeInput | null | undefined;
+  regex?: string | null | undefined;
+  source?: string | null | undefined;
+};
+
+export type UpdateTemplateGroupInput = {
+  fields?: Array<UpdateTemplateFieldInput> | null | undefined;
+  id?: string | null | undefined;
+  node: UpdateNodeInput;
 };
 
 export type UpdateTemplateInput = {
@@ -58,6 +87,37 @@ export type UpdateTemplateMutation = {
       node: { __typename: 'Node'; id: string; name: string; displayName: string };
     }>;
   } | null;
+};
+
+export type TemplateDesignerMutationVariables = Exact<{
+  input: Types.UpdateTemplateDesignerInput;
+}>;
+
+export type TemplateDesignerMutation = {
+  templateDesigner: {
+    __typename: 'Template';
+    id: string;
+    groups: Array<{
+      __typename: 'TemplateFieldGroup';
+      node: { __typename: 'Node'; id: string; name: string; displayName: string };
+      fields: Array<{
+        __typename: 'TemplateField';
+        id: string;
+        source: string | null;
+        isShared: boolean;
+        isUnversioned: boolean;
+        node: { __typename: 'Node'; id: string; name: string; displayName: string };
+        fieldType: {
+          __typename: 'FieldType';
+          id: string;
+          name: string;
+          displayName: string;
+          description: string | null;
+          storageType: Types.StorageType;
+        };
+      }>;
+    }>;
+  };
 };
 
 export const UpdateTemplateDocument = {
@@ -179,3 +239,108 @@ export const UpdateTemplateDocument = {
     },
   ],
 } as unknown as DocumentNode<UpdateTemplateMutation, UpdateTemplateMutationVariables>;
+export const TemplateDesignerDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'TemplateDesigner' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'UpdateTemplateDesignerInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'templateDesigner' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'groups' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'node' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                            { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                            { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+                          ],
+                        },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'fields' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'node' },
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+                                ],
+                              },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'fieldType' },
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'description' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'storageType' } },
+                                ],
+                              },
+                            },
+                            { kind: 'Field', name: { kind: 'Name', value: 'source' } },
+                            { kind: 'Field', name: { kind: 'Name', value: 'isShared' } },
+                            { kind: 'Field', name: { kind: 'Name', value: 'isUnversioned' } },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<TemplateDesignerMutation, TemplateDesignerMutationVariables>;

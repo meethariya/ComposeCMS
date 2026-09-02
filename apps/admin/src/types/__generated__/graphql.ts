@@ -35,6 +35,33 @@ export type UpdateNodeInput = {
   sortOrder?: number | null | undefined;
 };
 
+export type UpdateTemplateDesignerInput = {
+  groups: Array<UpdateTemplateGroupInput>;
+  templateId: string;
+};
+
+export type UpdateTemplateFieldInput = {
+  defaultValue?: JSON | null | undefined;
+  fieldTypeId?: string | null | undefined;
+  id?: string | null | undefined;
+  isRequired?: boolean | null | undefined;
+  isShared?: boolean | null | undefined;
+  isUnversioned?: boolean | null | undefined;
+  maxLength?: number | null | undefined;
+  maxValue?: number | null | undefined;
+  minLength?: number | null | undefined;
+  minValue?: number | null | undefined;
+  node?: UpdateNodeInput | null | undefined;
+  regex?: string | null | undefined;
+  source?: string | null | undefined;
+};
+
+export type UpdateTemplateGroupInput = {
+  fields?: Array<UpdateTemplateFieldInput> | null | undefined;
+  id?: string | null | undefined;
+  node: UpdateNodeInput;
+};
+
 export type UpdateTemplateInput = {
   baseTemplates?: Array<string> | null | undefined;
   node?: UpdateNodeInput | null | undefined;
@@ -65,6 +92,13 @@ export type UpdateTemplateMutationVariables = Exact<{
 
 
 export type UpdateTemplateMutation = { updateTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', name: string, description: string | null, sortOrder: number, id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean }, baseTemplates: Array<{ __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } }> } | null };
+
+export type TemplateDesignerMutationVariables = Exact<{
+  input: UpdateTemplateDesignerInput;
+}>;
+
+
+export type TemplateDesignerMutation = { templateDesigner: { __typename: 'Template', id: string, groups: Array<{ __typename: 'TemplateFieldGroup', node: { __typename: 'Node', id: string, name: string, displayName: string }, fields: Array<{ __typename: 'TemplateField', id: string, source: string | null, isShared: boolean, isUnversioned: boolean, node: { __typename: 'Node', id: string, name: string, displayName: string }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } }> }> } };
 
 export type GetFieldTypesQueryVariables = Exact<{ [key: string]: never; }>;
 

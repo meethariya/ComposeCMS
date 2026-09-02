@@ -89,7 +89,7 @@ export function buildTemplateSettingsDefaultValues(
 }
 
 export function buildTemplateDesignerDefaultValues(
-  template?: GetTemplateByNodeIdQuery['template'] | null
+  template?: Pick<NonNullable<GetTemplateByNodeIdQuery['template']>, 'id' | 'groups'> | null
 ): Record<string, unknown> {
   if (!template) return {};
 

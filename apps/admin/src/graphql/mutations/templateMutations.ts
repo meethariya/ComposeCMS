@@ -11,7 +11,7 @@ export const EXTENDED_NODE_PROPERTIES = gql`
   ${NODE_PROPERTIES}
 `;
 
-export const UPDATE_ITEM = gql`
+export const UPDATE_TEMPLATE = gql`
   mutation UpdateTemplate($id: UUID!, $input: UpdateTemplateInput!) {
     updateTemplate(id: $id, input: $input) {
       id
@@ -29,4 +29,37 @@ export const UPDATE_ITEM = gql`
     }
   }
   ${EXTENDED_NODE_PROPERTIES}
+`;
+
+export const TEMPLATE_DESIGNER = gql`
+  mutation TemplateDesigner($input: UpdateTemplateDesignerInput!) {
+    templateDesigner(input: $input) {
+      id
+      groups {
+        node {
+          id
+          name
+          displayName
+        }
+        fields {
+          id
+          node {
+            id
+            name
+            displayName
+          }
+          fieldType {
+            id
+            name
+            displayName
+            description
+            storageType
+          }
+          source
+          isShared
+          isUnversioned
+        }
+      }
+    }
+  }
 `;

@@ -5,13 +5,14 @@ from strawberry import UNSET
 
 from app.core.CopyableService import CopyableService, CopyContext
 from app.core.field_types.base import NodeType
+from app.core.validators import validate_node_name
 from app.features.nodes.mapper import create_input_to_model, model_to_schema
 from app.features.nodes.graphql import CreateNodeInput
 
 from .graphql import (
     CreateTemplateFieldInput,
+    TemplateDesignerInput,
     TemplateFieldGroupType,
-    UpdateTemplateDesignerInput,
     UpdateTemplateFieldInput,
     TemplateFieldType,
     UpdateTemplateInput,
@@ -125,7 +126,7 @@ class TemplateService(CopyableService):
         await self.repository.db.commit()
         return template_to_schema(updated_template, has_children)
 
-    async def template_designer(self, input: UpdateTemplateDesignerInput) -> TemplateType:
+    async def template_designer(self, input: TemplateDesignerInput) -> TemplateType:
         """Update template's groups and fields"""
 
         # get template
@@ -135,32 +136,38 @@ class TemplateService(CopyableService):
             raise ValueError(f"Template with id: {input.template_id} not found")
 
         existing_groups = await self.util.node_util.get_children(template.node_id)
+        remaining_group_ids = {g[0].id for g in existing_groups}
 
         for index, group in enumerate(input.groups):
-            if group.id is not UNSET and group.id is not None:
+            group_id = group.id
+            if group_id is not None:
                 # update group node
-                node = await self.util.node_util.get_by_id(group.id)
+                node = await self.util.node_util.get_by_id(group_id)
                 if not node:
-                    raise ValueError(f"Template field group with id: {group.id} not found")
+                    raise ValueError(f"Template field group with id: {group_id} not found")
 
-                if node[0].parent_id != template.node_id:
-                    raise ValueError(f"Group id {group.id} belongs to a different template")
+                node = node[0]
 
-                node = (await self.util.node_util.update_node(node[0], group.node, node[1]))[0]
+                if node.parent_id != template.node_id:
+                    raise ValueError(f"Group id {group_id} belongs to a different template")
+
+                if node.name != group.name:
+                    node = await self.util.node_util._rename(node, group.name)
+                    await self.util.node_util.node_repository.update(node)
 
                 # removing the id from existing_groups
-                existing_groups = list(filter(lambda n: n[0].id != group.id ,existing_groups))
+                remaining_group_ids.discard(group_id)
             else:
                 #create group node
-                if not group.node.name:
-                    raise ValueError("Name is required to create a new group")
+                validate_node_name(group.name)
+
                 node = create_input_to_model(CreateNodeInput(
-                    name=group.node.name,
-                    description=group.node.description if group.node.description is not UNSET else None,
+                    name=group.name,
+                    description=None,
                     node_type=NodeType.TEMPLATE_FIELD_GROUP,
-                    display_name=group.node.display_name or group.node.name,
+                    display_name=group.name,
                     parent_id=template.node_id,
-                    sort_order=group.node.sort_order if group.node.sort_order is not UNSET and group.node.sort_order is not None else index
+                    sort_order=index
                 ))
                 node = await self.util.node_util.create_node(node)
 
@@ -168,13 +175,33 @@ class TemplateService(CopyableService):
             input_fields = group.fields
 
             existing_fields = await self.util.node_util.get_children(node.id)
-            for field_index, field in enumerate(input_fields or []):
-                if field.id is not UNSET and field.id is not None:
+            remaining_field_ids = {f[0].id for f in existing_fields}
+
+            for field_index, field in enumerate(input_fields):
+                field_id = field.id
+                if field_id is not None:
                     # update the field
-                    udpated_field = await self.util.update_template_field_util(field, node.id)
+                    field_model = await self.util.get_template_field_by_id(field_id)
+                    if not field_model:
+                        raise ValueError(f"Template field with id: {field_id} not found")
+
+                    field_node = field_model.node
+                    if field_node.parent_id != node.id:
+                        raise ValueError(f"Field ID {field_id} belongs to a different group")
+
+                    if field_node.name != field.name:
+                        field_node = await self.util.node_util._rename(field_node, field.name)
+                        await self.util.node_util.node_repository.update(field_node)
+
+                    field_model.field_type_id = field.field_type_id
+                    field_model.source = field.source
+                    field_model.is_shared = field.is_shared
+                    field_model.is_unversioned = field.is_unversioned
+
+                    updated_field = await self.util.template_field_repository.update(field_model)
 
                     # removing the id from existing_fields
-                    existing_fields = list(filter(lambda f: f[0].id != udpated_field.node_id, existing_fields))
+                    remaining_field_ids.discard(updated_field.node_id)
                 else:
                     # create the field
                     create_field = create_template_field_from_update_schema(field, node.id, field_index)
@@ -182,10 +209,12 @@ class TemplateService(CopyableService):
                     await self.util.create_template_field_util(create_field)
 
             # removing all the remaining existing fields.
-            await self.util.node_util.delete_all(list(map(lambda f: f[0], existing_fields)))
+            existing_fields_to_delete = list(filter(lambda f: f[0].id in remaining_field_ids, existing_fields))
+            await self.util.node_util.delete_all(list(map(lambda n: n[0], existing_fields_to_delete)))
 
         # remove all the remaining existing groups cascading it's fields as well
-        await self.util.node_util.delete_all(list(map(lambda n: n[0], existing_groups)))
+        existing_groups_to_delete = list(filter(lambda g: g[0].id in remaining_group_ids, existing_groups))
+        await self.util.node_util.delete_all(list(map(lambda n: n[0], existing_groups_to_delete)))
 
         await self.repository.db.commit()
 

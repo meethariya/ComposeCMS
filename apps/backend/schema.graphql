@@ -84,7 +84,7 @@ scalar JSON @specifiedBy(url: "https://ecma-international.org/wp-content/uploads
 type Mutation {
   createTemplate(input: CreateNodeInput!): Template!
   updateTemplate(id: UUID!, input: UpdateTemplateInput!): Template
-  templateDesigner(input: UpdateTemplateDesignerInput!): Template!
+  templateDesigner(input: TemplateDesignerInput!): Template!
   deleteTemplate(id: UUID!): Boolean!
   createTemplateField(input: CreateTemplateFieldInput!): TemplateField!
   updateTemplateField(input: UpdateTemplateFieldInput!): TemplateField
@@ -136,6 +136,7 @@ type Query {
   item(nodeId: UUID = null, path: String = null): Item
   itemField(id: UUID!): ItemField
   node(id: UUID = null, path: String = null): Node
+  nodes(ids: [UUID!] = null, paths: [String!] = null): [Node!]!
 }
 
 enum StorageType {
@@ -151,9 +152,31 @@ enum StorageType {
 type Template {
   id: UUID!
   node: Node!
+  createdAt: DateTime!
+  updatedAt: DateTime!
   groups: [TemplateFieldGroup!]!
   effectiveGroups: [TemplateFieldGroup!]!
   baseTemplates: [Template!]!
+}
+
+input TemplateDesignerFieldInput {
+  id: UUID = null
+  name: String!
+  fieldTypeId: UUID!
+  source: String = null
+  isShared: Boolean!
+  isUnversioned: Boolean!
+}
+
+input TemplateDesignerGroupInput {
+  id: UUID = null
+  name: String!
+  fields: [TemplateDesignerFieldInput!]!
+}
+
+input TemplateDesignerInput {
+  templateId: UUID!
+  groups: [TemplateDesignerGroupInput!]!
 }
 
 type TemplateField {
@@ -203,11 +226,6 @@ input UpdateNodeInput {
   sortOrder: Int
 }
 
-input UpdateTemplateDesignerInput {
-  templateId: UUID!
-  groups: [UpdateTemplateGroupInput!]!
-}
-
 input UpdateTemplateFieldInput {
   id: UUID
   fieldTypeId: UUID
@@ -222,12 +240,6 @@ input UpdateTemplateFieldInput {
   maxLength: Int
   minValue: Int
   maxValue: Int
-}
-
-input UpdateTemplateGroupInput {
-  id: UUID
-  node: UpdateNodeInput!
-  fields: [UpdateTemplateFieldInput!]
 }
 
 input UpdateTemplateInput {

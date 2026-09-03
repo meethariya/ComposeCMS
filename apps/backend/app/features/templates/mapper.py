@@ -6,12 +6,13 @@ from app.features.nodes.mapper import model_to_schema, create_input_to_model
 from app.features.field_types.mapper import field_type_to_schema
 from app.features.nodes.graphql import CreateNodeInput
 from app.core.field_types.base import NodeType
+from app.core.validators import validate_node_name
 
 from .graphql import (
     CreateTemplateFieldInput,
+    TemplateDesignerFieldInput,
     TemplateFieldType,
     TemplateType,
-    UpdateTemplateFieldInput
 )
 from .models import Template, TemplateField
 
@@ -51,32 +52,34 @@ def create_template_field_to_model(input: CreateTemplateFieldInput) -> TemplateF
 
     return template_field
 
-def create_template_field_from_update_schema(field: UpdateTemplateFieldInput, parent_node_id: UUID, default_sort_order: int) -> CreateTemplateFieldInput:
+def create_template_field_from_update_schema(field: TemplateDesignerFieldInput, parent_node_id: UUID, default_sort_order: int) -> CreateTemplateFieldInput:
     if not field.field_type_id:
         raise ValueError("Field Type is required to create a template field")
-    if not field.node or not field.node.name:
+    if not field.name:
         raise ValueError("Field name is required to create a template field")
+
+    validate_node_name(field.name)
 
     create_field = CreateTemplateFieldInput(
         node=CreateNodeInput(
-            name=field.node.name,
-            description=field.node.description if field.node.description is not UNSET else None,
-            display_name=field.node.display_name or field.node.name,
+            name=field.name,
+            description=None,
+            display_name=field.name,
             node_type=NodeType.TEMPLATE_FIELD,
             parent_id=parent_node_id,
-            sort_order=field.node.sort_order if field.node.sort_order is not UNSET and field.node.sort_order is not None else default_sort_order,
+            sort_order=default_sort_order,
         ),
         field_type_id=field.field_type_id,
-        default_value= field.default_value if field.default_value is not UNSET else None,
-        is_required=field.is_required if field.is_required is not UNSET else None,
-        is_shared=field.is_shared if field.is_shared is not UNSET else None,
-        is_unversioned=field.is_unversioned if field.is_unversioned is not UNSET else None,
-        max_length=field.max_length if field.max_length is not UNSET else None,
-        min_length=field.min_length if field.min_length is not UNSET else None,
-        max_value=field.max_value if field.max_value is not UNSET else None,
-        min_value=field.min_value if field.min_value is not UNSET else None,
-        regex=field.regex if field.regex is not UNSET else None,
-        source=field.source if field.source is not UNSET else None,
+        default_value= None,
+        is_required=None,
+        is_shared=field.is_shared,
+        is_unversioned=field.is_unversioned,
+        max_length=None,
+        min_length=None,
+        max_value=None,
+        min_value=None,
+        regex=None,
+        source=field.source,
     )
 
     return create_field

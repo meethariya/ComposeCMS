@@ -10,38 +10,31 @@ export type NodeType = 'FOLDER' | 'ITEM' | 'TEMPLATE' | 'TEMPLATE_FIELD' | 'TEMP
 
 export type StorageType = 'BOOLEAN' | 'DATETIME' | 'FLOAT' | 'INTEGER' | 'JSON' | 'STRING' | 'UUID';
 
+export type TemplateDesignerFieldInput = {
+  fieldTypeId: string;
+  id?: string | null | undefined;
+  isShared: boolean;
+  isUnversioned: boolean;
+  name: string;
+  source?: string | null | undefined;
+};
+
+export type TemplateDesignerGroupInput = {
+  fields: Array<TemplateDesignerFieldInput>;
+  id?: string | null | undefined;
+  name: string;
+};
+
+export type TemplateDesignerInput = {
+  groups: Array<TemplateDesignerGroupInput>;
+  templateId: string;
+};
+
 export type UpdateNodeInput = {
   description?: string | null | undefined;
   displayName?: string | null | undefined;
   name?: string | null | undefined;
   sortOrder?: number | null | undefined;
-};
-
-export type UpdateTemplateDesignerInput = {
-  groups: Array<UpdateTemplateGroupInput>;
-  templateId: string;
-};
-
-export type UpdateTemplateFieldInput = {
-  defaultValue?: JSON | null | undefined;
-  fieldTypeId?: string | null | undefined;
-  id?: string | null | undefined;
-  isRequired?: boolean | null | undefined;
-  isShared?: boolean | null | undefined;
-  isUnversioned?: boolean | null | undefined;
-  maxLength?: number | null | undefined;
-  maxValue?: number | null | undefined;
-  minLength?: number | null | undefined;
-  minValue?: number | null | undefined;
-  node?: UpdateNodeInput | null | undefined;
-  regex?: string | null | undefined;
-  source?: string | null | undefined;
-};
-
-export type UpdateTemplateGroupInput = {
-  fields?: Array<UpdateTemplateFieldInput> | null | undefined;
-  id?: string | null | undefined;
-  node: UpdateNodeInput;
 };
 
 export type UpdateTemplateInput = {
@@ -90,7 +83,7 @@ export type UpdateTemplateMutation = {
 };
 
 export type TemplateDesignerMutationVariables = Exact<{
-  input: Types.UpdateTemplateDesignerInput;
+  input: Types.TemplateDesignerInput;
 }>;
 
 export type TemplateDesignerMutation = {
@@ -252,10 +245,7 @@ export const TemplateDesignerDocument = {
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
           type: {
             kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'UpdateTemplateDesignerInput' },
-            },
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'TemplateDesignerInput' } },
           },
         },
       ],

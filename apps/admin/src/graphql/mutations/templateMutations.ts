@@ -32,7 +32,7 @@ export const UPDATE_TEMPLATE = gql`
 `;
 
 export const TEMPLATE_DESIGNER = gql`
-  mutation TemplateDesigner($input: UpdateTemplateDesignerInput!) {
+  mutation TemplateDesigner($input: TemplateDesignerInput!) {
     templateDesigner(input: $input) {
       id
       groups {

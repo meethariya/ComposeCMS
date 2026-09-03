@@ -39,6 +39,7 @@ export default function TemplateDesigner(props: TemplateEditorProps) {
     return <Typography>Error loading template: {JSON.stringify(error.message)}</Typography>;
 
   if (!template) return <></>;
+  if (!defaultValues) return <></>;
 
   return (
     <FormContainer key={`form-${template.id}-designer`} defaultValues={defaultValues}>
@@ -73,25 +74,25 @@ export default function TemplateDesigner(props: TemplateEditorProps) {
             </TableRow>
           </TableHead>
           <TableBody>
-            {template.groups.map((group) => (
+            {template.groups.map((group, groupIndex) => (
               <Fragment key={group.node.id}>
                 <TableRow sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
                   <TableCell component="th" scope="row" colSpan={6}>
                     <TextField
-                      name={`group##${group.node.id}##name`}
+                      name={`groups.${groupIndex}.name`}
                       rules={{ required: 'Name is required' }}
                       styles={{ marginBottom: 0 }}
                     />
                   </TableCell>
                 </TableRow>
-                {group.fields.map((field) => (
+                {group.fields.map((field, fieldIndex) => (
                   <TableRow
                     key={field.id}
                     sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
                   >
                     <TableCell>
                       <TextField
-                        name={`group##${group.node.id}##field$$${field.id}$$name`}
+                        name={`groups.${groupIndex}.fields.${fieldIndex}.name`}
                         rules={{ required: 'Name is required' }}
                         styles={{ marginBottom: 0 }}
                       />
@@ -103,7 +104,7 @@ export default function TemplateDesigner(props: TemplateEditorProps) {
                         <Typography>Error loading types</Typography>
                       ) : options.length ? (
                         <SelectField
-                          name={`group##${group.node.id}##field$$${field.id}$$type`}
+                          name={`groups.${groupIndex}.fields.${fieldIndex}.type`}
                           rules={{ required: 'Type is required' }}
                           styles={{
                             marginBottom: 0,
@@ -119,19 +120,19 @@ export default function TemplateDesigner(props: TemplateEditorProps) {
                     </TableCell>
                     <TableCell>
                       <TextField
-                        name={`group##${group.node.id}##field$$${field.id}$$source`}
+                        name={`groups.${groupIndex}.fields.${fieldIndex}.source`}
                         styles={{ marginBottom: 0 }}
                       />
                     </TableCell>
                     <TableCell align="center">
                       <CheckboxField
-                        name={`group##${group.node.id}##field$$${field.id}$$isShared`}
+                        name={`groups.${groupIndex}.fields.${fieldIndex}.isShared`}
                         styles={{ marginBottom: 0 }}
                       />
                     </TableCell>
                     <TableCell align="center">
                       <CheckboxField
-                        name={`group##${group.node.id}##field$$${field.id}$$isUnversioned`}
+                        name={`groups.${groupIndex}.fields.${fieldIndex}.isUnversioned`}
                         styles={{ marginBottom: 0 }}
                       />
                     </TableCell>

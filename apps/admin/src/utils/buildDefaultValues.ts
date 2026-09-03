@@ -4,6 +4,22 @@ import { GetFolderQuery } from '@/graphql/queries/nodes.generated';
 import { GetTemplateByNodeIdQuery } from '@/graphql/queries/templates.generated';
 import { KnownTypes } from '@/types/FieldType';
 
+export type TemplateDesignerForm = {
+  templateId: string;
+  groups: {
+    id?: string;
+    name: string;
+    fields: {
+      id?: string;
+      name: string;
+      type: string;
+      source?: string;
+      isShared: boolean;
+      isUnversioned: boolean;
+    }[];
+  }[];
+};
+
 export function buildItemDefaultValues(
   item: GetItemByIdQuery['item'] | undefined
 ): Record<string, unknown> {
@@ -90,57 +106,37 @@ export function buildTemplateSettingsDefaultValues(
 
 export function buildTemplateDesignerDefaultValues(
   template?: Pick<NonNullable<GetTemplateByNodeIdQuery['template']>, 'id' | 'groups'> | null
-): Record<string, unknown> {
-  if (!template) return {};
+): TemplateDesignerForm | undefined {
+  if (!template) return undefined;
 
-  const op: Record<string, unknown> = {
+  const op: TemplateDesignerForm = {
     templateId: template.id,
+    groups: [],
   };
 
   template.groups.forEach((group) => {
-    op[`group##${group.node.id}##id`] = allTypeCaster(
-      KnownTypes.SINGLE_LINE_TEXT,
-      'STRING',
-      group.node.id
-    );
-    op[`group##${group.node.id}##name`] = allTypeCaster(
-      KnownTypes.SINGLE_LINE_TEXT,
-      'STRING',
-      group.node.name
-    );
+    const groupObj: TemplateDesignerForm['groups'][number] = {
+      id: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', group.node.id) as string,
+      name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', group.node.name) as string,
+      fields: [],
+    };
 
     group.fields.forEach((field) => {
-      op[`group##${group.node.id}##field$$${field.id}$$id`] = allTypeCaster(
-        KnownTypes.SINGLE_LINE_TEXT,
-        'STRING',
-        field.id
-      );
-      op[`group##${group.node.id}##field$$${field.id}$$name`] = allTypeCaster(
-        KnownTypes.SINGLE_LINE_TEXT,
-        'STRING',
-        field.node.name
-      );
-      op[`group##${group.node.id}##field$$${field.id}$$type`] = allTypeCaster(
-        KnownTypes.SINGLE_LINE_TEXT,
-        'STRING',
-        field.fieldType.id
-      );
-      op[`group##${group.node.id}##field$$${field.id}$$source`] = allTypeCaster(
-        KnownTypes.SINGLE_LINE_TEXT,
-        'STRING',
-        field.source
-      );
-      op[`group##${group.node.id}##field$$${field.id}$$isShared`] = allTypeCaster(
-        KnownTypes.CHECKBOX,
-        'BOOLEAN',
-        field.isShared
-      );
-      op[`group##${group.node.id}##field$$${field.id}$$isUnversioned`] = allTypeCaster(
-        KnownTypes.CHECKBOX,
-        'BOOLEAN',
-        field.isUnversioned
-      );
+      const fieldObj: TemplateDesignerForm['groups'][number]['fields'][number] = {
+        id: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', field.id) as string,
+        name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', field.node.name) as string,
+        type: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', field.fieldType.id) as string,
+        source: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', field.source) as string,
+        isShared: allTypeCaster(KnownTypes.CHECKBOX, 'BOOLEAN', field.isShared) as boolean,
+        isUnversioned: allTypeCaster(
+          KnownTypes.CHECKBOX,
+          'BOOLEAN',
+          field.isUnversioned
+        ) as boolean,
+      };
+      groupObj.fields.push(fieldObj);
     });
+    op.groups.push(groupObj);
   });
 
   return op;

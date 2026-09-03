@@ -18,6 +18,26 @@ export type StorageType =
   | 'STRING'
   | 'UUID';
 
+export type TemplateDesignerFieldInput = {
+  fieldTypeId: string;
+  id?: string | null | undefined;
+  isShared: boolean;
+  isUnversioned: boolean;
+  name: string;
+  source?: string | null | undefined;
+};
+
+export type TemplateDesignerGroupInput = {
+  fields: Array<TemplateDesignerFieldInput>;
+  id?: string | null | undefined;
+  name: string;
+};
+
+export type TemplateDesignerInput = {
+  groups: Array<TemplateDesignerGroupInput>;
+  templateId: string;
+};
+
 export type UpdateItemFieldInput = {
   templateFieldId: string;
   value?: JSON | null | undefined;
@@ -33,33 +53,6 @@ export type UpdateNodeInput = {
   displayName?: string | null | undefined;
   name?: string | null | undefined;
   sortOrder?: number | null | undefined;
-};
-
-export type UpdateTemplateDesignerInput = {
-  groups: Array<UpdateTemplateGroupInput>;
-  templateId: string;
-};
-
-export type UpdateTemplateFieldInput = {
-  defaultValue?: JSON | null | undefined;
-  fieldTypeId?: string | null | undefined;
-  id?: string | null | undefined;
-  isRequired?: boolean | null | undefined;
-  isShared?: boolean | null | undefined;
-  isUnversioned?: boolean | null | undefined;
-  maxLength?: number | null | undefined;
-  maxValue?: number | null | undefined;
-  minLength?: number | null | undefined;
-  minValue?: number | null | undefined;
-  node?: UpdateNodeInput | null | undefined;
-  regex?: string | null | undefined;
-  source?: string | null | undefined;
-};
-
-export type UpdateTemplateGroupInput = {
-  fields?: Array<UpdateTemplateFieldInput> | null | undefined;
-  id?: string | null | undefined;
-  node: UpdateNodeInput;
 };
 
 export type UpdateTemplateInput = {
@@ -94,7 +87,7 @@ export type UpdateTemplateMutationVariables = Exact<{
 export type UpdateTemplateMutation = { updateTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', name: string, description: string | null, sortOrder: number, id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean }, baseTemplates: Array<{ __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } }> } | null };
 
 export type TemplateDesignerMutationVariables = Exact<{
-  input: UpdateTemplateDesignerInput;
+  input: TemplateDesignerInput;
 }>;
 
 

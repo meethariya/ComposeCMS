@@ -4,8 +4,8 @@ from strawberry.types import Info
 from typing import TYPE_CHECKING
 
 from .graphql import (
+    TemplateDesignerInput,
     TemplateType,
-    UpdateTemplateDesignerInput,
     UpdateTemplateInput,
     TemplateFieldType,
     CreateTemplateFieldInput,
@@ -106,7 +106,7 @@ class TemplateMutation:
     async def template_designer(
         self,
         info: Info["Context"],
-        input: UpdateTemplateDesignerInput
+        input: TemplateDesignerInput
     ) -> TemplateType:
         return await info.context.services.templates.template_designer(input)
 

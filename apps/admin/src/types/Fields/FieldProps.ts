@@ -7,6 +7,7 @@ type FieldProps = {
   disabled?: boolean;
   rules?: RegisterOptions;
   styles?: SxProps<Theme>;
+  onBlur?: (event?: React.FocusEvent<HTMLElement>) => void;
 };
 
 export default FieldProps;

@@ -4,7 +4,14 @@ import FieldProps from '@/types/Fields/FieldProps';
 import TextField from '@mui/material/TextField';
 import { useController, useFormContext } from 'react-hook-form';
 
-export default function NumberInput({ id, name, disabled = false, rules, styles }: FieldProps) {
+export default function NumberInput({
+  id,
+  name,
+  disabled = false,
+  rules,
+  styles,
+  onBlur,
+}: FieldProps) {
   const { control } = useFormContext();
 
   const { field, fieldState } = useController({
@@ -25,6 +32,10 @@ export default function NumberInput({ id, name, disabled = false, rules, styles 
       helperText={fieldState.error?.message}
       fullWidth
       type="number"
+      onBlur={(e) => {
+        field.onBlur();
+        onBlur?.(e as React.FocusEvent<HTMLInputElement>);
+      }}
     />
   );
 }

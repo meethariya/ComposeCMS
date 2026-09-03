@@ -231,6 +231,7 @@ export default function CustomRichTextEditor(props: FieldProps) {
               }}
               onBlur={() => {
                 field.onBlur();
+                props.onBlur?.();
               }}
             />
 

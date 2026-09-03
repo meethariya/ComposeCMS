@@ -13,6 +13,7 @@ export default function TextArea({
   rows = 4,
   rules,
   styles,
+  onBlur,
 }: TextAreaProps) {
   const { control } = useFormContext();
 
@@ -36,6 +37,10 @@ export default function TextArea({
       fullWidth
       multiline
       rows={rows}
+      onBlur={(e) => {
+        field.onBlur();
+        onBlur?.(e as React.FocusEvent<HTMLInputElement>);
+      }}
     />
   );
 }

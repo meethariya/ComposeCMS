@@ -16,18 +16,22 @@ import { FieldValues, useFormContext, useFormState } from 'react-hook-form';
 const buildDesignerInput = (values: TemplateDesignerForm): TemplateDesignerInput => {
   return {
     templateId: values.templateId,
-    groups: values.groups.map((group) => ({
-      id: group.id,
-      name: group.name,
-      fields: group.fields.map((field) => ({
-        id: field.id,
-        fieldTypeId: field.type,
-        name: field.name,
-        source: field.source,
-        isShared: field.isShared,
-        isUnversioned: field.isUnversioned,
+    groups: values.groups
+      .filter((group) => group.name.trim()) // remove group if name is empty
+      .map((group) => ({
+        id: group.id,
+        name: group.name,
+        fields: group.fields
+          .filter((field) => field.name.trim()) // remove field is name is empty
+          .map((field) => ({
+            id: field.id,
+            fieldTypeId: field.type,
+            name: field.name,
+            source: field.source,
+            isShared: field.isShared,
+            isUnversioned: field.isUnversioned,
+          })),
       })),
-    })),
   };
 };
 

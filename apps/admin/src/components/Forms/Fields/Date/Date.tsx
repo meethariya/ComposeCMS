@@ -6,7 +6,14 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { useController, useFormContext } from 'react-hook-form';
 
-export default function DateField({ id, name, disabled = false, rules, styles }: FieldProps) {
+export default function DateField({
+  id,
+  name,
+  disabled = false,
+  rules,
+  styles,
+  onBlur,
+}: FieldProps) {
   const { control } = useFormContext();
 
   const { field, fieldState } = useController({
@@ -29,6 +36,10 @@ export default function DateField({ id, name, disabled = false, rules, styles }:
             error: !!fieldState.error,
             helperText: fieldState.error?.message,
             fullWidth: true,
+            onBlur: (e) => {
+              field.onBlur();
+              onBlur?.(e as React.FocusEvent<HTMLElement>);
+            },
           },
         }}
         onAccept={() => field.onBlur?.()}

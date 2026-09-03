@@ -5,7 +5,14 @@ import MuiCheckbox from '@mui/material/Checkbox';
 import FormHelperText from '@mui/material/FormHelperText';
 import { useController, useFormContext } from 'react-hook-form';
 
-export default function CheckboxField({ id, name, disabled = false, rules, styles }: FieldProps) {
+export default function CheckboxField({
+  id,
+  name,
+  disabled = false,
+  rules,
+  styles,
+  onBlur,
+}: FieldProps) {
   const { control } = useFormContext();
 
   const { field, fieldState } = useController({
@@ -22,6 +29,10 @@ export default function CheckboxField({ id, name, disabled = false, rules, style
         onChange={(e) => field.onChange(e.target.checked)}
         disabled={disabled}
         sx={{ marginBottom: '1rem', ...styles }}
+        onBlur={(e) => {
+          field.onBlur();
+          onBlur?.(e as React.FocusEvent<HTMLButtonElement>);
+        }}
       />
       {fieldState.error?.message && (
         <FormHelperText error sx={{ marginBottom: '1rem' }}>

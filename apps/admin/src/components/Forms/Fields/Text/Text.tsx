@@ -4,7 +4,14 @@ import FieldProps from '@/types/Fields/FieldProps';
 import MuiTextField from '@mui/material/TextField';
 import { useController, useFormContext } from 'react-hook-form';
 
-export default function TextField({ id, name, disabled = false, rules, styles }: FieldProps) {
+export default function TextField({
+  id,
+  name,
+  disabled = false,
+  rules,
+  styles,
+  onBlur,
+}: FieldProps) {
   const { control } = useFormContext();
 
   const { field, fieldState } = useController({
@@ -25,6 +32,10 @@ export default function TextField({ id, name, disabled = false, rules, styles }:
       error={!!fieldState.error}
       helperText={fieldState.error?.message}
       fullWidth
+      onBlur={(e) => {
+        field.onBlur();
+        onBlur?.(e as React.FocusEvent<HTMLInputElement>);
+      }}
     />
   );
 }

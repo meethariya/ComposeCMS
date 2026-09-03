@@ -1,14 +1,21 @@
 import CheckboxField from '@/components/Forms/Fields/Checkbox/Checkbox';
-import SelectField from '@/components/Forms/Fields/Select/SelectField';
+import SelectField, { SelectOption } from '@/components/Forms/Fields/Select/SelectField';
 import TextField from '@/components/Forms/Fields/Text/Text';
 import FormContainer from '@/components/Forms/FormContainer/FormContainer';
 import TemplateDesignerSubmit from '@/components/Forms/Submissions/TemplateUpdate/TemplateDesignerSubmit';
 import useFieldTypes from '@/hooks/useFieldTypes';
-import { buildTemplateDesignerDefaultValues } from '@/utils/buildDefaultValues';
+import {
+  buildTemplateDesignerDefaultValues,
+  TemplateDesignerForm,
+} from '@/utils/buildDefaultValues';
+import { ErrorLike } from '@apollo/client';
 import HistoryToggleOffIcon from '@mui/icons-material/HistoryToggleOff';
 import ShareIcon from '@mui/icons-material/Share';
+import UndoIcon from '@mui/icons-material/Undo';
 import {
+  alpha,
   Box,
+  Button,
   Paper,
   Skeleton,
   Table,
@@ -20,18 +27,33 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { useState } from 'react';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { Fragment } from 'react/jsx-runtime';
 import { TemplateEditorProps } from './TemplateSettings';
+
+type GroupRowProps = {
+  groupIndex: number;
+
+  options: SelectOption[];
+  fieldTypeLoading: boolean;
+  fieldTypeError: ErrorLike | undefined;
+};
+
+type FieldRowProps = {
+  fieldIndex: number;
+  groupIndex: number;
+
+  options: SelectOption[];
+  fieldTypeLoading: boolean;
+  fieldTypeError: ErrorLike | undefined;
+
+  groupPendingDelete: boolean;
+};
 
 export default function TemplateDesigner(props: TemplateEditorProps) {
   const { template, loading, error } = props;
   const defaultValues = buildTemplateDesignerDefaultValues(template);
-
-  const { fieldTypes, loading: fieldTypeLoading, error: fieldTypeError } = useFieldTypes();
-
-  const options = fieldTypes.map((val) => {
-    return { label: val.displayName, value: val.id };
-  });
 
   if (loading) return <FormSkeleton />;
 
@@ -73,77 +95,236 @@ export default function TemplateDesigner(props: TemplateEditorProps) {
               </TableCell>
             </TableRow>
           </TableHead>
-          <TableBody>
-            {template.groups.map((group, groupIndex) => (
-              <Fragment key={group.node.id}>
-                <TableRow sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
-                  <TableCell component="th" scope="row" colSpan={6}>
-                    <TextField
-                      name={`groups.${groupIndex}.name`}
-                      rules={{ required: 'Name is required' }}
-                      styles={{ marginBottom: 0 }}
-                    />
-                  </TableCell>
-                </TableRow>
-                {group.fields.map((field, fieldIndex) => (
-                  <TableRow
-                    key={field.id}
-                    sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-                  >
-                    <TableCell>
-                      <TextField
-                        name={`groups.${groupIndex}.fields.${fieldIndex}.name`}
-                        rules={{ required: 'Name is required' }}
-                        styles={{ marginBottom: 0 }}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      {fieldTypeLoading ? (
-                        <Skeleton />
-                      ) : fieldTypeError ? (
-                        <Typography>Error loading types</Typography>
-                      ) : options.length ? (
-                        <SelectField
-                          name={`groups.${groupIndex}.fields.${fieldIndex}.type`}
-                          rules={{ required: 'Type is required' }}
-                          styles={{
-                            marginBottom: 0,
-                            '& .MuiSelect-outlined.MuiInputBase-input': {
-                              fontSize: '10px',
-                            },
-                          }}
-                          options={options}
-                        />
-                      ) : (
-                        <Skeleton />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <TextField
-                        name={`groups.${groupIndex}.fields.${fieldIndex}.source`}
-                        styles={{ marginBottom: 0 }}
-                      />
-                    </TableCell>
-                    <TableCell align="center">
-                      <CheckboxField
-                        name={`groups.${groupIndex}.fields.${fieldIndex}.isShared`}
-                        styles={{ marginBottom: 0 }}
-                      />
-                    </TableCell>
-                    <TableCell align="center">
-                      <CheckboxField
-                        name={`groups.${groupIndex}.fields.${fieldIndex}.isUnversioned`}
-                        styles={{ marginBottom: 0 }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </Fragment>
-            ))}
-          </TableBody>
+          <DesignerTable />
         </Table>
       </TableContainer>
     </FormContainer>
+  );
+}
+
+function DesignerTable() {
+  const { control } = useFormContext<TemplateDesignerForm>();
+  const groups = useWatch({
+    control,
+    name: 'groups',
+  });
+
+  const { fieldTypes, loading: fieldTypeLoading, error: fieldTypeError } = useFieldTypes();
+
+  const options: SelectOption[] = fieldTypes.map((val) => {
+    return { label: val.displayName, value: val.id };
+  });
+
+  return (
+    <TableBody>
+      {groups.map((_, groupIndex) => (
+        <GroupRow
+          fieldTypeError={fieldTypeError}
+          fieldTypeLoading={fieldTypeLoading}
+          options={options}
+          groupIndex={groupIndex}
+          key={groupIndex}
+        />
+      ))}
+    </TableBody>
+  );
+}
+
+function GroupRow(props: GroupRowProps) {
+  const [pendingDelete, setPendingDelete] = useState<boolean>(false);
+
+  const { control, resetField } = useFormContext<TemplateDesignerForm>();
+  const group = useWatch({
+    control,
+    name: `groups.${props.groupIndex}`,
+  });
+
+  const handleOnBlur = () => {
+    if (!group.id) return; // creation-row safeguard
+
+    if (pendingDelete) return;
+
+    if (!group.name?.trim()) setPendingDelete(true);
+  };
+
+  const handleUndo = () => {
+    resetField(`groups.${props.groupIndex}.name`, {
+      keepDirty: false,
+      keepError: false,
+      keepTouched: false,
+    });
+    setPendingDelete(false);
+  };
+
+  return (
+    <Fragment key={props.groupIndex}>
+      {pendingDelete && (
+        <PendingDeleteOverlay message="This group will be deleted on save." onUndo={handleUndo} />
+      )}
+      <TableRow sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
+        <TableCell component="th" scope="row" colSpan={6}>
+          <TextField
+            name={`groups.${props.groupIndex}.name`}
+            rules={{
+              validate: (value) =>
+                pendingDelete || (value as string)?.trim().length > 0 || 'Name is required',
+            }}
+            styles={{ marginBottom: 0 }}
+            onBlur={handleOnBlur}
+          />
+        </TableCell>
+      </TableRow>
+      {group.fields.map((_, fieldIndex) => (
+        <FieldRow
+          key={fieldIndex}
+          fieldIndex={fieldIndex}
+          groupIndex={props.groupIndex}
+          fieldTypeError={props.fieldTypeError}
+          fieldTypeLoading={props.fieldTypeLoading}
+          options={props.options}
+          groupPendingDelete={pendingDelete}
+        />
+      ))}
+    </Fragment>
+  );
+}
+
+function FieldRow(props: FieldRowProps) {
+  const [pendingDelete, setPendingDelete] = useState<boolean>(false);
+  const fieldPath = `groups.${props.groupIndex}.fields.${props.fieldIndex}` as const;
+
+  const { control, resetField } = useFormContext<TemplateDesignerForm>();
+  const field = useWatch({
+    control,
+    name: fieldPath,
+  });
+
+  const handleOnBlur = () => {
+    if (!field.id) return; // creation-row safeguard
+
+    if (pendingDelete) return;
+
+    if (!field.name?.trim()) setPendingDelete(true);
+  };
+
+  const handleUndo = () => {
+    resetField(`${fieldPath}.name`, {
+      keepDirty: false,
+      keepError: false,
+      keepTouched: false,
+    });
+    setPendingDelete(false);
+  };
+
+  return (
+    <>
+      {pendingDelete && (
+        <PendingDeleteOverlay message="This field will be deleted on save." onUndo={handleUndo} />
+      )}
+      <TableRow
+        key={props.fieldIndex}
+        sx={{ '&:last-child td, &:last-child th': { border: 0 }, position: 'relative' }}
+      >
+        <TableCell>
+          <TextField
+            name={`${fieldPath}.name`}
+            rules={{
+              validate: (value) =>
+                pendingDelete || (value as string)?.trim().length > 0 || 'Name is required',
+            }}
+            styles={{ marginBottom: 0 }}
+            onBlur={handleOnBlur}
+            disabled={props.groupPendingDelete || pendingDelete}
+          />
+        </TableCell>
+        <TableCell>
+          {props.fieldTypeLoading ? (
+            <Skeleton />
+          ) : props.fieldTypeError ? (
+            <Typography>Error loading types</Typography>
+          ) : props.options.length ? (
+            <SelectField
+              name={`${fieldPath}.type`}
+              rules={{ required: 'Type is required' }}
+              styles={{
+                marginBottom: 0,
+                '& .MuiSelect-outlined.MuiInputBase-input': {
+                  fontSize: '10px',
+                },
+              }}
+              options={props.options}
+              disabled={props.groupPendingDelete || pendingDelete}
+            />
+          ) : (
+            <Skeleton />
+          )}
+        </TableCell>
+        <TableCell>
+          <TextField
+            name={`${fieldPath}.source`}
+            styles={{ marginBottom: 0 }}
+            disabled={props.groupPendingDelete || pendingDelete}
+          />
+        </TableCell>
+        <TableCell align="center">
+          <CheckboxField
+            name={`${fieldPath}.isShared`}
+            styles={{ marginBottom: 0 }}
+            disabled={props.groupPendingDelete || pendingDelete}
+          />
+        </TableCell>
+        <TableCell align="center">
+          <CheckboxField
+            name={`${fieldPath}.isUnversioned`}
+            styles={{ marginBottom: 0 }}
+            disabled={props.groupPendingDelete || pendingDelete}
+          />
+        </TableCell>
+      </TableRow>
+    </>
+  );
+}
+
+function PendingDeleteOverlay({ message, onUndo }: { message: string; onUndo: () => void }) {
+  return (
+    <TableRow>
+      <TableCell
+        colSpan={5}
+        sx={{
+          position: 'relative',
+          p: 0,
+          border: 0,
+          height: 0,
+        }}
+      >
+        <Paper
+          elevation={12}
+          sx={{
+            position: 'absolute',
+            left: '1%',
+            right: 0,
+            top: '16px',
+            width: '98%',
+            height: 56,
+            zIndex: 2,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            px: 2,
+            opacity: 0.8,
+            backgroundColor: (theme) => alpha(theme.palette.background.paper, 0.8),
+            boxShadow: '0 4px 30px rgba(0, 0, 0, 0.1)',
+            backdropFilter: 'blur(4.1px)',
+          }}
+        >
+          <Typography>{message}</Typography>
+
+          <Button size="small" onClick={onUndo} startIcon={<UndoIcon />}>
+            Undo
+          </Button>
+        </Paper>
+      </TableCell>
+    </TableRow>
   );
 }
 

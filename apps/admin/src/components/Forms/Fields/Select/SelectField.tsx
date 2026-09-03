@@ -7,7 +7,7 @@ import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import { useController, useFormContext } from 'react-hook-form';
 
-type SelectOption = {
+export type SelectOption = {
   label: string;
   value: string;
 };
@@ -23,6 +23,7 @@ export default function SelectField({
   rules,
   styles,
   options,
+  onBlur,
 }: SelectFieldProps) {
   const { control } = useFormContext();
 
@@ -52,6 +53,10 @@ export default function SelectField({
           sx: {
             maxHeight: 300,
           },
+        }}
+        onBlur={(e) => {
+          field.onBlur();
+          onBlur?.(e as React.FocusEvent<HTMLInputElement>);
         }}
       >
         {options.map((option) => (

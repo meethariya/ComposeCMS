@@ -7,7 +7,14 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { renderTimeViewClock } from '@mui/x-date-pickers/timeViewRenderers';
 import { useController, useFormContext } from 'react-hook-form';
 
-export default function DateTimeField({ id, name, disabled = false, rules, styles }: FieldProps) {
+export default function DateTimeField({
+  id,
+  name,
+  disabled = false,
+  rules,
+  styles,
+  onBlur,
+}: FieldProps) {
   const { control } = useFormContext();
 
   const { field, fieldState } = useController({
@@ -32,6 +39,10 @@ export default function DateTimeField({ id, name, disabled = false, rules, style
             error: !!fieldState.error,
             helperText: fieldState.error?.message,
             fullWidth: true,
+            onBlur: (e) => {
+              field.onBlur();
+              onBlur?.(e as React.FocusEvent<HTMLElement>);
+            },
           },
         }}
         onAccept={() => field.onBlur?.()}

@@ -46,6 +46,8 @@ type NodeInputProps = {
   helperText?: string;
   allowedNodeTypes?: Set<NodeType>;
   hasHierarchy: boolean;
+  onBlur?: (event: React.FocusEvent<HTMLElement>) => void;
+  fieldOnBlur: () => void;
 };
 
 type DialogProps = {
@@ -80,6 +82,7 @@ export default function NodePicker(props: Props) {
       onChange={field.onChange}
       error={fieldState.error}
       helperText={fieldState.error?.message}
+      fieldOnBlur={field.onBlur}
     />
   );
 }
@@ -144,6 +147,10 @@ function NodeInput(props: NodeInputProps) {
           )}
           onMouseDown={handleOpen}
           onKeyDown={handleOpen}
+          onBlur={(e) => {
+            props.fieldOnBlur();
+            props.onBlur?.(e as React.FocusEvent<HTMLInputElement>);
+          }}
         />
         {props.helperText && <FormHelperText>{props.helperText}</FormHelperText>}
       </FormControl>

@@ -1,12 +1,14 @@
 import uuid
 from sqlalchemy import (
     CheckConstraint,
+    Index,
     String,
     Text,
     ForeignKey,
     Integer,
     Enum as SQLEnum,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -22,6 +24,12 @@ class Node(Base):
     __table_args__ = (
         UniqueConstraint("parent_id", "name", name="uq_name_parent_node"),
         CheckConstraint(f"name ~ '{NAME_REGEX_PATTERN}'", name="ck_node_name_format"),
+        Index(
+            "uq_one_root_node",
+            text("(1)"),
+            unique=True,
+            postgresql_where=text("parent_id IS NULL"),
+        )
     )
 
     name: Mapped[str] = mapped_column(String(255), nullable=False)

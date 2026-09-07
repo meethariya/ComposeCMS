@@ -1,14 +1,16 @@
+'use client';
+
 import CheckboxField from '@/components/Forms/Fields/Checkbox/Checkbox';
 import SelectField, { SelectOption } from '@/components/Forms/Fields/Select/SelectField';
 import TextField from '@/components/Forms/Fields/Text/Text';
 import FormContainer from '@/components/Forms/FormContainer/FormContainer';
 import TemplateDesignerSubmit from '@/components/Forms/Submissions/TemplateUpdate/TemplateDesignerSubmit';
+import { DesignerContext, useDesignerContext } from '@/contexts/designerContext';
 import useFieldTypes from '@/hooks/useFieldTypes';
 import {
   buildTemplateDesignerDefaultValues,
   TemplateDesignerForm,
 } from '@/utils/buildDefaultValues';
-import { ErrorLike } from '@apollo/client';
 import HistoryToggleOffIcon from '@mui/icons-material/HistoryToggleOff';
 import ShareIcon from '@mui/icons-material/Share';
 import UndoIcon from '@mui/icons-material/Undo';
@@ -27,103 +29,125 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { useState } from 'react';
-import { useFormContext, useWatch } from 'react-hook-form';
+import { useMemo, useState } from 'react';
+import {
+  useFieldArray,
+  UseFieldArrayAppend,
+  UseFieldArrayRemove,
+  useFormContext,
+  useWatch,
+} from 'react-hook-form';
 import { Fragment } from 'react/jsx-runtime';
 import { TemplateEditorProps } from './TemplateSettings';
 
 type GroupRowProps = {
+  appendGroup: UseFieldArrayAppend<TemplateDesignerForm, 'groups'>;
+  removeGroup: UseFieldArrayRemove;
   groupIndex: number;
-
-  options: SelectOption[];
-  fieldTypeLoading: boolean;
-  fieldTypeError: ErrorLike | undefined;
+  totalGroupsCount: number;
 };
 
 type FieldRowProps = {
-  fieldIndex: number;
   groupIndex: number;
-
-  options: SelectOption[];
-  fieldTypeLoading: boolean;
-  fieldTypeError: ErrorLike | undefined;
-
   groupPendingDelete: boolean;
+
+  appendField: UseFieldArrayAppend<TemplateDesignerForm, `groups.${number}.fields`>;
+  removeField: UseFieldArrayRemove;
+  fieldIndex: number;
+  totalFieldsCount: number;
 };
 
 export default function TemplateDesigner(props: TemplateEditorProps) {
   const { template, loading, error } = props;
-  const defaultValues = buildTemplateDesignerDefaultValues(template);
+  const { fieldTypes, loading: fieldTypeLoading, error: fieldTypeError } = useFieldTypes();
 
-  if (loading) return <FormSkeleton />;
+  const options: SelectOption[] = useMemo(
+    () =>
+      fieldTypes?.map((field) => {
+        return { label: field.displayName, value: field.id };
+      }) ?? [],
+    [fieldTypes]
+  );
 
-  if (error)
-    return <Typography>Error loading template: {JSON.stringify(error.message)}</Typography>;
+  const defaultValues = useMemo(() => {
+    if (!template || !options.length) return undefined;
+    return buildTemplateDesignerDefaultValues(options[0].value, template);
+  }, [template, options]);
+
+  if (loading || fieldTypeLoading) return <FormSkeleton />;
+
+  if (error || fieldTypeError)
+    return (
+      <Typography>
+        Error loading template: {JSON.stringify(error?.message ?? fieldTypeError?.message)}
+      </Typography>
+    );
 
   if (!template) return <></>;
+  if (!options.length) return <></>;
   if (!defaultValues) return <></>;
 
   return (
     <FormContainer key={`form-${template.id}-designer`} defaultValues={defaultValues}>
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'flex-end',
-          alignItems: 'center',
-          gap: '1rem',
-          marginBottom: '2rem',
-        }}
-      >
-        <TemplateDesignerSubmit />
-      </Box>
-      <TableContainer component={Paper}>
-        <Table sx={{ width: '100%', tableLayout: 'fixed' }} aria-label="Template Designer">
-          <TableHead>
-            <TableRow>
-              <TableCell sx={{ width: '30%' }}>Name</TableCell>
-              <TableCell sx={{ width: '20%' }}>Type</TableCell>
-              <TableCell sx={{ width: '30%' }}>Source</TableCell>
-              <TableCell sx={{ width: '10%' }} align="center">
-                <Tooltip title="Is Shared?">
-                  <ShareIcon fontSize="small" />
-                </Tooltip>
-              </TableCell>
-              <TableCell sx={{ width: '10%' }} align="center">
-                <Tooltip title="Is Unversioned?">
-                  <HistoryToggleOffIcon fontSize="small" />
-                </Tooltip>
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <DesignerTable />
-        </Table>
-      </TableContainer>
+      <DesignerContext.Provider value={{ options }}>
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            gap: '1rem',
+            marginBottom: '2rem',
+          }}
+        >
+          <TemplateDesignerSubmit />
+        </Box>
+        <TableContainer component={Paper}>
+          <Table sx={{ width: '100%', tableLayout: 'fixed' }} aria-label="Template Designer">
+            <TableHead>
+              <TableRow>
+                <TableCell sx={{ width: '30%' }}>Name</TableCell>
+                <TableCell sx={{ width: '20%' }}>Type</TableCell>
+                <TableCell sx={{ width: '30%' }}>Source</TableCell>
+                <TableCell sx={{ width: '10%' }} align="center">
+                  <Tooltip title="Is Shared?">
+                    <ShareIcon fontSize="small" />
+                  </Tooltip>
+                </TableCell>
+                <TableCell sx={{ width: '10%' }} align="center">
+                  <Tooltip title="Is Unversioned?">
+                    <HistoryToggleOffIcon fontSize="small" />
+                  </Tooltip>
+                </TableCell>
+              </TableRow>
+            </TableHead>
+            <DesignerTable />
+          </Table>
+        </TableContainer>
+      </DesignerContext.Provider>
     </FormContainer>
   );
 }
 
 function DesignerTable() {
   const { control } = useFormContext<TemplateDesignerForm>();
-  const groups = useWatch({
+  const {
+    append,
+    remove,
+    fields: groups,
+  } = useFieldArray({
     control,
     name: 'groups',
   });
 
-  const { fieldTypes, loading: fieldTypeLoading, error: fieldTypeError } = useFieldTypes();
-
-  const options: SelectOption[] = fieldTypes.map((val) => {
-    return { label: val.displayName, value: val.id };
-  });
-
   return (
     <TableBody>
-      {groups.map((_, groupIndex) => (
+      {groups.map((group, groupIndex) => (
         <GroupRow
-          fieldTypeError={fieldTypeError}
-          fieldTypeLoading={fieldTypeLoading}
-          options={options}
+          key={group.id ?? `new-group-${groupIndex}`}
+          appendGroup={append}
+          removeGroup={remove}
           groupIndex={groupIndex}
-          key={groupIndex}
+          totalGroupsCount={groups.length}
         />
       ))}
     </TableBody>
@@ -131,6 +155,7 @@ function DesignerTable() {
 }
 
 function GroupRow(props: GroupRowProps) {
+  const { options } = useDesignerContext();
   const [pendingDelete, setPendingDelete] = useState<boolean>(false);
 
   const { control, resetField } = useFormContext<TemplateDesignerForm>();
@@ -138,13 +163,56 @@ function GroupRow(props: GroupRowProps) {
     control,
     name: `groups.${props.groupIndex}`,
   });
+  const { append: appendField, remove: removeField } = useFieldArray({
+    control,
+    name: `groups.${props.groupIndex}.fields`,
+  });
 
-  const handleOnBlur = () => {
-    if (!group.id) return; // creation-row safeguard
-
+  const removeGroup = () => {
     if (pendingDelete) return;
 
-    if (!group.name?.trim()) setPendingDelete(true);
+    if (group.name.trim()) return;
+
+    if (!group.id) {
+      if (props.groupIndex === props.totalGroupsCount - 1) return;
+
+      group.fields.forEach((_, i) => removeField(i));
+
+      queueMicrotask(() => {
+        props.removeGroup(props.groupIndex);
+      });
+
+      return;
+    }
+
+    setPendingDelete(true);
+  };
+
+  const addGroup = () => {
+    if (pendingDelete) return;
+    if (group.id) return;
+
+    if (props.groupIndex !== props.totalGroupsCount - 1) return;
+
+    if (!group.name.trim()) return;
+
+    appendField({
+      name: '',
+      type: options[0].value,
+      source: '',
+      isShared: false,
+      isUnversioned: false,
+    });
+
+    props.appendGroup({
+      name: '',
+      fields: [],
+    });
+  };
+
+  const handleOnBlur = () => {
+    removeGroup();
+    addGroup();
   };
 
   const handleUndo = () => {
@@ -167,22 +235,25 @@ function GroupRow(props: GroupRowProps) {
             name={`groups.${props.groupIndex}.name`}
             rules={{
               validate: (value) =>
-                pendingDelete || (value as string)?.trim().length > 0 || 'Name is required',
+                pendingDelete ||
+                (value as string)?.trim().length > 0 ||
+                props.groupIndex === props.totalGroupsCount - 1 ||
+                'Name is required',
             }}
             styles={{ marginBottom: 0 }}
             onBlur={handleOnBlur}
           />
         </TableCell>
       </TableRow>
-      {group.fields.map((_, fieldIndex) => (
+      {group.fields.map((field, fieldIndex) => (
         <FieldRow
-          key={fieldIndex}
+          key={field.id ?? `new-field-${fieldIndex}`}
           fieldIndex={fieldIndex}
           groupIndex={props.groupIndex}
-          fieldTypeError={props.fieldTypeError}
-          fieldTypeLoading={props.fieldTypeLoading}
-          options={props.options}
           groupPendingDelete={pendingDelete}
+          totalFieldsCount={group.fields.length}
+          appendField={appendField}
+          removeField={removeField}
         />
       ))}
     </Fragment>
@@ -190,6 +261,8 @@ function GroupRow(props: GroupRowProps) {
 }
 
 function FieldRow(props: FieldRowProps) {
+  const { options } = useDesignerContext();
+
   const [pendingDelete, setPendingDelete] = useState<boolean>(false);
   const fieldPath = `groups.${props.groupIndex}.fields.${props.fieldIndex}` as const;
 
@@ -199,12 +272,42 @@ function FieldRow(props: FieldRowProps) {
     name: fieldPath,
   });
 
-  const handleOnBlur = () => {
-    if (!field.id) return; // creation-row safeguard
-
+  const removeField = () => {
     if (pendingDelete) return;
 
-    if (!field.name?.trim()) setPendingDelete(true);
+    if (field.name.trim()) return;
+
+    if (!field.id) {
+      if (props.fieldIndex === props.totalFieldsCount - 1) return;
+
+      props.removeField(props.fieldIndex);
+
+      return;
+    }
+
+    setPendingDelete(true);
+  };
+
+  const addField = () => {
+    if (pendingDelete) return;
+    if (field.id) return;
+
+    if (props.fieldIndex !== props.totalFieldsCount - 1) return;
+
+    if (!field.name.trim()) return;
+
+    props.appendField({
+      name: '',
+      type: options[0].value,
+      source: '',
+      isShared: false,
+      isUnversioned: false,
+    });
+  };
+
+  const handleOnBlur = () => {
+    removeField();
+    addField();
   };
 
   const handleUndo = () => {
@@ -230,7 +333,10 @@ function FieldRow(props: FieldRowProps) {
             name={`${fieldPath}.name`}
             rules={{
               validate: (value) =>
-                pendingDelete || (value as string)?.trim().length > 0 || 'Name is required',
+                pendingDelete ||
+                (value as string)?.trim().length > 0 ||
+                props.fieldIndex === props.totalFieldsCount - 1 ||
+                'Name is required',
             }}
             styles={{ marginBottom: 0 }}
             onBlur={handleOnBlur}
@@ -238,26 +344,18 @@ function FieldRow(props: FieldRowProps) {
           />
         </TableCell>
         <TableCell>
-          {props.fieldTypeLoading ? (
-            <Skeleton />
-          ) : props.fieldTypeError ? (
-            <Typography>Error loading types</Typography>
-          ) : props.options.length ? (
-            <SelectField
-              name={`${fieldPath}.type`}
-              rules={{ required: 'Type is required' }}
-              styles={{
-                marginBottom: 0,
-                '& .MuiSelect-outlined.MuiInputBase-input': {
-                  fontSize: '10px',
-                },
-              }}
-              options={props.options}
-              disabled={props.groupPendingDelete || pendingDelete}
-            />
-          ) : (
-            <Skeleton />
-          )}
+          <SelectField
+            name={`${fieldPath}.type`}
+            rules={{ required: 'Type is required' }}
+            styles={{
+              marginBottom: 0,
+              '& .MuiSelect-outlined.MuiInputBase-input': {
+                fontSize: '10px',
+              },
+            }}
+            options={options}
+            disabled={props.groupPendingDelete || pendingDelete}
+          />
         </TableCell>
         <TableCell>
           <TextField

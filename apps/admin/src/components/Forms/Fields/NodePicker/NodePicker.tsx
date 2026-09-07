@@ -131,6 +131,7 @@ function NodeInput(props: NodeInputProps) {
           sx={{
             width: '100%',
             height: 'fit-content',
+            marginBottom: '1rem',
           }}
           renderValue={() => (
             <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>

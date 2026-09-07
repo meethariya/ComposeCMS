@@ -4,6 +4,20 @@ const graphqlUrl = process.env.NEXT_PUBLIC_GRAPHQL_URL ?? 'http://localhost:8000
 
 export const apolloClient = new ApolloClient({
   link: new HttpLink({ uri: graphqlUrl }),
-  cache: new InMemoryCache(),
+  cache: new InMemoryCache({
+    typePolicies: {
+      Template: {
+        fields: {
+          groups: {
+            merge: false,
+          },
+        },
+      },
+
+      TemplateFieldGroup: {
+        keyFields: ['node', ['id']],
+      },
+    },
+  }),
   assumeImmutableResults: true,
 });

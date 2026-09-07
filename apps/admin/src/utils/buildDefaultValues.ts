@@ -105,6 +105,7 @@ export function buildTemplateSettingsDefaultValues(
 }
 
 export function buildTemplateDesignerDefaultValues(
+  defaultTypeId: string,
   template?: Pick<NonNullable<GetTemplateByNodeIdQuery['template']>, 'id' | 'groups'> | null
 ): TemplateDesignerForm | undefined {
   if (!template) return undefined;
@@ -136,8 +137,26 @@ export function buildTemplateDesignerDefaultValues(
       };
       groupObj.fields.push(fieldObj);
     });
+
+    if (defaultTypeId) {
+      groupObj.fields.push({
+        name: '',
+        type: defaultTypeId,
+        source: '',
+        isShared: false,
+        isUnversioned: false,
+      });
+    }
+
     op.groups.push(groupObj);
   });
+
+  if (defaultTypeId) {
+    op.groups.push({
+      name: '',
+      fields: [],
+    });
+  }
 
   return op;
 }

@@ -37,7 +37,12 @@ export default function ContentNode(props: Props) {
 
   const shouldFetchNode = !props.node;
   const { data, loading, error } = useQuery(GetNodeDocument, {
-    variables: { path: props.path ?? process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root' },
+    variables: {
+      path:
+        props.path && props.path.trim().length
+          ? props.path
+          : (process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root'),
+    },
     skip: !shouldFetchNode,
   });
   const node = props.node ?? data?.node;

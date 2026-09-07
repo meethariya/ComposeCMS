@@ -1,3 +1,4 @@
+import { useDesignerContext } from '@/contexts/designerContext';
 import {
   TemplateDesignerDocument,
   TemplateDesignerInput,
@@ -36,6 +37,8 @@ const buildDesignerInput = (values: TemplateDesignerForm): TemplateDesignerInput
 };
 
 export default function TemplateDesignerSubmit() {
+  const { options } = useDesignerContext();
+
   const { control, handleSubmit, reset } = useFormContext();
 
   const [templateDesignerDocument, { loading }] = useMutation(TemplateDesignerDocument);
@@ -62,7 +65,10 @@ export default function TemplateDesignerSubmit() {
         const updatedTemplate = result.data?.templateDesigner;
         if (!updatedTemplate) return;
 
-        const newDefaultValues = buildTemplateDesignerDefaultValues(updatedTemplate);
+        const newDefaultValues = buildTemplateDesignerDefaultValues(
+          options[0].value,
+          updatedTemplate
+        );
         reset(newDefaultValues, {
           keepDefaultValues: false,
           keepDirty: false,
@@ -72,7 +78,7 @@ export default function TemplateDesignerSubmit() {
         console.warn(error as ErrorLike);
       }
     },
-    [reset, templateDesignerDocument]
+    [reset, templateDesignerDocument, options]
   );
 
   const submit = handleSubmit(updateTemplate);

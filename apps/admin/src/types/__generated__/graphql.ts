@@ -119,7 +119,7 @@ export type UpdateTemplateFieldMutation = { updateTemplateField: { __typename: '
 export type GetFieldTypesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type GetFieldTypesQuery = { fieldTypes: Array<{ __typename: 'FieldType', id: string, displayName: string }> };
+export type GetFieldTypesQuery = { fieldTypes: Array<{ __typename: 'FieldType', id: string, name: string, displayName: string, storageType: StorageType }> };
 
 export type GetItemByIdQueryVariables = Exact<{
   nodeId: string;

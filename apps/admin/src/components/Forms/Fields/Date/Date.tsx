@@ -36,6 +36,7 @@ export default function DateField({
             error: !!fieldState.error,
             helperText: fieldState.error?.message,
             fullWidth: true,
+            size: 'small',
             onBlur: (e) => {
               field.onBlur();
               onBlur?.(e as React.FocusEvent<HTMLElement>);

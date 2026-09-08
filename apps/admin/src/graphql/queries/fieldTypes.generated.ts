@@ -6,10 +6,18 @@ export type Incremental<T> =
 import * as Types from '../../types/__generated__/graphql';
 
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
+export type StorageType = 'BOOLEAN' | 'DATETIME' | 'FLOAT' | 'INTEGER' | 'JSON' | 'STRING' | 'UUID';
+
 export type GetFieldTypesQueryVariables = Exact<{ [key: string]: never }>;
 
 export type GetFieldTypesQuery = {
-  fieldTypes: Array<{ __typename: 'FieldType'; id: string; displayName: string }>;
+  fieldTypes: Array<{
+    __typename: 'FieldType';
+    id: string;
+    name: string;
+    displayName: string;
+    storageType: Types.StorageType;
+  }>;
 };
 
 export const GetFieldTypesDocument = {
@@ -29,7 +37,9 @@ export const GetFieldTypesDocument = {
               kind: 'SelectionSet',
               selections: [
                 { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'storageType' } },
               ],
             },
           },

@@ -45,7 +45,7 @@ type Props = {
   multiple?: boolean;
   allowedNodeTypes?: Set<NodeType>;
 
-  type: FieldType;
+  type: Pick<FieldType, 'name' | 'storageType'>;
 };
 
 type FieldDefinition = {

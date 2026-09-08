@@ -8,7 +8,11 @@ import TextArea from '@/components/Forms/Fields/TextArea/TextArea';
 import FormContainer from '@/components/Forms/FormContainer/FormContainer';
 import TemplatefieldSubmit from '@/components/Forms/Submissions/TemplateFieldUpdate/TemplateFieldSubmit';
 import { useNodeContext } from '@/contexts/nodeContext';
-import { GetTemplateFieldByNodeIdDocument } from '@/graphql/queries/templates.generated';
+import { GetFieldTypesQuery } from '@/graphql/queries/fieldTypes.generated';
+import {
+  GetTemplateFieldByNodeIdDocument,
+  GetTemplateFieldByNodeIdQuery,
+} from '@/graphql/queries/templates.generated';
 import useFieldTypes from '@/hooks/useFieldTypes';
 import { buildTemplateFieldDefaultValues } from '@/utils/buildDefaultValues';
 import { useQuery } from '@apollo/client/react';
@@ -18,6 +22,7 @@ import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useMemo } from 'react';
+import { useFormContext, useWatch } from 'react-hook-form';
 import FieldResolver, { getValidationRules } from '../FieldResolver/FieldResolver';
 import FieldWrapper from '../FieldWrapper/FieldWrapper';
 
@@ -32,14 +37,6 @@ export default function TemplateFieldEditor() {
   });
 
   const { fieldTypes, loading: fieldTypeLoading, error: fieldTypeError } = useFieldTypes();
-
-  const options: SelectOption[] = useMemo(
-    () =>
-      fieldTypes?.map((field) => {
-        return { label: field.displayName, value: field.id };
-      }) ?? [],
-    [fieldTypes]
-  );
 
   const templateField = data?.templateField;
 
@@ -102,7 +99,7 @@ export default function TemplateFieldEditor() {
         isUnversioned
         id={templateField.id + '-display-name'}
         name="displayName"
-        isRequired
+        isRequired={false}
       >
         <TextField name="displayName" id={templateField.id + '-display-name'} />
       </FieldWrapper>
@@ -131,82 +128,7 @@ export default function TemplateFieldEditor() {
 
       <Divider sx={{ borderWidth: 1, margin: '2rem 0' }} />
 
-      <FieldWrapper
-        displayName="Field type"
-        name="fieldType"
-        description="Type of the value of the field."
-        isRequired={true}
-        isShared
-        isUnversioned
-        id="fieldTypeId"
-      >
-        <SelectField
-          name="fieldTypeId"
-          id="fieldTypeId"
-          rules={{ required: 'Type is required' }}
-          options={options}
-        />
-      </FieldWrapper>
-      <FieldWrapper
-        displayName="Source"
-        description="Source path of the field. Useful for Node Picker type of fields."
-        isShared
-        isUnversioned
-        id={templateField.id + '-source'}
-        name="source"
-        isRequired
-      >
-        <TextField id={templateField.id + '-source'} name="source" />
-      </FieldWrapper>
-      <FieldResolver
-        id="defaultValue"
-        description="Default value of the field."
-        isShared
-        isUnversioned
-        displayName="Default Value"
-        name="defaultValue"
-        source={null}
-        isRequired={false}
-        hasHierarchy={
-          templateField.fieldType.name.trim().toLowerCase() === 'droptree' ||
-          templateField.fieldType.name.trim().toLowerCase() === 'treelist'
-        }
-        multiple={
-          templateField.fieldType.name.trim().toLowerCase() === 'multilist' ||
-          templateField.fieldType.name.trim().toLowerCase() === 'treelist'
-        }
-
-        type={templateField.fieldType}
-        rules={getValidationRules(templateField)}
-      />
-      <FieldWrapper
-        displayName="Is Shared"
-        name="isShared"
-        description="Is the field type shared value?"
-        isRequired={false}
-        isShared
-        isUnversioned
-        id={templateField.id + '-isShared'}
-      >
-        <CheckboxField name="isShared" id={templateField.id + '-isShared'} />
-      </FieldWrapper>
-      <FieldWrapper
-        displayName="Is Unversioned"
-        name="isUnversioned"
-        description="Is the field type Unversioned value?"
-        isRequired={false}
-        isShared
-        isUnversioned
-        id={templateField.id + '-Unversioned'}
-      >
-        <CheckboxField
-          name="isUnversioned"
-          id={templateField.id + '-Unversioned'}
-          styles={{
-            marginBottom: 0,
-          }}
-        />
-      </FieldWrapper>
+      <RenderProperties templateField={templateField} fieldTypes={fieldTypes} />
 
       <Divider sx={{ borderWidth: 1, margin: '2rem 0' }} />
 
@@ -284,6 +206,115 @@ export default function TemplateFieldEditor() {
         <NumberInput name="maxValue" id={templateField.id + '-maxValue'} />
       </FieldWrapper>
     </FormContainer>
+  );
+}
+
+function RenderProperties({
+  templateField,
+  fieldTypes,
+}: {
+  templateField: NonNullable<GetTemplateFieldByNodeIdQuery['templateField']>;
+  fieldTypes: GetFieldTypesQuery['fieldTypes'];
+}) {
+  const { control } = useFormContext();
+
+  const options: SelectOption[] = useMemo(
+    () =>
+      fieldTypes?.map((field) => {
+        return { label: field.displayName, value: field.id };
+      }) ?? [],
+    [fieldTypes]
+  );
+
+  const fieldTypeId = useWatch({
+    control,
+    name: 'fieldTypeId',
+  });
+
+  const selectedFieldType = useMemo(
+    () => fieldTypes?.find((x) => x.id === fieldTypeId) ?? templateField.fieldType,
+    [fieldTypes, fieldTypeId, templateField]
+  );
+
+  const fieldTypeName = selectedFieldType.name.trim().toLowerCase();
+
+  const hasHierarchy = fieldTypeName === 'droptree' || fieldTypeName === 'treelist';
+
+  const multiple = fieldTypeName === 'multilist' || fieldTypeName === 'treelist';
+
+  return (
+    <>
+      <FieldWrapper
+        displayName="Field type"
+        name="fieldType"
+        description="Type of the value of the field."
+        isRequired={true}
+        isShared
+        isUnversioned
+        id="fieldTypeId"
+      >
+        <SelectField
+          name="fieldTypeId"
+          id="fieldTypeId"
+          rules={{ required: 'Type is required' }}
+          options={options}
+        />
+      </FieldWrapper>
+      <FieldWrapper
+        displayName="Source"
+        description="Source path of the field. Useful for Node Picker type of fields."
+        isShared
+        isUnversioned
+        id={templateField.id + '-source'}
+        name="source"
+        isRequired
+      >
+        <TextField id={templateField.id + '-source'} name="source" />
+      </FieldWrapper>
+      <FieldResolver
+        id="defaultValue"
+        description="Default value of the field."
+        isShared
+        isUnversioned
+        displayName="Default Value"
+        name="defaultValue"
+        source={null}
+        isRequired={false}
+        hasHierarchy={hasHierarchy}
+        multiple={multiple}
+
+        type={selectedFieldType}
+        rules={getValidationRules(templateField)}
+      />
+      <FieldWrapper
+        displayName="Is Shared"
+        name="isShared"
+        description="Is the field type shared value?"
+        isRequired={false}
+        isShared
+        isUnversioned
+        id={templateField.id + '-isShared'}
+      >
+        <CheckboxField name="isShared" id={templateField.id + '-isShared'} />
+      </FieldWrapper>
+      <FieldWrapper
+        displayName="Is Unversioned"
+        name="isUnversioned"
+        description="Is the field type Unversioned value?"
+        isRequired={false}
+        isShared
+        isUnversioned
+        id={templateField.id + '-Unversioned'}
+      >
+        <CheckboxField
+          name="isUnversioned"
+          id={templateField.id + '-Unversioned'}
+          styles={{
+            marginBottom: 0,
+          }}
+        />
+      </FieldWrapper>
+    </>
   );
 }
 

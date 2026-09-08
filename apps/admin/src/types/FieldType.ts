@@ -14,7 +14,7 @@ export enum KnownTypes {
   MULTILIST = 'multilist',
   TREELIST = 'treelist',
   IMAGE = 'image',
-  // FILE = 'file',
+  FILE = 'file',
   // GENERAL_LINK = 'general_link',
 }
 

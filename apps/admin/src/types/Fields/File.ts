@@ -1,8 +1,8 @@
 type FileValue = {
-  fileUrl: string;
+  file_url: string;
   filename: string;
   size: number | null;
-  mimeType: string | null;
+  mime_type: string | null;
 };
 
 export default FileValue;

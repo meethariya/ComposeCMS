@@ -1,3 +1,4 @@
+import FileValue from '@/types/Fields/File';
 import ImageValue from '@/types/Fields/Image';
 
 export function booleanTypeCaster(value: unknown): boolean | null {
@@ -134,5 +135,26 @@ export function imageTypeCaster(value: unknown): ImageValue | null {
     width: numberOrNull('width'),
     height: numberOrNull('height'),
     ratio: numberOrNull('ratio'),
+  };
+}
+
+export function fileTypeCaster(value: unknown): FileValue | null {
+  if (typeof value !== 'object' || value === null) return null;
+
+  const record = value as Record<string, unknown>;
+  const stringOrNull = (property: string): string | null =>
+    typeof record[property] === 'string' ? record[property] : null;
+  const numberOrNull = (property: string): number | null =>
+    typeof record[property] === 'number' ? record[property] : null;
+
+  const fileUrl = stringOrNull('file_url');
+  const filename = stringOrNull('filename');
+  if (!fileUrl || !filename) return null;
+
+  return {
+    file_url: fileUrl,
+    filename,
+    size: numberOrNull('size'),
+    mime_type: stringOrNull('mime_type'),
   };
 }

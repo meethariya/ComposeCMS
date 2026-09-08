@@ -1,15 +1,14 @@
 'use client';
 
 import ContentNode from '@/atoms/ContentNode/ContentNode';
-import { useNodeContext } from '@/contexts/nodeContext';
-import { NodePropertiesFragment } from '@/graphql/queries/nodes.generated';
+import { NodeDataType, useNodeContext } from '@/contexts/nodeContext';
 import { MouseEvent } from 'react';
 import styles from './ContentTree.module.scss';
 
 export default function ContentTree() {
   const nodeContext = useNodeContext();
 
-  function loadData(node: NodePropertiesFragment, event: MouseEvent<HTMLButtonElement>) {
+  function loadData(node: NodeDataType, event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
     event.stopPropagation();
 

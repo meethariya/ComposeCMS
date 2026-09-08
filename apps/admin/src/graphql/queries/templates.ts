@@ -63,3 +63,58 @@ export const GET_TEMPLATE_METADATA = gql`
   }
   ${NODE_METADATA}
 `;
+
+export const GET_TEMPLATE_FIELD_DATA = gql`
+  query GetTemplateFieldByNodeId($nodeId: UUID!) {
+    templateField(nodeId: $nodeId) {
+      id
+      node {
+        id
+        name
+        displayName
+        description
+        sortOrder
+      }
+      fieldType {
+        id
+        name
+        displayName
+        description
+        storageType
+      }
+      source
+      defaultValue
+      isShared
+      isUnversioned
+      isRequired
+      regex
+      minLength
+      maxLength
+      minValue
+      maxValue
+    }
+  }
+`;
+
+export const GET_TEMPLATE_FIELD_METADATA = gql`
+  query GetTemplateFieldMetaData($nodeId: UUID!) {
+    templateField(nodeId: $nodeId) {
+      id
+      node {
+        id
+        parent {
+          id
+          displayName
+          path
+          parent {
+            id
+            displayName
+            path
+          }
+        }
+      }
+      createdAt
+      updatedAt
+    }
+  }
+`;

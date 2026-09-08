@@ -1,6 +1,5 @@
-import { useNodeContext } from '@/contexts/nodeContext';
+import { NodeDataType, useNodeContext } from '@/contexts/nodeContext';
 import { UpdateNodeDocument, UpdateNodeInput } from '@/graphql/mutations/nodeMutations.generated';
-import { NodePropertiesFragment } from '@/graphql/queries/nodes.generated';
 import useSaveShortcut from '@/hooks/useSaveShortcut';
 import { buildNodeDefaultValues } from '@/utils/buildDefaultValues';
 import { ErrorLike } from '@apollo/client';
@@ -76,8 +75,7 @@ export default function NodeEditorSubmit() {
         setNode((oldNode) => {
           if (!oldNode) return undefined;
 
-          const newNode: NodePropertiesFragment = {
-            __typename: updatedNode.__typename,
+          const newNode: NodeDataType = {
             id: updatedNode.id,
             displayName: updatedNode.displayName,
             nodeType: oldNode.nodeType,

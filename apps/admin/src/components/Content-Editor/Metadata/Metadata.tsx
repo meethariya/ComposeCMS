@@ -4,21 +4,24 @@ import MetadataRow, { MetadataRowSkeleton } from '@/atoms/MetadataRow/MetadataRo
 import { useNodeContext } from '@/contexts/nodeContext';
 import { GetItemMetaDataDocument } from '@/graphql/queries/items.generated';
 import { NodeType } from '@/graphql/queries/nodes.generated';
-import { GetTemplateMetaDataDocument } from '@/graphql/queries/templates.generated';
+import {
+  GetTemplateFieldMetaDataDocument,
+  GetTemplateMetaDataDocument,
+} from '@/graphql/queries/templates.generated';
 import { useQuery } from '@apollo/client/react';
 import { Typography } from '@mui/material';
 import styles from './Metadata.module.scss';
 
-const METADATA_MAPPER: Record<NodeType, React.ComponentType> = {
-  ITEM: ItemMetadata,
-  FOLDER: () => <></>,
-  TEMPLATE: TemplateMetadata,
-  TEMPLATE_FIELD: () => <></>,
-  TEMPLATE_FIELD_GROUP: () => <></>,
-};
-
 const NoNodeComponent = () => {
   return <></>;
+};
+
+const METADATA_MAPPER: Record<NodeType, React.ComponentType> = {
+  ITEM: ItemMetadata,
+  FOLDER: NoNodeComponent,
+  TEMPLATE: TemplateMetadata,
+  TEMPLATE_FIELD: TemplateFieldMetadata,
+  TEMPLATE_FIELD_GROUP: NoNodeComponent,
 };
 
 export default function Metadata() {
@@ -111,7 +114,7 @@ function TemplateMetadata() {
     );
 
   if (error) {
-    console.warn(`Error fetching Item metadata: ${error.message}`);
+    console.warn(`Error fetching Template metadata: ${error.message}`);
     return <></>;
   }
 
@@ -122,6 +125,45 @@ function TemplateMetadata() {
       <MetadataRow label="Parent" value={template.node.parent} />
       <MetadataRow label="Created on" value={new Date(template.createdAt)} />
       <MetadataRow label="Last updated" value={new Date(template.updatedAt)} />
+    </>
+  );
+}
+
+function TemplateFieldMetadata() {
+  const { node } = useNodeContext();
+
+  const { data, loading, error } = useQuery(GetTemplateFieldMetaDataDocument, {
+    variables: {
+      nodeId: node?.id ?? 'DEFAULT-UUID',
+    },
+    skip: !node || node.nodeType !== 'TEMPLATE_FIELD',
+  });
+
+  const templateField = data?.templateField;
+
+  if (loading)
+    return (
+      <>
+        <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
+      </>
+    );
+
+  if (error) {
+    console.warn(`Error fetching Template Field metadata: ${error.message}`);
+    return <></>;
+  }
+
+  if (!templateField) return <></>;
+
+  return (
+    <>
+      <MetadataRow label="Parent group" value={templateField.node.parent} />
+      <MetadataRow label="Template" value={templateField.node.parent?.parent} />
+      <MetadataRow label="Created on" value={new Date(templateField.createdAt)} />
+      <MetadataRow label="Last updated" value={new Date(templateField.updatedAt)} />
     </>
   );
 }

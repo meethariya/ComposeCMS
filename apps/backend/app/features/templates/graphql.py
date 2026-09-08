@@ -32,6 +32,9 @@ class TemplateFieldType:
     min_value: int | None
     max_value: int | None
 
+    created_at: datetime
+    updated_at: datetime
+
 @strawberry.input
 class CreateTemplateFieldInput:
     """Input type for creating a TemplateField."""

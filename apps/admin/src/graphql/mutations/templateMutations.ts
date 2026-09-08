@@ -63,3 +63,36 @@ export const TEMPLATE_DESIGNER = gql`
     }
   }
 `;
+
+export const UPDATE_TEMPLATE_FIELD = gql`
+  mutation UpdateTemplateField($input: UpdateTemplateFieldInput!) {
+    updateTemplateField(input: $input) {
+      id
+      node {
+        id
+        name
+        displayName
+        description
+        sortOrder
+        path
+      }
+      fieldType {
+        id
+        name
+        displayName
+        description
+        storageType
+      }
+      source
+      defaultValue
+      isShared
+      isUnversioned
+      isRequired
+      regex
+      minLength
+      maxLength
+      minValue
+      maxValue
+    }
+  }
+`;

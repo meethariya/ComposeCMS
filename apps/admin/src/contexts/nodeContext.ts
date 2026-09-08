@@ -4,9 +4,11 @@ import { NodePropertiesFragment } from '@/graphql/queries/nodes.generated';
 import { ErrorLike } from '@apollo/client';
 import { createContext, Dispatch, SetStateAction, useContext } from 'react';
 
+export type NodeDataType = Omit<NodePropertiesFragment, '__typename'>;
+
 type NodeContextValue = {
-  node: NodePropertiesFragment | undefined;
-  setNode: Dispatch<SetStateAction<NodePropertiesFragment | undefined>>;
+  node: NodeDataType | undefined;
+  setNode: Dispatch<SetStateAction<NodeDataType | undefined>>;
   loading: boolean;
   setLoading: Dispatch<SetStateAction<boolean>>;
   error: ErrorLike | undefined;

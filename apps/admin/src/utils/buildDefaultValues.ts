@@ -1,7 +1,10 @@
 import { allTypeCaster } from '@/atoms/FieldResolver/FieldResolver';
 import { GetItemByIdQuery } from '@/graphql/queries/items.generated';
 import { GetFolderQuery } from '@/graphql/queries/nodes.generated';
-import { GetTemplateByNodeIdQuery } from '@/graphql/queries/templates.generated';
+import {
+  GetTemplateByNodeIdQuery,
+  GetTemplateFieldByNodeIdQuery,
+} from '@/graphql/queries/templates.generated';
 import { KnownTypes } from '@/types/FieldType';
 
 export type TemplateDesignerForm = {
@@ -157,6 +160,60 @@ export function buildTemplateDesignerDefaultValues(
       fields: [],
     });
   }
+
+  return op;
+}
+
+export function buildTemplateFieldDefaultValues(
+  templateField?: Omit<NonNullable<GetTemplateFieldByNodeIdQuery['templateField']>, '__typename'>
+) {
+  if (!templateField) return undefined;
+
+  const op: Record<string, unknown> = {
+    id: templateField.id,
+
+    name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', templateField.node.name),
+
+    displayName: allTypeCaster(
+      KnownTypes.SINGLE_LINE_TEXT,
+      'STRING',
+      templateField.node.displayName
+    ),
+
+    description: allTypeCaster(
+      KnownTypes.MULTI_LINE_TEXT,
+      'STRING',
+      templateField.node.description
+    ),
+
+    sortOrder: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', templateField.node.sortOrder),
+
+    fieldTypeId: templateField.fieldType.id,
+
+    source: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', templateField.source),
+
+    defaultValue: allTypeCaster(
+      templateField.fieldType.name,
+      templateField.fieldType.storageType,
+      templateField.defaultValue
+    ),
+
+    isShared: allTypeCaster(KnownTypes.CHECKBOX, 'BOOLEAN', templateField.isShared),
+
+    isUnversioned: allTypeCaster(KnownTypes.CHECKBOX, 'BOOLEAN', templateField.isUnversioned),
+
+    isRequired: allTypeCaster(KnownTypes.CHECKBOX, 'BOOLEAN', templateField.isRequired),
+
+    regex: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', templateField.regex),
+
+    minLength: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', templateField.minLength),
+
+    maxLength: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', templateField.maxLength),
+
+    minValue: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', templateField.minValue),
+
+    maxValue: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', templateField.maxValue),
+  };
 
   return op;
 }

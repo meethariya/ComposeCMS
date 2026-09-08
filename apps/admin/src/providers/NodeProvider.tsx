@@ -1,7 +1,6 @@
 'use client';
 
-import { NodeContext } from '@/contexts/nodeContext';
-import { NodePropertiesFragment } from '@/graphql/queries/nodes.generated';
+import { NodeContext, NodeDataType } from '@/contexts/nodeContext';
 import { ErrorLike } from '@apollo/client';
 import { useState } from 'react';
 
@@ -10,7 +9,7 @@ interface Props {
 }
 
 export default function NodeProvider({ children }: Props) {
-  const [node, setNode] = useState<NodePropertiesFragment | undefined>(undefined);
+  const [node, setNode] = useState<NodeDataType | undefined>(undefined);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<ErrorLike | undefined>(undefined);
 

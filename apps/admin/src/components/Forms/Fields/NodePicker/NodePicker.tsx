@@ -1,10 +1,6 @@
 import ContentNode, { ContentNodeChildren, NodeClickEvent } from '@/atoms/ContentNode/ContentNode';
-import {
-  GetAllNodesDocument,
-  GetNodeDocument,
-  NodePropertiesFragment,
-  NodeType,
-} from '@/graphql/queries/nodes.generated';
+import { NodeDataType } from '@/contexts/nodeContext';
+import { GetAllNodesDocument, GetNodeDocument, NodeType } from '@/graphql/queries/nodes.generated';
 import FieldProps from '@/types/Fields/FieldProps';
 import { droplinkTypeCaster, multilistTypeCaster } from '@/utils/CastFieldType';
 import { useQuery } from '@apollo/client/react';
@@ -169,7 +165,7 @@ function NodeInput(props: NodeInputProps) {
 function NodeDialog(props: DialogProps) {
   const { open, setOpen, tempValue, setTempValue } = props;
 
-  function nodeClick(node: NodePropertiesFragment, event: MouseEvent<HTMLButtonElement>) {
+  function nodeClick(node: NodeDataType, event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
     event.stopPropagation();
 

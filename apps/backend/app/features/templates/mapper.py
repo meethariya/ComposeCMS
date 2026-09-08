@@ -31,7 +31,9 @@ def template_field_to_schema(template_field_model: TemplateField, has_children: 
         max_length=template_field_model.max_length,
         min_length=template_field_model.min_length,
         max_value=template_field_model.max_value,
-        min_value=template_field_model.min_value
+        min_value=template_field_model.min_value,
+        created_at=template_field_model.created_at,
+        updated_at=template_field_model.updated_at
     )
 
 def create_template_field_to_model(input: CreateTemplateFieldInput) -> TemplateField:

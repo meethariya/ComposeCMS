@@ -1,8 +1,8 @@
 'use client';
+import { NodeDataType } from '@/contexts/nodeContext';
 import {
   GetNodeChildrenDocument,
   GetNodeDocument,
-  NodePropertiesFragment,
   NodeType,
 } from '@/graphql/queries/nodes.generated';
 import { useQuery } from '@apollo/client/react';
@@ -13,15 +13,12 @@ import Typography from '@mui/material/Typography';
 import { memo, MouseEvent, useState } from 'react';
 import styles from './ContentNode.module.scss';
 
-export type NodeClickEvent = (
-  node: NodePropertiesFragment,
-  event: MouseEvent<HTMLButtonElement>
-) => void;
+export type NodeClickEvent = (node: NodeDataType, event: MouseEvent<HTMLButtonElement>) => void;
 
 type Props = {
   onClick: NodeClickEvent;
   path?: string;
-  node?: NodePropertiesFragment;
+  node?: NodeDataType;
   defaultExpanded?: boolean;
   depth?: number;
   hasHierarchy?: boolean;
@@ -155,10 +152,7 @@ export const ContentNodeChildren = memo(function ContentNodeChildren({
   );
 });
 
-function isNodeAllowed(
-  allowedNodeTypes?: Set<NodeType>,
-  node?: NodePropertiesFragment | null
-): boolean {
+function isNodeAllowed(allowedNodeTypes?: Set<NodeType>, node?: NodeDataType | null): boolean {
   if (!node) return false;
 
   if (!allowedNodeTypes || !allowedNodeTypes.size) return true;

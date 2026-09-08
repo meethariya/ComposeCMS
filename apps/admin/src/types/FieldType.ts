@@ -13,9 +13,9 @@ export enum KnownTypes {
   DROPTREE = 'droptree',
   MULTILIST = 'multilist',
   TREELIST = 'treelist',
+  IMAGE = 'image',
   // FILE = 'file',
   // GENERAL_LINK = 'general_link',
-  // IMAGE = 'image',
 }
 
 type FieldType = {

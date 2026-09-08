@@ -1,3 +1,5 @@
+import ImageValue from '@/types/Fields/Image';
+
 export function booleanTypeCaster(value: unknown): boolean | null {
   if (value === undefined || value === null) return null;
 
@@ -110,4 +112,27 @@ export function multilistTypeCaster(value: unknown): string[] | null {
   }
 
   return null;
+}
+
+export function imageTypeCaster(value: unknown): ImageValue | null {
+  if (typeof value !== 'object' || value === null) return null;
+
+  const record = value as Record<string, unknown>;
+  const source = record.source;
+  if (source !== 'url' && source !== 'base64') return null;
+
+  const stringOrNull = (property: string): string | null =>
+    typeof record[property] === 'string' ? record[property] : null;
+  const numberOrNull = (property: string): number | null =>
+    typeof record[property] === 'number' ? record[property] : null;
+
+  return {
+    source,
+    image_url: stringOrNull('image_url'),
+    image_base64: stringOrNull('image_base64'),
+    alt: stringOrNull('alt') ?? '',
+    width: numberOrNull('width'),
+    height: numberOrNull('height'),
+    ratio: numberOrNull('ratio'),
+  };
 }

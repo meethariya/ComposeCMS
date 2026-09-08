@@ -1,6 +1,7 @@
 import CheckboxField from '@/components/Forms/Fields/Checkbox/Checkbox';
 import DateField from '@/components/Forms/Fields/Date/Date';
 import DateTimeField from '@/components/Forms/Fields/DateTime/DateTime';
+import ImagePicker from '@/components/Forms/Fields/ImagePicker/ImagePicker';
 import NodePicker from '@/components/Forms/Fields/NodePicker/NodePicker';
 import NumberInput from '@/components/Forms/Fields/Number/Number';
 import RichText from '@/components/Forms/Fields/RichText/RichText';
@@ -16,6 +17,7 @@ import {
   dateTimeTypeCaster,
   dateTypeCaster,
   droplinkTypeCaster,
+  imageTypeCaster,
   multilistTypeCaster,
   numberTypeCaster,
   textTypeCaster,
@@ -110,9 +112,12 @@ const KNOWN_FIELDS: Record<KnownTypes, FieldDefinition> = {
     ),
     caster: multilistTypeCaster,
   },
+  image: {
+    component: (fieldProps: FieldProps) => <ImagePicker {...fieldProps} />,
+    caster: imageTypeCaster,
+  },
   // "file": FilePicker
   // "general_link": CustomLink
-  // "image": ImagePicker
 };
 
 const STORAGE_FIELDS: Record<StorageType, FieldDefinition> = {

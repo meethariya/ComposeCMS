@@ -1,9 +1,10 @@
 from .base import StorageType, BaseFieldType, ValidationConfig
-from typing import override, Any
+from typing import Literal, override, Any
 
 from pydantic import BaseModel, HttpUrl, ValidationError
 
 class ImageValue(BaseModel):
+    source: Literal["url", "base64"] = "url"
     image_url: HttpUrl | None
     image_base64: str | None
     alt: str

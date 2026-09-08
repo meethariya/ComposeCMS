@@ -1,6 +1,7 @@
 type ImageValue = {
-  imageUrl: string | null;
-  imageBase64: string | null;
+  source: 'url' | 'base64';
+  image_url: string | null;
+  image_base64: string | null;
   alt: string;
   width: number | null;
   height: number | null;

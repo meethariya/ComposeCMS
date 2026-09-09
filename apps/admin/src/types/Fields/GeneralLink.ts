@@ -3,7 +3,7 @@ import { UUID } from 'crypto';
 type GeneralLinkValue = {
   type: 'internal' | 'external';
   url: string | null;
-  referenceId: UUID | null;
+  reference_id: UUID | null;
   title: string;
   target: '_self' | '_blank' | '_parent' | '_top' | null;
 };

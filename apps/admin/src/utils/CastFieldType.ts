@@ -1,4 +1,5 @@
 import FileValue from '@/types/Fields/File';
+import GeneralLinkValue from '@/types/Fields/GeneralLink';
 import ImageValue from '@/types/Fields/Image';
 
 export function booleanTypeCaster(value: unknown): boolean | null {
@@ -156,5 +157,35 @@ export function fileTypeCaster(value: unknown): FileValue | null {
     filename,
     size: numberOrNull('size'),
     mime_type: stringOrNull('mime_type'),
+  };
+}
+
+export function generalLinkTypeCaster(value: unknown): GeneralLinkValue | null {
+  if (typeof value !== 'object' || value === null) return null;
+
+  const record = value as Record<string, unknown>;
+  const type = record.type;
+  if (type !== 'internal' && type !== 'external') return null;
+
+  const target = record.target;
+  if (
+    target !== null &&
+    target !== undefined &&
+    !['_self', '_blank', '_parent', '_top'].includes(target as string)
+  ) {
+    return null;
+  }
+
+  const referenceId = record.reference_id;
+  const isUuid =
+    typeof referenceId === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(referenceId);
+
+  return {
+    type,
+    url: typeof record.url === 'string' ? record.url : null,
+    reference_id: isUuid ? (referenceId as unknown as GeneralLinkValue['reference_id']) : null,
+    title: typeof record.title === 'string' ? record.title : '',
+    target: (target as GeneralLinkValue['target']) ?? null,
   };
 }

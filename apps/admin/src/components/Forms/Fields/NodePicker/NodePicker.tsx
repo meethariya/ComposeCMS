@@ -282,7 +282,7 @@ function NodeDialog(props: DialogProps) {
   );
 }
 
-function NodePickerTree({
+export function NodePickerTree({
   path,
   onClick,
   hasHierarchy,

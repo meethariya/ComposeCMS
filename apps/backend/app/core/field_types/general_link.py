@@ -24,8 +24,18 @@ class GeneralLinkField(BaseFieldType):
         if not isinstance(value, dict):
             raise ValueError("Expected a dictionary for general link field.")
 
+        normalized_value = value.copy()
+        reference_id = normalized_value.get("reference_id")
+        if isinstance(reference_id, str):
+            try:
+                normalized_value["reference_id"] = UUID(reference_id)
+            except ValueError:
+                pass
+
         try:
-            gl_value = GeneralLinkValue.model_validate(value, strict=True, extra="forbid", by_name=True)
+            gl_value = GeneralLinkValue.model_validate(
+                normalized_value, strict=True, extra="forbid", by_name=True
+            )
         except ValidationError as e:
             raise ValueError(f"Invalid general link value: {e}")
 

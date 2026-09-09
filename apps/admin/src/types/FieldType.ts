@@ -15,7 +15,7 @@ export enum KnownTypes {
   TREELIST = 'treelist',
   IMAGE = 'image',
   FILE = 'file',
-  // GENERAL_LINK = 'general_link',
+  GENERAL_LINK = 'general_link',
 }
 
 type FieldType = {

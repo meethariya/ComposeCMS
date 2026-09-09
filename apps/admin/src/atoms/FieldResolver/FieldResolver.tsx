@@ -3,6 +3,7 @@ import DateField from '@/components/Forms/Fields/Date/Date';
 import DateTimeField from '@/components/Forms/Fields/DateTime/DateTime';
 import FilePicker from '@/components/Forms/Fields/FilePicker/FilePicker';
 import ImagePicker from '@/components/Forms/Fields/ImagePicker/ImagePicker';
+import LinkPicker from '@/components/Forms/Fields/LinkPicker/LinkPicker';
 import NodePicker from '@/components/Forms/Fields/NodePicker/NodePicker';
 import NumberInput from '@/components/Forms/Fields/Number/Number';
 import RichText from '@/components/Forms/Fields/RichText/RichText';
@@ -19,6 +20,7 @@ import {
   dateTypeCaster,
   droplinkTypeCaster,
   fileTypeCaster,
+  generalLinkTypeCaster,
   imageTypeCaster,
   multilistTypeCaster,
   numberTypeCaster,
@@ -122,7 +124,10 @@ const KNOWN_FIELDS: Record<KnownTypes, FieldDefinition> = {
     component: (fieldProps: FieldProps) => <FilePicker {...fieldProps} />,
     caster: fileTypeCaster,
   },
-  // "general_link": CustomLink
+  general_link: {
+    component: (fieldProps: FieldProps) => <LinkPicker {...fieldProps} />,
+    caster: generalLinkTypeCaster,
+  },
 };
 
 const STORAGE_FIELDS: Record<StorageType, FieldDefinition> = {

@@ -23,10 +23,12 @@ export type NodePropertiesFragment = {
   path: string;
   nodeType: Types.NodeType;
   hasChildren: boolean;
+  parentId: string | null;
 };
 
 export type GetNodeQueryVariables = Exact<{
-  path: string;
+  path?: string | null | undefined;
+  id?: string | null | undefined;
 }>;
 
 export type GetNodeQuery = {
@@ -37,6 +39,7 @@ export type GetNodeQuery = {
     path: string;
     nodeType: Types.NodeType;
     hasChildren: boolean;
+    parentId: string | null;
   } | null;
 };
 
@@ -55,6 +58,7 @@ export type GetNodeChildrenQuery = {
       path: string;
       nodeType: Types.NodeType;
       hasChildren: boolean;
+      parentId: string | null;
     }>;
   } | null;
 };
@@ -107,10 +111,12 @@ export const GetNodeDocument = {
         {
           kind: 'VariableDefinition',
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'path' } },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
-          },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
         },
       ],
       selectionSet: {
@@ -124,6 +130,11 @@ export const GetNodeDocument = {
                 kind: 'Argument',
                 name: { kind: 'Name', value: 'path' },
                 value: { kind: 'Variable', name: { kind: 'Name', value: 'path' } },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
               },
             ],
             selectionSet: {
@@ -148,6 +159,7 @@ export const GetNodeDocument = {
           { kind: 'Field', name: { kind: 'Name', value: 'path' } },
           { kind: 'Field', name: { kind: 'Name', value: 'nodeType' } },
           { kind: 'Field', name: { kind: 'Name', value: 'hasChildren' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'parentId' } },
         ],
       },
     },
@@ -215,6 +227,7 @@ export const GetNodeChildrenDocument = {
           { kind: 'Field', name: { kind: 'Name', value: 'path' } },
           { kind: 'Field', name: { kind: 'Name', value: 'nodeType' } },
           { kind: 'Field', name: { kind: 'Name', value: 'hasChildren' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'parentId' } },
         ],
       },
     },

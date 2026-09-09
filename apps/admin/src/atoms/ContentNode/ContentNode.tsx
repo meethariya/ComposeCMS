@@ -14,9 +14,14 @@ import { memo, MouseEvent, useState } from 'react';
 import styles from './ContentNode.module.scss';
 
 export type NodeClickEvent = (node: NodeDataType, event: MouseEvent<HTMLButtonElement>) => void;
+export type NodeContextClickEvent = (
+  node: NodeDataType,
+  event: MouseEvent<HTMLButtonElement>
+) => void;
 
 type Props = {
   onClick: NodeClickEvent;
+  onContextClick?: NodeContextClickEvent;
   path?: string;
   node?: NodeDataType;
   defaultExpanded?: boolean;
@@ -84,6 +89,10 @@ export default function ContentNode(props: Props) {
           <button
             className={`${styles.nodeButton}`}
             onClick={(e) => props.onClick(node, e)}
+            aria-haspopup={!!props.onContextClick ? 'menu' : 'false'}
+            onContextMenu={(e) =>
+              props.onContextClick ? props.onContextClick(node, e) : undefined
+            }
             disabled={!allowedNode}
             title={!allowedNode ? `Node type: ${node.nodeType} is not allowed` : node.path}
           >
@@ -100,6 +109,7 @@ export default function ContentNode(props: Props) {
             onClick={props.onClick}
             hasHierarchy={props.hasHierarchy ?? false}
             allowedNodeTypes={props.allowedNodeTypes}
+            onContextClick={props.onContextClick}
           />
         </ul>
       )}
@@ -111,12 +121,14 @@ export const ContentNodeChildren = memo(function ContentNodeChildren({
   parentId,
   depth,
   onClick,
+  onContextClick,
   hasHierarchy,
   allowedNodeTypes,
 }: {
   parentId: string;
   depth: number;
   onClick: NodeClickEvent;
+  onContextClick?: NodeContextClickEvent;
   hasHierarchy: boolean;
   allowedNodeTypes?: Set<NodeType>;
 }) {
@@ -144,6 +156,7 @@ export const ContentNodeChildren = memo(function ContentNodeChildren({
           path={child.path}
           depth={depth}
           onClick={onClick}
+          onContextClick={onContextClick}
           hasHierarchy={hasHierarchy}
           allowedNodeTypes={allowedNodeTypes}
         />

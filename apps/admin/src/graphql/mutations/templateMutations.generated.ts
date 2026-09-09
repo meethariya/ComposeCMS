@@ -68,6 +68,7 @@ export type ExtendedNodePropertiesFragment = {
   path: string;
   nodeType: Types.NodeType;
   hasChildren: boolean;
+  parentId: string | null;
 };
 
 export type UpdateTemplateMutationVariables = Exact<{
@@ -89,6 +90,7 @@ export type UpdateTemplateMutation = {
       path: string;
       nodeType: Types.NodeType;
       hasChildren: boolean;
+      parentId: string | null;
     };
     baseTemplates: Array<{
       __typename: 'Template';
@@ -267,6 +269,7 @@ export const UpdateTemplateDocument = {
           { kind: 'Field', name: { kind: 'Name', value: 'path' } },
           { kind: 'Field', name: { kind: 'Name', value: 'nodeType' } },
           { kind: 'Field', name: { kind: 'Name', value: 'hasChildren' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'parentId' } },
         ],
       },
     },

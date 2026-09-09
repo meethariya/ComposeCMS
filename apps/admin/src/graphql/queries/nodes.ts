@@ -20,12 +20,13 @@ export const NODE_PROPERTIES = gql`
     path
     nodeType
     hasChildren
+    parentId
   }
 `;
 
 export const GET_NODE = gql`
-  query GetNode($path: String!) {
-    node(path: $path) {
+  query GetNode($path: String, $id: UUID) {
+    node(path: $path, id: $id) {
       ...NodeProperties
     }
   }

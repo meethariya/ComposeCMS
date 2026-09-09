@@ -74,7 +74,7 @@ class NodeMutation:
     async def copy_node(
         self,
         info: Info["Context"],
-        item_id: UUID,
+        node_id: UUID,
         parent_id: UUID
     ) -> NodeTypeType:
-        return await info.context.services.copy.copy(item_id, parent_id)
+        return await info.context.services.copy.copy(node_id, parent_id)

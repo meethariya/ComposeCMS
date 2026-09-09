@@ -2,6 +2,15 @@
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+export type CreateNodeInput = {
+  description?: string | null | undefined;
+  displayName?: string | null | undefined;
+  name: string;
+  nodeType?: NodeType | null | undefined;
+  parentId?: string | null | undefined;
+  sortOrder?: number | null | undefined;
+};
+
 export type NodeType =
   | 'FOLDER'
   | 'ITEM'
@@ -92,7 +101,37 @@ export type UpdateNodeMutationVariables = Exact<{
 
 export type UpdateNodeMutation = { updateNode: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number, path: string } | null };
 
-export type ExtendedNodePropertiesFragment = { __typename: 'Node', name: string, description: string | null, sortOrder: number, id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean };
+export type CopyNodeMutationVariables = Exact<{
+  nodeId: string;
+  parentId: string;
+}>;
+
+
+export type CopyNodeMutation = { copyNode: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } };
+
+export type MoveNodeMutationVariables = Exact<{
+  nodeId: string;
+  parentId: string;
+}>;
+
+
+export type MoveNodeMutation = { moveNode: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } };
+
+export type DeleteNodeMutationVariables = Exact<{
+  id: string;
+}>;
+
+
+export type DeleteNodeMutation = { deleteNode: boolean };
+
+export type CreateNodeMutationVariables = Exact<{
+  input: CreateNodeInput;
+}>;
+
+
+export type CreateNodeMutation = { createNode: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } };
+
+export type ExtendedNodePropertiesFragment = { __typename: 'Node', name: string, description: string | null, sortOrder: number, id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null };
 
 export type UpdateTemplateMutationVariables = Exact<{
   id: string;
@@ -100,7 +139,7 @@ export type UpdateTemplateMutationVariables = Exact<{
 }>;
 
 
-export type UpdateTemplateMutation = { updateTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', name: string, description: string | null, sortOrder: number, id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean }, baseTemplates: Array<{ __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } }> } | null };
+export type UpdateTemplateMutation = { updateTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', name: string, description: string | null, sortOrder: number, id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null }, baseTemplates: Array<{ __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } }> } | null };
 
 export type TemplateDesignerMutationVariables = Exact<{
   input: TemplateDesignerInput;
@@ -137,21 +176,22 @@ export type GetItemMetaDataQuery = { item: { __typename: 'Item', id: string, cre
 
 export type NodeMetadataFragment = { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null };
 
-export type NodePropertiesFragment = { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean };
+export type NodePropertiesFragment = { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null };
 
 export type GetNodeQueryVariables = Exact<{
-  path: string;
+  path?: string | null | undefined;
+  id?: string | null | undefined;
 }>;
 
 
-export type GetNodeQuery = { node: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean } | null };
+export type GetNodeQuery = { node: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } | null };
 
 export type GetNodeChildrenQueryVariables = Exact<{
   id: string;
 }>;
 
 
-export type GetNodeChildrenQuery = { node: { __typename: 'Node', id: string, children: Array<{ __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean }> } | null };
+export type GetNodeChildrenQuery = { node: { __typename: 'Node', id: string, children: Array<{ __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null }> } | null };
 
 export type GetFolderQueryVariables = Exact<{
   id?: string | null | undefined;

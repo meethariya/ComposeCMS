@@ -94,6 +94,15 @@ class ItemService(CopyableService):
         item_model = item_input_to_model(item)
         item_model.node = node
 
+        template = await self.template_util.template_repository.get_by_id(item.template_id)
+        if not template:
+            template = await self.template_util.get_template_by_node_id(item.template_id)
+            if not template:
+                raise ValueError("Template field not found.")
+            template = template[0]
+            item_model.template_id = template.id
+        item_model.template = template
+
         # create item
         item_model = await self.item_repository.create(item_model)
 
@@ -270,7 +279,9 @@ class ItemFieldService:
 
         template_field = await self.template_field_repository.get_by_id(item_field.template_field_id)
         if not template_field:
-            raise ValueError("Template field not found.")
+            template_field = await self.template_field_repository.get_by_node_id(item_field.template_field_id)
+            if not template_field:
+                raise ValueError("Template field not found.")
 
         item_field.value = await _validated_value(template_field, item_field.value)
 

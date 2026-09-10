@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, override
 from sqlalchemy.orm import selectinload
 
 from app.core.CopyableService import CopyableService, CopyContext
+from app.features.templates.models import Template, TemplateField
 
 from .models import Node
 from .util import NodeUtil
@@ -25,6 +26,32 @@ class NodeService(CopyableService):
         node_model = create_input_to_model(node)
 
         node_model = await self.node_util.create_node(node_model)
+
+        # create object based on node_type
+        other_obj: Template | TemplateField | None = None
+        if node_model.node_type == "template":
+            other_obj = Template(node=node_model)
+        elif node_model.node_type == "template_field":
+            all_field_types = await self.node_util.get_all_field_types()
+            if len(all_field_types) == 0:
+                raise ValueError("No field type available")
+            default_field_type_id = all_field_types[0].id
+            other_obj = TemplateField(
+                field_type_id=default_field_type_id,
+                node = node_model,
+                source=None,
+                default_value=None,
+                is_shared=None,
+                is_unversioned=None,
+                is_required=None,
+                regex=None,
+                max_length=None,
+                min_length=None,
+                max_value=None,
+                min_value=None
+            )
+        if other_obj is not None:
+            self.node_repository.db.add(other_obj)
 
         await self.node_repository.db.commit()
         return model_to_schema(node_model)

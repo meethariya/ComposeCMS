@@ -7,6 +7,7 @@ from strawberry import UNSET
 
 from app.core import validate_node_name
 from app.core.field_types.base import NodeType
+from app.features.field_types.repository import FieldTypeRepository
 
 from .graphql import UpdateNodeInput
 from .repository import NodeRepository
@@ -15,8 +16,9 @@ from .models import Node
 T = TypeVar("T")
 
 class NodeUtil:
-    def __init__(self, node_repository: NodeRepository):
+    def __init__(self, node_repository: NodeRepository, field_type_repository: FieldTypeRepository):
         self.node_repository = node_repository
+        self.field_type_repository = field_type_repository
         self.ALLOWED_PARENT_TYPES: dict[NodeType, set[NodeType]] = {
             NodeType.TEMPLATE_FIELD_GROUP: {NodeType.TEMPLATE},
             NodeType.TEMPLATE_FIELD: {NodeType.TEMPLATE_FIELD_GROUP},
@@ -220,3 +222,6 @@ class NodeUtil:
             return True
 
         return parent_type in allowed_parents
+
+    async def get_all_field_types(self):
+        return await self.field_type_repository.get_all()

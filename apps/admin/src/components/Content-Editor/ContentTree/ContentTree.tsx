@@ -1,25 +1,38 @@
 'use client';
 
 import ContentNode from '@/atoms/ContentNode/ContentNode';
+import { NodePickerTree } from '@/components/Forms/Fields/NodePicker/NodePicker';
 import { NodeDataType, useNodeContext } from '@/contexts/nodeContext';
+import { CreateItemDocument } from '@/graphql/mutations/itemMutations.generated';
 import {
   CopyNodeDocument,
+  CreateNodeDocument,
   DeleteNodeDocument,
   MoveNodeDocument,
   UpdateNodeDocument,
 } from '@/graphql/mutations/nodeMutations.generated';
-import { GetNodeChildrenDocument, GetNodeDocument } from '@/graphql/queries/nodes.generated';
+import {
+  GetNodeChildrenDocument,
+  GetNodeDocument,
+  NodeType,
+} from '@/graphql/queries/nodes.generated';
 import ClipboardData from '@/types/ClipboardDataType';
 import { ErrorLike } from '@apollo/client';
 import { useApolloClient, useMutation } from '@apollo/client/react';
 import AddIcon from '@mui/icons-material/Add';
+import AddBoxIcon from '@mui/icons-material/AddBox';
+import ArticleIcon from '@mui/icons-material/Article';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import ContentCutIcon from '@mui/icons-material/ContentCut';
 import ContentPasteIcon from '@mui/icons-material/ContentPaste';
 import DeleteIcon from '@mui/icons-material/Delete';
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline';
+import FolderIcon from '@mui/icons-material/Folder';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import { Button, DialogActions, TextField, Typography } from '@mui/material';
+import TextFieldsIcon from '@mui/icons-material/TextFields';
+import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
+import { Box, Button, DialogActions, ListItemText, TextField, Typography } from '@mui/material';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -29,8 +42,30 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import { OverridableComponent } from '@mui/material/OverridableComponent';
 import { SvgIconTypeMap } from '@mui/material/SvgIcon';
-import { Dispatch, JSX, MouseEvent, SetStateAction, useState } from 'react';
+import { Dispatch, JSX, MouseEvent, SetStateAction, useCallback, useMemo, useState } from 'react';
 import styles from './ContentTree.module.scss';
+
+type NodeContextMenuState = {
+  node: NodeDataType;
+  mouseX: number;
+  mouseY: number;
+};
+
+type MenuItemProps = {
+  cta: (e: MouseEvent<HTMLLIElement, globalThis.MouseEvent>) => void | Promise<void>;
+  Icon: OverridableComponent<SvgIconTypeMap>;
+  label: string;
+  disabled?: boolean;
+  openSubMenu?: boolean;
+};
+
+const ALLOWED_CREATE_OPTIONS: Record<NodeType, NodeType[]> = {
+  FOLDER: ['FOLDER', 'TEMPLATE', 'ITEM'],
+  ITEM: ['FOLDER', 'ITEM'],
+  TEMPLATE: ['TEMPLATE_FIELD_GROUP'],
+  TEMPLATE_FIELD_GROUP: ['TEMPLATE_FIELD'],
+  TEMPLATE_FIELD: [],
+};
 
 async function getClipboardNode() {
   try {
@@ -45,24 +80,13 @@ async function getClipboardNode() {
   }
 }
 
-type NodeContextMenuState = {
-  node: NodeDataType;
-  mouseX: number;
-  mouseY: number;
-};
-
-type MenuItemProps = {
-  cta: () => void;
-  Icon: OverridableComponent<SvgIconTypeMap>;
-  label: string;
-  disabled?: boolean;
-};
-
 export default function ContentTree() {
   const [contextMenu, setContextMenu] = useState<NodeContextMenuState | null>(null);
   const [canPasteNode, setCanPasteNode] = useState(false);
   const [deleteDialogOpen, setDeletedialogOpen] = useState(false);
   const [renameDialogOpen, setRenameDialogOpen] = useState(false);
+  const [createNodeType, setCreateNodeType] = useState<NodeType | null>(null);
+  const [insertAnchorEl, setInsertAnchorEl] = useState<HTMLElement | null>(null);
 
   const nodeContext = useNodeContext();
 
@@ -70,6 +94,8 @@ export default function ContentTree() {
 
   const [copyNodeMutation, { loading: copyLoading }] = useMutation(CopyNodeDocument);
   const [moveNodeMutation, { loading: moveLoading }] = useMutation(MoveNodeDocument);
+  const [createNodeMutation, { loading: createLoading }] = useMutation(CreateNodeDocument);
+  const [createItemMutation, { loading: createItemLoading }] = useMutation(CreateItemDocument);
 
   function loadData(node: NodeDataType, event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
@@ -80,26 +106,29 @@ export default function ContentTree() {
     nodeContext.setNode(node);
   }
 
-  async function refetchNodeQueries(nodeIds: readonly string[]) {
-    const uniqueNodeIds = [...new Set(nodeIds.filter(Boolean))];
+  const refetchNodeQueries = useCallback(
+    async (nodeIds: readonly string[]) => {
+      const uniqueNodeIds = [...new Set(nodeIds.filter(Boolean))];
 
-    if (!uniqueNodeIds.length) return;
+      if (!uniqueNodeIds.length) return;
 
-    await Promise.all(
-      uniqueNodeIds.flatMap((id) => [
-        client.query({
-          query: GetNodeDocument,
-          variables: { id },
-          fetchPolicy: 'network-only',
-        }),
-        client.query({
-          query: GetNodeChildrenDocument,
-          variables: { id },
-          fetchPolicy: 'network-only',
-        }),
-      ])
-    );
-  }
+      await Promise.all(
+        uniqueNodeIds.flatMap((id) => [
+          client.query({
+            query: GetNodeDocument,
+            variables: { id },
+            fetchPolicy: 'network-only',
+          }),
+          client.query({
+            query: GetNodeChildrenDocument,
+            variables: { id },
+            fetchPolicy: 'network-only',
+          }),
+        ])
+      );
+    },
+    [client]
+  );
 
   async function copyNode(nodeId: string, parentId: string) {
     try {
@@ -167,7 +196,6 @@ export default function ContentTree() {
     });
   };
 
-  const handleCreate = () => {};
   const handleRename = () => {
     if (contextMenu) setRenameDialogOpen(true);
   };
@@ -237,6 +265,95 @@ export default function ContentTree() {
     setDeletedialogOpen(true);
   };
 
+  const handleCreateNode = useCallback(
+    async (nodeType: NodeType, name: string) => {
+      if (!contextMenu) return false;
+
+      const result = await createNodeMutation({
+        variables: {
+          input: {
+            parentId: contextMenu.node.id,
+            name,
+            nodeType,
+          },
+        },
+      });
+
+      if (result.error) {
+        console.warn(result.error);
+        return false;
+      }
+
+      await refetchNodeQueries([contextMenu.node.id]);
+      handleClose();
+      return true;
+    },
+    [contextMenu, createNodeMutation, refetchNodeQueries]
+  );
+
+  const handleCreateItem = useCallback(
+    async (nodeType: NodeType, name: string, templateId: string) => {
+      if (!contextMenu) return false;
+
+      const result = await createItemMutation({
+        variables: {
+          input: {
+            node: {
+              name,
+              nodeType,
+              parentId: contextMenu.node.id,
+            },
+            templateId: templateId,
+          },
+        },
+      });
+      if (result.error) {
+        console.warn(result.error);
+        return false;
+      }
+
+      await refetchNodeQueries([contextMenu.node.id]);
+      handleClose();
+      return true;
+    },
+    [contextMenu, createItemMutation, refetchNodeQueries]
+  );
+
+  const openCreateDialog = useCallback((nodeType: NodeType) => {
+    setCreateNodeType(nodeType);
+    setInsertAnchorEl(null);
+  }, []);
+
+  const optionsByNodeType: Record<NodeType, MenuItemProps> = useMemo(() => {
+    return {
+      FOLDER: {
+        cta: () => openCreateDialog('FOLDER'),
+        Icon: FolderIcon,
+        label: 'Folder',
+      },
+      ITEM: {
+        cta: () => openCreateDialog('ITEM'),
+        Icon: AddBoxIcon,
+        label: 'Item',
+      },
+      TEMPLATE: {
+        cta: () => openCreateDialog('TEMPLATE'),
+        Icon: ArticleIcon,
+        label: 'Template',
+      },
+      TEMPLATE_FIELD: {
+        cta: () => openCreateDialog('TEMPLATE_FIELD'),
+        Icon: TextFieldsIcon,
+        label: 'Field',
+      },
+      TEMPLATE_FIELD_GROUP: {
+        cta: () => openCreateDialog('TEMPLATE_FIELD_GROUP'),
+        Icon: ViewAgendaIcon,
+        label: 'Field Group',
+      },
+    };
+  }, [openCreateDialog]);
+
   return (
     <aside className={styles.tree}>
       <ul className={styles.rootList}>
@@ -273,7 +390,18 @@ export default function ContentTree() {
           },
         }}
       >
-        <RenderMenuItem cta={handleCreate} Icon={AddIcon} label="Create" />
+        <RenderMenuItem
+          cta={(e) => setInsertAnchorEl(e.currentTarget as HTMLElement)}
+          Icon={AddIcon}
+          label="Insert"
+          openSubMenu
+          disabled={
+            !contextMenu ||
+            !ALLOWED_CREATE_OPTIONS[contextMenu.node.nodeType].length ||
+            createLoading ||
+            createItemLoading
+          }
+        />
         <RenderMenuItem cta={handleRename} Icon={DriveFileRenameOutlineIcon} label="Rename" />
         <RenderMenuItem cta={handleRefresh} Icon={RefreshIcon} label="Refresh" />
         <Divider />
@@ -296,6 +424,66 @@ export default function ContentTree() {
 
         <RenderMenuItem cta={handleDelete} Icon={DeleteIcon} label="Delete" />
       </Menu>
+      <Menu
+        anchorEl={insertAnchorEl}
+        open={Boolean(insertAnchorEl)}
+        onClose={() => setInsertAnchorEl(null)}
+        anchorOrigin={{
+          vertical: 'top',
+          horizontal: 'right',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'left',
+        }}
+        slotProps={{
+          paper: {
+            sx: {
+              minWidth: 130,
+            },
+          },
+          list: {
+            dense: true,
+            sx: {
+              py: 0.25,
+            },
+          },
+        }}
+      >
+        {contextMenu &&
+          ALLOWED_CREATE_OPTIONS[contextMenu.node.nodeType].map((nodeType) => {
+            const option = optionsByNodeType[nodeType];
+            return (
+              <RenderMenuItem
+                key={nodeType}
+                cta={option.cta}
+                Icon={option.Icon}
+                label={option.label}
+                openSubMenu={option.openSubMenu}
+                disabled={createLoading || createItemLoading}
+              />
+            );
+          })}
+      </Menu>
+      <CreateNodeDialog
+        key={createNodeType ?? 'create-node-dialog'}
+        nodeType={createNodeType}
+        open={createNodeType !== null}
+        loading={createLoading || createItemLoading}
+        onClose={() => setCreateNodeType(null)}
+        onSubmit={async (name, templateId) => {
+          if (!createNodeType) return;
+
+          const created =
+            createNodeType === 'ITEM'
+              ? templateId
+                ? await handleCreateItem(createNodeType, name, templateId)
+                : false
+              : await handleCreateNode(createNodeType, name);
+
+          if (created) setCreateNodeType(null);
+        }}
+      />
       <ConfirmNodeDeleteDialog
         node={contextMenu?.node}
         open={deleteDialogOpen}
@@ -315,7 +503,100 @@ export default function ContentTree() {
   );
 }
 
-function RenderMenuItem({ cta, Icon, label, disabled }: MenuItemProps): JSX.Element {
+function CreateNodeDialog(props: {
+  open: boolean;
+  loading: boolean;
+  nodeType: NodeType | null;
+  onClose: () => void;
+  onSubmit: (name: string, templateId?: string) => Promise<void>;
+}) {
+  const [name, setName] = useState('');
+  const [nodeSelected, setNodeSelected] = useState<NodeDataType | null>(null);
+
+  const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const trimmedName = name.trim();
+    if (!trimmedName || props.loading || (props.nodeType === 'ITEM' && !nodeSelected)) return;
+
+    await props.onSubmit(trimmedName, nodeSelected ? nodeSelected.id : undefined);
+  };
+
+  if (!props.nodeType) return null;
+
+  return (
+    <Dialog
+      open={props.open}
+      onClose={props.onClose}
+      maxWidth={false}
+      slotProps={{
+        paper: {
+          sx: {
+            width: 'min(22rem, calc(100vw - 2rem))',
+          },
+        },
+      }}
+    >
+      <form onSubmit={handleSubmit}>
+        <DialogTitle>Create {getNodeTypeLabel(props.nodeType)}</DialogTitle>
+        <DialogContent sx={{ p: '1rem !important' }}>
+          <TextField
+            autoFocus
+            fullWidth
+            size="small"
+            label="Name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            disabled={props.loading}
+            required
+          />
+          {props.nodeType === 'ITEM' && (
+            <Box sx={{ mt: 2 }}>
+              <Typography variant="subtitle2" gutterBottom>
+                Template
+              </Typography>
+              <NodePickerTree
+                path={(process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root') + '/templates'}
+                hasHierarchy
+                allowedNodeTypes={new Set<NodeType>(['TEMPLATE'])}
+                onClick={(node, event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setNodeSelected(node);
+                }}
+              />
+              <Typography variant="body2" sx={{ mt: 1 }}>
+                {nodeSelected ? `Selected: ${nodeSelected.displayName}` : 'No template selected'}
+              </Typography>
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={props.onClose} disabled={props.loading}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={props.loading || !name.trim() || (props.nodeType === 'ITEM' && !nodeSelected)}
+          >
+            Create
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
+}
+
+function getNodeTypeLabel(nodeType: NodeType) {
+  return nodeType
+    .toLowerCase()
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function RenderMenuItem({ cta, Icon, label, disabled, openSubMenu }: MenuItemProps): JSX.Element {
   return (
     <MenuItem
       onClick={cta}
@@ -337,7 +618,8 @@ function RenderMenuItem({ cta, Icon, label, disabled }: MenuItemProps): JSX.Elem
       >
         <Icon sx={{ fontSize: 14 }} />
       </ListItemIcon>
-      {label}
+      <ListItemText>{label}</ListItemText>
+      {openSubMenu && <ChevronRightIcon fontSize="small" />}
     </MenuItem>
   );
 }

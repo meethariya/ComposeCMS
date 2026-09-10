@@ -51,7 +51,10 @@ class ServiceFactory:
     @property
     def node_util(self) -> NodeUtil:
         if self._node_util is None:
-            self._node_util = NodeUtil(self._node_repo)
+            self._node_util = NodeUtil(
+                self._node_repo,
+                self._field_type_repo
+            )
 
         return self._node_util
 

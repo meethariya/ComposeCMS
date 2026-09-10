@@ -6,6 +6,20 @@ export type Incremental<T> =
 import * as Types from '../../types/__generated__/graphql';
 
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
+export type CreateNodeInput = {
+  description?: string | null | undefined;
+  displayName?: string | null | undefined;
+  name: string;
+  nodeType?: NodeType | null | undefined;
+  parentId?: string | null | undefined;
+  sortOrder?: number | null | undefined;
+};
+
+export type ItemInput = {
+  node: CreateNodeInput;
+  templateId: string;
+};
+
 export type NodeType = 'FOLDER' | 'ITEM' | 'TEMPLATE' | 'TEMPLATE_FIELD' | 'TEMPLATE_FIELD_GROUP';
 
 export type StorageType = 'BOOLEAN' | 'DATETIME' | 'FLOAT' | 'INTEGER' | 'JSON' | 'STRING' | 'UUID';
@@ -95,6 +109,26 @@ export type UpdateItemMutation = {
       }>;
     }>;
   } | null;
+};
+
+export type CreateItemMutationVariables = Exact<{
+  input: Types.ItemInput;
+}>;
+
+export type CreateItemMutation = {
+  createItem: {
+    __typename: 'Item';
+    id: string;
+    node: {
+      __typename: 'Node';
+      id: string;
+      displayName: string;
+      path: string;
+      nodeType: Types.NodeType;
+      hasChildren: boolean;
+      parentId: string | null;
+    };
+  };
 };
 
 export const UpdateItemDocument = {
@@ -300,3 +334,71 @@ export const UpdateItemDocument = {
     },
   ],
 } as unknown as DocumentNode<UpdateItemMutation, UpdateItemMutationVariables>;
+export const CreateItemDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'CreateItem' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ItemInput' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'createItem' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'node' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'FragmentSpread', name: { kind: 'Name', value: 'NodeProperties' } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'NodeProperties' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'Node' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'path' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'nodeType' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'hasChildren' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'parentId' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<CreateItemMutation, CreateItemMutationVariables>;

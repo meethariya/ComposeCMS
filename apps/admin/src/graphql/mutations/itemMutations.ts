@@ -1,4 +1,5 @@
 import { gql } from '@apollo/client';
+import { NODE_PROPERTIES } from '../queries/nodes';
 
 export const UPDATE_ITEM = gql`
   mutation UpdateItem($itemNodeId: UUID!, $input: UpdateItemInput!) {
@@ -66,4 +67,16 @@ export const UPDATE_ITEM = gql`
       }
     }
   }
+`;
+
+export const CREATE_ITEM = gql`
+  mutation CreateItem($input: ItemInput!) {
+    createItem(input: $input) {
+      id
+      node {
+        ...NodeProperties
+      }
+    }
+  }
+  ${NODE_PROPERTIES}
 `;

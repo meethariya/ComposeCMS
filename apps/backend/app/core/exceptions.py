@@ -18,14 +18,14 @@ class ComposeCMSException(GraphQLError):
 
 class NotFoundError(ComposeCMSException):
     def __init__(self, message: str, **extensions):
-        super().__init__(message, code="NOT_FOUND", extensions=extensions)
+        super().__init__(message, code="NOT_FOUND", **extensions)
 
 
 class ValidationError(ComposeCMSException):
     def __init__(self, message: str, **extensions):
-        super().__init__(message, code="VALIDATION_ERROR", extensions=extensions)
+        super().__init__(message, code="VALIDATION_ERROR", **extensions)
 
 
 class ConflictError(ComposeCMSException):
     def __init__(self, message: str, **extensions):
-        super().__init__(message, code="CONFLICT", extensions=extensions)
+        super().__init__(message, code="CONFLICT", **extensions)

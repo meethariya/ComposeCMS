@@ -6,7 +6,7 @@ import {
 } from '@/graphql/mutations/templateMutations.generated';
 import useSaveShortcut from '@/hooks/useSaveShortcut';
 import { buildTemplateFieldDefaultValues } from '@/utils/buildDefaultValues';
-import { ErrorLike } from '@apollo/client';
+import { showError, showSuccess } from '@/utils/snackbar';
 import { useMutation } from '@apollo/client/react';
 import { Button } from '@mui/material';
 import { useCallback } from 'react';
@@ -43,7 +43,7 @@ const buildUpdateInput = (
 export default function NodeEditorSubmit() {
   const { node, setNode } = useNodeContext();
 
-  const { control, handleSubmit, reset, getValues } = useFormContext();
+  const { control, handleSubmit, reset } = useFormContext();
 
   const [updateTemplateFieldMutation, { loading }] = useMutation(UpdateTemplateFieldDocument);
 
@@ -65,7 +65,7 @@ export default function NodeEditorSubmit() {
         });
 
         if (result.error) {
-          console.warn(result.error);
+          showError(result.error);
           return;
         }
 
@@ -88,12 +88,14 @@ export default function NodeEditorSubmit() {
             nodeType: oldNode.nodeType,
             hasChildren: oldNode.hasChildren,
             path: updatedField.node.path,
+            parentId: oldNode.parentId,
           };
 
           return newNode;
         });
+        showSuccess(`${node.displayName} updated`);
       } catch (error) {
-        console.warn(error as ErrorLike);
+        showError(error);
       }
     },
     [dirtyFields, node, reset, setNode, updateTemplateFieldMutation]
@@ -110,19 +112,7 @@ export default function NodeEditorSubmit() {
       <Button variant="contained" type="button" onClick={submit} disabled={!isDirty || loading}>
         {loading ? 'Saving...' : 'Save'}
       </Button>
-      <Button
-        variant="outlined"
-        type="button"
-        onClick={() => {
-          let vals = getValues();
-
-          console.log({ vals });
-          reset();
-          vals = getValues();
-          console.log({ vals });
-        }}
-        disabled={!isDirty || loading}
-      >
+      <Button variant="outlined" type="button" onClick={reset} disabled={!isDirty || loading}>
         Reset
       </Button>
     </>

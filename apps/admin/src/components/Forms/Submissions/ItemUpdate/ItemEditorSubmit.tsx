@@ -3,7 +3,7 @@ import { UpdateItemDocument, UpdateNodeInput } from '@/graphql/mutations/itemMut
 import useSaveShortcut from '@/hooks/useSaveShortcut';
 import { UpdateItemInput } from '@/types/__generated__/graphql';
 import { buildItemDefaultValues } from '@/utils/buildDefaultValues';
-import { ErrorLike } from '@apollo/client';
+import { showError, showSuccess } from '@/utils/snackbar';
 import { useMutation } from '@apollo/client/react';
 import { Button } from '@mui/material';
 import { useCallback } from 'react';
@@ -70,7 +70,7 @@ export default function ItemEditorSubmit() {
         });
 
         if (result.error) {
-          console.warn(result.error);
+          showError(result.error);
           return;
         }
 
@@ -84,8 +84,9 @@ export default function ItemEditorSubmit() {
           keepDirtyValues: false,
         });
         setNode(updatedItem.node);
+        showSuccess(`${node.displayName} updated`);
       } catch (error) {
-        console.warn(error as ErrorLike);
+        showError(error);
       }
     },
     [dirtyFields, node, reset, setNode, updateItemMutation]

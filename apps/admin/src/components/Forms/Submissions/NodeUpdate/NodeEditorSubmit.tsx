@@ -2,7 +2,7 @@ import { NodeDataType, useNodeContext } from '@/contexts/nodeContext';
 import { UpdateNodeDocument, UpdateNodeInput } from '@/graphql/mutations/nodeMutations.generated';
 import useSaveShortcut from '@/hooks/useSaveShortcut';
 import { buildNodeDefaultValues } from '@/utils/buildDefaultValues';
-import { ErrorLike } from '@apollo/client';
+import { showError, showSuccess } from '@/utils/snackbar';
 import { useMutation } from '@apollo/client/react';
 import { Button } from '@mui/material';
 import { useCallback } from 'react';
@@ -58,7 +58,7 @@ export default function NodeEditorSubmit() {
         });
 
         if (result.error) {
-          console.warn(result.error);
+          showError(result.error);
           return;
         }
 
@@ -81,12 +81,14 @@ export default function NodeEditorSubmit() {
             nodeType: oldNode.nodeType,
             hasChildren: oldNode.hasChildren,
             path: updatedNode.path,
+            parentId: oldNode.parentId,
           };
 
           return newNode;
         });
+        showSuccess(`${node.displayName} updated`);
       } catch (error) {
-        console.warn(error as ErrorLike);
+        showError(error);
       }
     },
     [dirtyFields, node, reset, setNode, updateNodeMutation]

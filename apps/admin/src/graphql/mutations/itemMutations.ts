@@ -14,6 +14,7 @@ export const UPDATE_ITEM = gql`
         sortOrder
         nodeType
         hasChildren
+        parentId
         parent {
           id
           displayName

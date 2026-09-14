@@ -8,6 +8,7 @@ import {
   GetTemplateFieldMetaDataDocument,
   GetTemplateMetaDataDocument,
 } from '@/graphql/queries/templates.generated';
+import { showWarning } from '@/utils/snackbar';
 import { useQuery } from '@apollo/client/react';
 import { Typography } from '@mui/material';
 import styles from './Metadata.module.scss';
@@ -76,8 +77,8 @@ function ItemMetadata() {
     );
 
   if (error) {
-    console.warn(`Error fetching Item metadata: ${error.message}`);
-    return <></>;
+    showWarning(error);
+    return <Typography>{`Error fetching Item metadata: ${error.message}`}</Typography>;
   }
 
   if (!item) return <></>;
@@ -114,8 +115,8 @@ function TemplateMetadata() {
     );
 
   if (error) {
-    console.warn(`Error fetching Template metadata: ${error.message}`);
-    return <></>;
+    showWarning(error);
+    return <Typography>{`Error fetching Template metadata: ${error.message}`}</Typography>;
   }
 
   if (!template) return <></>;
@@ -152,8 +153,8 @@ function TemplateFieldMetadata() {
     );
 
   if (error) {
-    console.warn(`Error fetching Template Field metadata: ${error.message}`);
-    return <></>;
+    showWarning(error);
+    return <Typography>{`Error fetching Template Field metadata: ${error.message}`}</Typography>;
   }
 
   if (!templateField) return <></>;

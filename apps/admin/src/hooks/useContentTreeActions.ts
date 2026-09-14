@@ -22,7 +22,7 @@ import {
   GetTemplateFieldByNodeIdDocument,
 } from '@/graphql/queries/templates.generated';
 import ClipboardData from '@/types/ClipboardDataType';
-import { ErrorLike } from '@apollo/client';
+import { showError, showInfo, showSuccess } from '@/utils/snackbar';
 import { useApolloClient, useMutation } from '@apollo/client/react';
 import { MouseEvent, useCallback, useState } from 'react';
 
@@ -119,15 +119,16 @@ export function useContentTreeActions() {
       try {
         const result = await copyNodeMutation({ variables: { nodeId, parentId } });
         if (result.error) {
-          console.warn(result.error);
+          showError(result.error);
           return;
         }
         const copiedNode = result.data?.copyNode;
         if (!copiedNode) return;
         await refetchNodeQueries([parentId, copiedNode.id]);
         nodeContext.setNode(copiedNode);
+        showSuccess('Copy success');
       } catch (error) {
-        console.warn(error as ErrorLike);
+        showError(error);
       }
     },
     [copyNodeMutation, nodeContext, refetchNodeQueries]
@@ -138,15 +139,16 @@ export function useContentTreeActions() {
       try {
         const result = await moveNodeMutation({ variables: { nodeId, parentId } });
         if (result.error) {
-          console.warn(result.error);
+          showError(result.error);
           return;
         }
         const movedNode = result.data?.moveNode;
         if (!movedNode) return;
         await refetchNodeQueries([sourceParentId ?? '', parentId, movedNode.id]);
         nodeContext.setNode(movedNode);
+        showSuccess('Move success');
       } catch (error) {
-        console.warn(error as ErrorLike);
+        showError(error);
       }
     },
     [moveNodeMutation, nodeContext, refetchNodeQueries]
@@ -156,6 +158,7 @@ export function useContentTreeActions() {
     if (!contextMenu) return;
     await refetchNodeQueries([contextMenu.node.id]);
     handleClose();
+    showInfo('Refreshed');
   }, [contextMenu, handleClose, refetchNodeQueries]);
 
   const writeClipboardNode = useCallback(
@@ -189,17 +192,23 @@ export function useContentTreeActions() {
   const handleCreateNode = useCallback(
     async (nodeType: NodeType, name: string) => {
       if (!contextMenu) return false;
-      const result = await createNodeMutation({
-        variables: { input: { parentId: contextMenu.node.id, name, nodeType } },
-      });
-      if (result.error) {
-        console.warn(result.error);
+      try {
+        const result = await createNodeMutation({
+          variables: { input: { parentId: contextMenu.node.id, name, nodeType } },
+        });
+        if (result.error) {
+          showError(result.error);
+          return false;
+        }
+        const createdNode = result.data?.createNode;
+        await refetchNodeQueries([contextMenu.node.id, createdNode?.id ?? '']);
+        handleClose();
+        showSuccess(`${name} created`);
+        return true;
+      } catch (error) {
+        showError(error);
         return false;
       }
-      const createdNode = result.data?.createNode;
-      await refetchNodeQueries([contextMenu.node.id, createdNode?.id ?? '']);
-      handleClose();
-      return true;
     },
     [contextMenu, createNodeMutation, handleClose, refetchNodeQueries]
   );
@@ -207,21 +216,27 @@ export function useContentTreeActions() {
   const handleCreateItem = useCallback(
     async (nodeType: NodeType, name: string, templateId: string) => {
       if (!contextMenu) return false;
-      const result = await createItemMutation({
-        variables: {
-          input: {
-            node: { name, nodeType, parentId: contextMenu.node.id },
-            templateId,
+      try {
+        const result = await createItemMutation({
+          variables: {
+            input: {
+              node: { name, nodeType, parentId: contextMenu.node.id },
+              templateId,
+            },
           },
-        },
-      });
-      if (result.error) {
-        console.warn(result.error);
+        });
+        if (result.error) {
+          showError(result.error);
+          return false;
+        }
+        await refetchNodeQueries([contextMenu.node.id, result.data?.createItem.node.id ?? '']);
+        handleClose();
+        showSuccess(`${name} created`);
+        return true;
+      } catch (error) {
+        showError(error);
         return false;
       }
-      await refetchNodeQueries([contextMenu.node.id, result.data?.createItem.node.id ?? '']);
-      handleClose();
-      return true;
     },
     [contextMenu, createItemMutation, handleClose, refetchNodeQueries]
   );

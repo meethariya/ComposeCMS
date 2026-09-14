@@ -8,7 +8,7 @@ import {
   buildTemplateDesignerDefaultValues,
   TemplateDesignerForm,
 } from '@/utils/buildDefaultValues';
-import { ErrorLike } from '@apollo/client';
+import { showError, showSuccess } from '@/utils/snackbar';
 import { useMutation } from '@apollo/client/react';
 import { Button } from '@mui/material';
 import { useCallback } from 'react';
@@ -58,7 +58,7 @@ export default function TemplateDesignerSubmit() {
         });
 
         if (result.error) {
-          console.warn(result.error);
+          showError(result.error);
           return;
         }
 
@@ -74,8 +74,9 @@ export default function TemplateDesignerSubmit() {
           keepDirty: false,
           keepDirtyValues: false,
         });
+        showSuccess(`Template updated`);
       } catch (error) {
-        console.warn(error as ErrorLike);
+        showError(error);
       }
     },
     [reset, templateDesignerDocument, options]

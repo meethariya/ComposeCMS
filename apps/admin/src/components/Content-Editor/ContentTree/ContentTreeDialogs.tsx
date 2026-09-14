@@ -7,6 +7,7 @@ import {
   UpdateNodeDocument,
 } from '@/graphql/mutations/nodeMutations.generated';
 import { NodeType } from '@/graphql/queries/nodes.generated';
+import { showError, showInfo, showSuccess } from '@/utils/snackbar';
 import { useMutation } from '@apollo/client/react';
 import { Box, Button, DialogActions, TextField, Typography } from '@mui/material';
 import Dialog from '@mui/material/Dialog';
@@ -106,13 +107,19 @@ export function ConfirmNodeDeleteDialog(props: {
 
     if (reason === 'submit') {
       if (!props.node) return;
-      const result = await deleteNodeMutation({ variables: { id: props.node.id } });
-      if (result.error) {
-        console.warn(result.error);
-        return;
+      try {
+        const result = await deleteNodeMutation({ variables: { id: props.node.id } });
+        if (result.error) {
+          showError(result.error);
+          return;
+        }
+        await props.refetchNodeQueries([props.node.parentId ?? '']);
+        if (nodeContext.node?.id === props.node.id) nodeContext.setNode(undefined);
+
+        showInfo('Deleted');
+      } catch (error) {
+        showError(error);
       }
-      await props.refetchNodeQueries([props.node.parentId ?? '']);
-      if (nodeContext.node?.id === props.node.id) nodeContext.setNode(undefined);
     }
     props.closeContextMenu();
     props.setOpen(false);
@@ -173,27 +180,33 @@ export function RenameNodeDialog(props: {
   const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!props.node || !name.trim()) return;
-    const result = await updateNodeMutation({
-      variables: {
-        id: props.node.id,
-        input: { name: name.trim(), displayName: displayName.trim() || null },
-      },
-    });
-    if (result.error || !result.data?.updateNode) {
-      if (result.error) console.warn(result.error);
-      return;
+
+    try {
+      const result = await updateNodeMutation({
+        variables: {
+          id: props.node.id,
+          input: { name: name.trim(), displayName: displayName.trim() || null },
+        },
+      });
+      if (result.error || !result.data?.updateNode) {
+        if (result.error) showError(result.error);
+        return;
+      }
+      const updatedNode = result.data.updateNode;
+      if (nodeContext.node?.id === updatedNode.id) {
+        nodeContext.setNode((currentNode) =>
+          currentNode
+            ? { ...currentNode, displayName: updatedNode.displayName, path: updatedNode.path }
+            : currentNode
+        );
+      }
+      await props.refetchNodeQueries([updatedNode.id]);
+      props.setOpen(false);
+      props.closeContextMenu();
+      showSuccess(`${name.trim()} renamed`);
+    } catch (error) {
+      showError(error);
     }
-    const updatedNode = result.data.updateNode;
-    if (nodeContext.node?.id === updatedNode.id) {
-      nodeContext.setNode((currentNode) =>
-        currentNode
-          ? { ...currentNode, displayName: updatedNode.displayName, path: updatedNode.path }
-          : currentNode
-      );
-    }
-    await props.refetchNodeQueries([updatedNode.id]);
-    props.setOpen(false);
-    props.closeContextMenu();
   };
 
   if (!props.node) return null;

@@ -3,6 +3,7 @@ import { NodeDataType } from '@/contexts/nodeContext';
 import { GetAllNodesDocument, GetNodeDocument, NodeType } from '@/graphql/queries/nodes.generated';
 import FieldProps from '@/types/Fields/FieldProps';
 import { droplinkTypeCaster, multilistTypeCaster } from '@/utils/CastFieldType';
+import { showWarning } from '@/utils/snackbar';
 import { useQuery } from '@apollo/client/react';
 import { FormControl, FormHelperText, Skeleton, Typography } from '@mui/material';
 import Box from '@mui/material/Box';
@@ -178,7 +179,7 @@ function NodeDialog(props: DialogProps) {
       props.allowedNodeTypes.size &&
       !props.allowedNodeTypes.has(node.nodeType)
     ) {
-      console.warn('Invalid Nodetype selected.');
+      showWarning('Invalid Nodetype selected.');
       return;
     }
     if (props.multiple)

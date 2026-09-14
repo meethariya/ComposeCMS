@@ -120,6 +120,17 @@ export const createAppTheme = (mode: PaletteMode) => {
           size: 'small',
         },
       },
+      MuiSnackbarContent: {
+        styleOverrides: {
+          root: {
+            maxWidth: 500,
+            width: 'calc(100vw - 32px)',
+          },
+          message: {
+            minWidth: 0,
+          },
+        },
+      },
     },
     cssVariables: true,
   });

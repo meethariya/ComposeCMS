@@ -62,6 +62,7 @@ export type UpdateItemMutation = {
       sortOrder: number;
       nodeType: Types.NodeType;
       hasChildren: boolean;
+      parentId: string | null;
       parent: { __typename: 'Node'; id: string; displayName: string } | null;
     };
     template: {
@@ -192,6 +193,7 @@ export const UpdateItemDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'sortOrder' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'nodeType' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'hasChildren' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'parentId' } },
                       {
                         kind: 'Field',
                         name: { kind: 'Name', value: 'parent' },

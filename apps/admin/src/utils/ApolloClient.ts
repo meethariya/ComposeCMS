@@ -14,6 +14,14 @@ export const apolloClient = new ApolloClient({
         },
       },
 
+      Node: {
+        fields: {
+          children: {
+            merge: false,
+          },
+        },
+      },
+
       TemplateFieldGroup: {
         keyFields: ['node', ['id']],
       },

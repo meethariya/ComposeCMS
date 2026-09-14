@@ -1,4 +1,5 @@
 import posixpath
+from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from uuid import UUID
 from sqlalchemy.orm import selectinload
 
@@ -44,7 +45,7 @@ class CopyService:
         """Recursively copies items and it's children using DFS approach."""
 
         if not self.node_util.validate_parent_for_child(node.node_type, parent.node_type):
-            raise ValueError(f"{node.node_type} cannot be created under {parent.node_type}")
+            raise ConflictError(f"{node.node_type} cannot be created under {parent.node_type}")
 
         # get name for new node
         new_name = await self.node_util.determine_name(node.name, parent.id) if is_root else node.name
@@ -90,19 +91,19 @@ class CopyService:
         """Copy a node and its subtree, under different parent."""
 
         if node_id == parent_id:
-            raise ValueError("Invalid copy action.")
+            raise ValidationError("Invalid copy action.")
 
         node = await self.node_repository.get_by_id_with_has_children(node_id, selectinload(Node.parent))
         parent = await self.node_repository.get_by_id(parent_id)
 
         if node is None:
-            raise ValueError("Node not found")
+            raise NotFoundError("Node not found", field="Node")
 
         if parent is None:
-            raise ValueError("Parent not found")
+            raise NotFoundError("Parent not found", field="Parent")
 
         if parent.path.startswith(node.node.path + "/"):
-            raise ValueError("Cannot copy a node into its own descendants")
+            raise ConflictError("Cannot copy a node into its own descendants")
 
         new_node = await self._recursive_copy(node.node, parent, True)
         await self.node_repository.db.commit()

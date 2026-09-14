@@ -8,6 +8,7 @@ from strawberry import UNSET
 from app.core import validate_field_value
 from app.core.field_types.base import NodeType, ValidationConfig
 from app.core.CopyableService import CopyableService, CopyContext
+from app.core.exceptions import NotFoundError, ConflictError
 from app.features.nodes.mapper import create_input_to_model, model_to_schema
 from app.features.templates.repository import TemplateFieldRepository
 
@@ -55,12 +56,12 @@ class ItemService(CopyableService):
         """Gets an item by node id."""
         node_model = await self.node_util.get_by_id(node_id)
         if not node_model:
-            raise ValueError("Node not found")
+            raise NotFoundError("Node not found", field="Node")
         node, has_children = node_model
 
         item = await self.item_repository.get_by_node_id(node.id)
         if not item:
-            raise ValueError("Item not found")
+            raise NotFoundError("Item not found", field="Item")
 
         return (item, has_children)
 
@@ -98,7 +99,7 @@ class ItemService(CopyableService):
         if not template:
             template = await self.template_util.get_template_by_node_id(item.template_id)
             if not template:
-                raise ValueError("Template field not found.")
+                raise NotFoundError("Template field not found", field="Template Field")
             template = template[0]
             item_model.template_id = template.id
         item_model.template = template
@@ -124,12 +125,12 @@ class ItemService(CopyableService):
         """Gets an item by path."""
         node_model = await self.node_util.get_by_path(path)
         if not node_model:
-            raise ValueError("Node not found")
+            raise NotFoundError("Node not found", field="Node")
         node, has_children = node_model
 
         item = await self.item_repository.get_by_node_id(node.id)
         if not item:
-            raise ValueError("Item not found")
+            raise NotFoundError("Item not found", field="Item")
 
         return item_to_schema(item, has_children)
 
@@ -149,7 +150,7 @@ class ItemService(CopyableService):
         """Update item's properties along with the fields supplied to it."""
         item = await self.item_repository.get_by_node_id(item_node_id, selectinload(Item.fields).selectinload(ItemField.template_field))
         if not item:
-            raise ValueError("Item not found.")
+            raise NotFoundError("Item not found", field="Item")
 
         item_fields_lookup = {
             field.template_field_id: field
@@ -178,7 +179,7 @@ class ItemService(CopyableService):
                     # create item field
                     template_field = await self.template_util.get_template_field_by_id(field.template_field_id)
                     if not template_field:
-                        raise ValueError("Template field not found.")
+                        raise NotFoundError("Template field not found", field="Template field")
 
                     validated_value = await _validated_value(template_field, field.value)
                     item_field = item_field_input_to_model(ItemFieldInput(
@@ -198,7 +199,7 @@ class ItemService(CopyableService):
         item = await self.item_repository.get_by_id(item_id)
 
         if not item:
-            raise ValueError(f"Item with ID {item_id} not found")
+            raise NotFoundError(f"Item with ID {item_id} not found", field="Item")
 
         # get effective groups
         effective_groups = await self.template_util.get_effective_groups(item.template_id)
@@ -223,10 +224,10 @@ class ItemService(CopyableService):
 
             if not group_id:
                 # ignore since field may never be root item
-                raise ValueError(f"Template Field {template_field.id} is not assigned to a group")
+                raise ConflictError(f"Template Field {template_field.id} is not assigned to a group")
 
             if group_id not in effective_groups_lookup:
-                raise ValueError(f"TemplateField {template_field.id} belongs to unknown effective group {group_id}")
+                raise ConflictError(f"TemplateField {template_field.id} belongs to unknown effective group {group_id}")
 
             item_field = item_fields_lookup.get(template_field.id)
             fields_by_group[group_id].append(effective_item_field_to_schema(template_field, item_id, item_field))
@@ -247,7 +248,7 @@ class ItemService(CopyableService):
         item_model = await self._get_by_node_id_helper(context.original_node_id)
 
         if not item_model:
-            raise ValueError("Item not found")
+            raise NotFoundError("Item not found", field="Item")
 
         item = item_model[0]
 
@@ -281,7 +282,7 @@ class ItemFieldService:
         if not template_field:
             template_field = await self.template_field_repository.get_by_node_id(item_field.template_field_id)
             if not template_field:
-                raise ValueError("Template field not found.")
+                raise NotFoundError("Template field not found", field="Template field")
 
         item_field.value = await _validated_value(template_field, item_field.value)
 

@@ -1,6 +1,8 @@
+from app.core.exceptions import ValidationError
+
 from .base import StorageType, BaseFieldType, ValidationConfig
 from typing import override, Any
-from pydantic import BaseModel, HttpUrl, ValidationError
+from pydantic import BaseModel, HttpUrl, ValidationError as PydanticValidationError
 
 
 class FileValue(BaseModel):
@@ -17,20 +19,20 @@ class FileField(BaseFieldType):
     @classmethod
     def validate(cls, value: Any, config: ValidationConfig) -> dict[str, Any]:
         if (config.required) and (value is None):
-            raise ValueError("Value is required.")
+            raise ValidationError("Value is required.", field="File")
 
         if not isinstance(value, dict):
-            raise ValueError("Expected a dictionary for file field.")
+            raise ValidationError("Expected a dictionary for file field.")
 
         try:
             file_value = FileValue.model_validate(value, strict=True, extra="forbid", by_name=True)
-        except ValidationError as e:
-            raise ValueError(f"Invalid file value: {e}")
+        except PydanticValidationError as e:
+            raise ValidationError(f"Invalid file value: {e}", field="file")
 
         if not file_value.filename or file_value.filename.strip() == "":
-            raise ValueError("Filename is required for file field.")
+            raise ValidationError("Filename is required for file field.")
 
         if file_value.file_url is None:
-            raise ValueError("file_url is required for file field.")
+            raise ValidationError("file_url is required for file field.")
 
         return file_value.model_dump(mode="json")

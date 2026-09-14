@@ -6,6 +6,7 @@ from sqlalchemy import inspect
 from strawberry import UNSET
 
 from app.core import validate_node_name
+from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.core.field_types.base import NodeType
 from app.features.field_types.repository import FieldTypeRepository
 
@@ -36,7 +37,7 @@ class NodeUtil:
         mapper = inspect(model_class)
 
         if instance is None or mapper is None:
-            raise ValueError("Invalid model")
+            raise ValidationError("Invalid model")
 
         # 1. Dynamically find primary keys (ID) to ensure they are excluded
         pk_fields = {key.name for key in mapper.primary_key}
@@ -57,7 +58,7 @@ class NodeUtil:
         if node.parent_id:
             parent_node = await self.node_repository.get_by_id(node.parent_id)
             if not parent_node:
-                raise ValueError("Parent node not found")
+                raise NotFoundError("Parent node not found", field="Parent node")
             else:
                 parent_path = parent_node.path + "/"
         return posixpath.join(parent_path, node.name)
@@ -71,7 +72,7 @@ class NodeUtil:
         validate_node_name(name)
 
         if await self.node_repository.has_sibling_with_name(node, name, None):
-            raise ValueError("Duplicate name under same parent cannot be resolved")
+            raise ConflictError("Duplicate name under same parent cannot be resolved")
 
         old_path = node.path
         head, _ = posixpath.split(old_path)
@@ -99,7 +100,7 @@ class NodeUtil:
             parent_node = await self.node_repository.get_by_id(node.parent_id)
 
         if not self.validate_parent_for_child(node.node_type, parent_node.node_type if parent_node else None):
-            raise ValueError(f"{node.node_type} cannot be created under {parent_node.node_type if parent_node else 'None'}")
+            raise ConflictError(f"{node.node_type} cannot be created under {parent_node.node_type if parent_node else 'None'}")
 
         # validate name
         validate_node_name(node.name)
@@ -164,19 +165,19 @@ class NodeUtil:
         """Moves a node under a different parent."""
 
         if node.parent is None:
-            raise ValueError("Cannot move root node.")
+            raise ConflictError("Cannot move root node.")
 
         if node.parent_id == parent.id:
             return node
 
         if await self.node_repository.has_sibling_with_name(node, node.name, parent.id):
-            raise ValueError("Duplicate name under same parent cannot be resolved.")
+            raise ConflictError("Duplicate name under same parent cannot be resolved.")
 
         if parent.path.startswith(node.path + "/"):
-            raise ValueError("Cannot move a node into its own descendant.")
+            raise ConflictError("Cannot move a node into its own descendant.")
 
         if not self.validate_parent_for_child(node.node_type, parent.node_type):
-            raise ValueError(f"{node.node_type} cannot be created under {parent.node_type}")
+            raise ConflictError(f"{node.node_type} cannot be created under {parent.node_type}")
 
         old_path = node.path
         new_path = posixpath.join(parent.path, node.name)
@@ -204,7 +205,7 @@ class NodeUtil:
         i = 0
         while(True):
             if i>=20:
-                raise ValueError("Please rename few items under the parent before copying.")
+                raise ConflictError("Please rename few items under the parent before copying.")
             new_name = f"copy-of-{name}"
             if i != 0:
                 new_name += f"-{i}"

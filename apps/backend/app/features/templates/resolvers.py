@@ -12,6 +12,7 @@ from .graphql import (
     UpdateTemplateFieldInput
 )
 from app.features.nodes.graphql import CreateNodeInput
+from app.core.exceptions import ValidationError
 
 if TYPE_CHECKING:
     from app.graphql import Context
@@ -28,16 +29,16 @@ class TemplateQuery:
         path: str | None = None
     ) -> TemplateType | None:
         if node_id is None and path is None and template_id is None:
-            raise ValueError("Either Node ID or Path or Template ID  must be provided.")
+            raise ValidationError("Either Node ID or Path or Template ID  must be provided.")
         if node_id is not None and path is not None and template_id is None:
-            raise ValueError("Provide either Node ID, Path or Template ID only, not all.")
+            raise ValidationError("Provide either Node ID, Path or Template ID only, not all.")
 
         if node_id is not None and path is not None:
-            raise ValueError("Provide either Node ID or Path only, not both.")
+            raise ValidationError("Provide either Node ID or Path only, not both.")
         if node_id is not None and template_id is not None:
-            raise ValueError("Provide either Node ID or Template ID only, not both.")
+            raise ValidationError("Provide either Node ID or Template ID only, not both.")
         if template_id is not None and path is not None:
-            raise ValueError("Provide either Template ID or Path only, not both.")
+            raise ValidationError("Provide either Template ID or Path only, not both.")
 
         if node_id is not None:
             return await info.context.services.templates.get_by_node_id(node_id)
@@ -61,16 +62,16 @@ class TemplateFieldQuery:
         path: str | None = None
     ) -> TemplateFieldType | None:
         if node_id is None and path is None and template_field_id is None:
-            raise ValueError("Either Node ID or Path or Template Field ID  must be provided.")
+            raise ValidationError("Either Node ID or Path or Template Field ID  must be provided.")
         if node_id is not None and path is not None and template_field_id is None:
-            raise ValueError("Provide either Node ID, Path or Template Field ID only, not all.")
+            raise ValidationError("Provide either Node ID, Path or Template Field ID only, not all.")
 
         if node_id is not None and path is not None:
-            raise ValueError("Provide either Node ID or Path only, not both.")
+            raise ValidationError("Provide either Node ID or Path only, not both.")
         if node_id is not None and template_field_id is not None:
-            raise ValueError("Provide either Node ID or Template Field ID only, not both.")
+            raise ValidationError("Provide either Node ID or Template Field ID only, not both.")
         if template_field_id is not None and path is not None:
-            raise ValueError("Provide either Template Field ID or Path only, not both.")
+            raise ValidationError("Provide either Template Field ID or Path only, not both.")
 
         if node_id is not None:
             return await info.context.services.template_fields.get_by_node_id(node_id)

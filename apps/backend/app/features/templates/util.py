@@ -5,6 +5,7 @@ from strawberry import UNSET
 from sqlalchemy.sql.base import ExecutableOption
 
 from app.core.field_types.base import NodeType, ValidationConfig
+from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.core.validators import validate_field_value
 from app.features.nodes.util import NodeUtil
 
@@ -33,7 +34,7 @@ class TemplateUtil:
     async def validated_default_value(self, template_field: TemplateField, value: Any):
         field_type = await self.field_type_repository.get_by_id(template_field.field_type_id)
         if not field_type:
-            raise ValueError("Invalid field type")
+            raise NotFoundError("Invalid field type", field="Field type")
 
         config = ValidationConfig(
             required=template_field.is_required,
@@ -54,18 +55,18 @@ class TemplateUtil:
         try:
             re.compile(regex_value)
         except re.error as e:
-            raise ValueError(f"Invalid regex provided: {e}")
+            raise ValidationError(f"Invalid regex provided: {e}")
 
     async def get_template_by_node_id(self, node_id: UUID, *options: ExecutableOption) -> tuple[Template, bool]:
         """Gets an template by node id."""
         node_model = await self.node_util.get_by_id(node_id)
         if not node_model:
-            raise ValueError("Node not found")
+            raise NotFoundError("Node not found", field="Node")
         node, has_children = node_model
 
         item = await self.template_repository.get_by_node_id(node.id, *options)
         if not item:
-            raise ValueError("Template not found")
+            raise NotFoundError("Template not found", field="Template")
 
         return (item, has_children)
 
@@ -73,12 +74,12 @@ class TemplateUtil:
         """Gets an template field by node id."""
         node_model = await self.node_util.get_by_id(node_id)
         if not node_model:
-            raise ValueError("Node not found")
+            raise NotFoundError("Node not found", field="Node")
         node, has_children = node_model
 
         template_field = await self.template_field_repository.get_by_node_id(node.id, *options)
         if not template_field:
-            raise ValueError("Template Field not found")
+            raise NotFoundError("Template Field not found", field="Template Field")
 
         return (template_field, has_children)
 
@@ -100,19 +101,19 @@ class TemplateUtil:
 
     async def update_template_field_util(self, input: UpdateTemplateFieldInput, parent_node_id: UUID | None = None) -> TemplateField:
         if not input.id:
-            raise ValueError("ID is required to update the template field")
+            raise ValidationError("ID is required to update the template field")
 
         template_field = await self.template_field_repository.get_by_id(input.id)
         if not template_field:
-            raise ValueError("Template field not found")
+            raise NotFoundError("Template field not found", field="Template field")
 
         if parent_node_id is not None and template_field.node.parent_id != parent_node_id:
-            raise ValueError(f"Template field with id {template_field.id} belongs to a different group")
+            raise ConflictError(f"Template field with id {template_field.id} belongs to a different group")
 
         if input.field_type_id is not UNSET and input.field_type_id is not None and template_field.field_type_id!=input.field_type_id:
             field_type = await self.field_type_repository.get_by_id(input.field_type_id)
             if not field_type:
-                raise ValueError("Invalid field type")
+                raise NotFoundError("Invalid field type", field="Field type")
 
             template_field.field_type_id = input.field_type_id
 

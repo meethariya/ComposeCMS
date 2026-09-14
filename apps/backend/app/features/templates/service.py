@@ -5,6 +5,7 @@ from strawberry import UNSET
 
 from app.core.CopyableService import CopyableService, CopyContext
 from app.core.field_types.base import NodeType
+from app.core.exceptions import ConflictError, NotFoundError
 from app.core.validators import validate_node_name
 from app.features.nodes.mapper import create_input_to_model, model_to_schema
 from app.features.nodes.graphql import CreateNodeInput
@@ -60,12 +61,12 @@ class TemplateService(CopyableService):
         """Gets an template by path."""
         node_model = await self.util.node_util.get_by_path(path)
         if not node_model:
-            raise ValueError("Node not found")
+            raise NotFoundError("Node not found", field="Node")
         node, has_children = node_model
 
         template = await self.repository.get_by_node_id(node.id)
         if not template:
-            raise ValueError("Template not found")
+            raise NotFoundError("Template not found", field="Template")
 
         return template_to_schema(template, has_children)
 
@@ -110,11 +111,11 @@ class TemplateService(CopyableService):
             # check for invalid template IDs
             new_base_templates = await self.repository.get_by_ids(base_template_ids)
             if len(new_base_templates) != len(base_template_ids):
-                raise ValueError("Invalid base template ID provided.")
+                raise NotFoundError("Invalid base template ID provided.", field="Base template")
 
             # check for cyclic inheritance using Postgres CTE
             if await self.repository.has_inheritance_cycle(template.id, base_template_ids):
-                raise ValueError("Adding these base templates would create a circular inheritance.")
+                raise ConflictError("Adding these base templates would create a circular inheritance.")
 
             await self.repository.replace_base_templates(template_id, base_template_ids)
 
@@ -133,7 +134,7 @@ class TemplateService(CopyableService):
         template = await self.repository.get_by_id(input.template_id)
 
         if not template:
-            raise ValueError(f"Template with id: {input.template_id} not found")
+            raise NotFoundError(f"Template with id: {input.template_id} not found", field="Template")
 
         existing_groups = await self.util.node_util.get_children(template.node_id)
         remaining_group_ids = {g[0].id for g in existing_groups}
@@ -144,12 +145,12 @@ class TemplateService(CopyableService):
                 # update group node
                 node = await self.util.node_util.get_by_id(group_id)
                 if not node:
-                    raise ValueError(f"Template field group with id: {group_id} not found")
+                    raise NotFoundError(f"Template field group with id: {group_id} not found", field="Template field group")
 
                 node = node[0]
 
                 if node.parent_id != template.node_id:
-                    raise ValueError(f"Group id {group_id} belongs to a different template")
+                    raise ConflictError(f"Group id {group_id} belongs to a different template")
 
                 if node.name != group.name:
                     node = await self.util.node_util._rename(node, group.name)
@@ -183,11 +184,11 @@ class TemplateService(CopyableService):
                     # update the field
                     field_model = await self.util.get_template_field_by_id(field_id)
                     if not field_model:
-                        raise ValueError(f"Template field with id: {field_id} not found")
+                        raise NotFoundError(f"Template field with id: {field_id} not found", field="Template field")
 
                     field_node = field_model.node
                     if field_node.parent_id != node.id:
-                        raise ValueError(f"Field ID {field_id} belongs to a different group")
+                        raise ConflictError(f"Field ID {field_id} belongs to a different group")
 
                     if field_node.name != field.name:
                         field_node = await self.util.node_util._rename(field_node, field.name)
@@ -307,12 +308,12 @@ class TemplateFieldService(CopyableService):
         """Gets an template field by path."""
         node_model = await self.util.node_util.get_by_path(path)
         if not node_model:
-            raise ValueError("Node not found")
+            raise NotFoundError("Node not found", field="Node")
         node, has_children = node_model
 
         template_field = await self.repository.get_by_node_id(node.id)
         if not template_field:
-            raise ValueError("Template Field not found")
+            raise NotFoundError("Template Field not found", field="Template Field")
 
         return template_field_to_schema(template_field, has_children)
 
@@ -339,12 +340,12 @@ class TemplateFieldService(CopyableService):
         # ensure the parent is a group only.
         parent_node = await self.util.node_util.get_by_id(context.parent_node_id)
         if not parent_node or parent_node[0].node_type != NodeType.TEMPLATE_FIELD_GROUP:
-            raise ValueError("Can copy a template field inside template field group only.")
+            raise ConflictError("Can copy a template field inside template field group only.")
 
         template_field = await self.util.get_template_field_by_node_id(context.original_node_id)
 
         if not template_field:
-            raise ValueError("Template field not found")
+            raise NotFoundError("Template field not found", field="Template field")
 
         template_field = template_field[0]
 
@@ -375,5 +376,5 @@ class TemplateFieldGroupService(CopyableService):
         # ensure the parent is a template only.
         parent_node = await self.util.node_util.get_by_id(context.parent_node_id)
         if not parent_node or parent_node[0].node_type != NodeType.TEMPLATE:
-            raise ValueError("Can copy a template field group inside template only.")
+            raise ConflictError("Can copy a template field group inside template only.")
 

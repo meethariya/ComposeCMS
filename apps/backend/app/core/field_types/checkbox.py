@@ -1,3 +1,5 @@
+from app.core.exceptions import ValidationError
+
 from .base import StorageType, BaseFieldType, ValidationConfig
 from typing import override, Any
 
@@ -9,9 +11,9 @@ class CheckboxField(BaseFieldType):
     @classmethod
     def validate(cls, value: Any, config: ValidationConfig) -> bool:
         if (config.required) and (value is None):
-            raise ValueError("Value is required.")
+            raise ValidationError("Value is required", field="Checkbox")
 
         if not isinstance(value, bool):
-            raise ValueError("Expected a boolean value for checkbox field.")
+            raise ValidationError("Expected a boolean value for checkbox field.")
 
         return value

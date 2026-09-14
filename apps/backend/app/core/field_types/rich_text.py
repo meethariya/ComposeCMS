@@ -1,3 +1,5 @@
+from app.core.exceptions import ValidationError
+
 import re
 import bleach
 from .base import StorageType, BaseFieldType, ValidationConfig
@@ -64,24 +66,24 @@ class RichTextField(BaseFieldType):
     @classmethod
     def validate(cls, value: Any, config: ValidationConfig) -> str:
         if (config.required) and (value is None):
-            raise ValueError("Value is required.")
+            raise ValidationError("Value is required.", field="Richtext")
 
         if not isinstance(value, str):
-            raise ValueError("Expected a string for rich text field.")
+            raise ValidationError("Expected a string for rich text field.")
 
         if config.min_length is not None and len(value) < config.min_length:
-            raise ValueError(f"Text length {len(value)} is shorter than minimum allowed {config.min_length}.")
+            raise ValidationError(f"Text length {len(value)} is shorter than minimum allowed {config.min_length}.")
 
         if config.max_length is not None and len(value) > config.max_length:
-            raise ValueError(f"Text length {len(value)} is greater than maximum allowed {config.max_length}.")
+            raise ValidationError(f"Text length {len(value)} is greater than maximum allowed {config.max_length}.")
 
         try:
             value = RichTextField._validate_and_sanitize_html(value)
         except ValueError as e:
-            raise ValueError(str(e))
+            raise ValidationError(str(e))
 
         if config.regex is not None:
             if not re.search(config.regex, value):
-                raise ValueError("Value does not match the required pattern.")
+                raise ValidationError("Value does not match the required pattern.")
 
         return value

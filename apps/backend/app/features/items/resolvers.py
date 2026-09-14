@@ -1,3 +1,5 @@
+from app.core.exceptions import ValidationError
+
 import strawberry
 from uuid import UUID
 from strawberry.types import Info
@@ -15,9 +17,9 @@ class ItemQuery:
     @strawberry.field
     async def item(self, info: Info["Context"], node_id: UUID | None = None, path: str | None = None) -> ItemType | None:
         if node_id is None and path is None:
-            raise ValueError("Either ID or Path must be provided.")
+            raise ValidationError("Either ID or Path must be provided.", field="NodeId/Path")
         if node_id is not None and path is not None:
-            raise ValueError("Provide either ID or Path only, not both.")
+            raise ValidationError("Provide either ID or Path only, not both.")
 
         if node_id is not None:
             return await info.context.services.items.get_by_node_id(node_id)

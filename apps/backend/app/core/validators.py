@@ -3,6 +3,7 @@ import json
 from typing import Any, Callable
 from app.core import field_types
 from .field_types.base import StorageType, ValidationConfig
+from .exceptions import ValidationError
 
 NAME_REGEX_PATTERN = r"^[a-z0-9_-]+$"
 ITEM_NAME_PATTERN = re.compile(NAME_REGEX_PATTERN)
@@ -32,7 +33,7 @@ def _validate_json(field_value: Any, config: ValidationConfig) -> dict | list:
         try:
             field_value = json.loads(field_value)
         except Exception as e:
-            raise ValueError(f"Unable to parse JSON value: {field_value}")
+            raise ValidationError(f"Unable to parse JSON value: {field_value}")
     return field_value
 
 STORAGE_VALIDATORS: dict[StorageType, Callable[[Any, ValidationConfig], Any]] = {
@@ -59,15 +60,15 @@ def validate_node_name(name: str) -> str:
     name = name.strip()
 
     if not name:
-        raise ValueError("Name cannot be empty.")
+        raise ValidationError("Name cannot be empty.")
 
     if len(name) > MAX_NAME_LENGTH:
-        raise ValueError(
+        raise ValidationError(
             f"Name cannot exceed {MAX_NAME_LENGTH} characters."
         )
 
     if not ITEM_NAME_PATTERN.fullmatch(name):
-        raise ValueError(
+        raise ValidationError(
             "Name may only contain lowercase letters, numbers, '-' and '_'."
         )
 
@@ -82,7 +83,7 @@ def validate_field_value(
     """Validates any known or unknown fields, parses it and returns value of that type"""
     if field_value is None:
         if config.required:
-            raise ValueError("Value is required.")
+            raise ValidationError("Value is required.", field=field_key)
         return None
 
     validator = KNOWN_FIELDS.get(field_key, None)

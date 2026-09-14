@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, List
 
 from app.features.templates.graphql import TemplateType, TemplateFieldType
 from app.features.nodes.graphql import CreateNodeInput, NodeTypeType, UpdateNodeInput
+from app.core.exceptions import NotFoundError
 
 if TYPE_CHECKING:
     from app.graphql import Context
@@ -23,7 +24,7 @@ class ItemType:
         """Returns the template associated with this item."""
         template = await info.context.services.templates.get_by_id(self.template_id)
         if not template:
-            raise ValueError("Template not found")
+            raise NotFoundError("Template not found", field="template")
         return template
 
     @strawberry.field

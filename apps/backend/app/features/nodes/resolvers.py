@@ -2,6 +2,7 @@ import strawberry
 from uuid import UUID
 from strawberry.types import Info
 from typing import TYPE_CHECKING
+from app.core.exceptions import ValidationError
 
 from .graphql import NodeTypeType, CreateNodeInput, UpdateNodeInput
 
@@ -15,9 +16,9 @@ class NodeQuery:
     @strawberry.field
     async def node(self, info: Info["Context"], id: UUID | None = None, path: str | None = None) -> NodeTypeType | None:
         if id is None and path is None:
-            raise ValueError("Either ID or Path must be provided.")
+            raise ValidationError("Either ID or Path must be provided.")
         if id is not None and path is not None:
-            raise ValueError("Provide either ID or Path only, not both.")
+            raise ValidationError("Provide either ID or Path only, not both.")
 
         if id is not None:
             return await info.context.services.nodes.get_by_id(id)
@@ -29,16 +30,16 @@ class NodeQuery:
     @strawberry.field
     async def nodes(self, info: Info["Context"], ids: list[UUID] | None = None, paths: list[str] | None = None) -> list[NodeTypeType]:
         if ids is None and paths is None:
-            raise ValueError("Either ID or Path must be provided.")
+            raise ValidationError("Either ID or Path must be provided.")
         if ids is not None and paths is not None:
-            raise ValueError("Provide either ID or Path only, not both.")
+            raise ValidationError("Provide either ID or Path only, not both.")
 
         if ids is not None:
             return await info.context.services.nodes.get_all_by_ids(ids)
         elif paths is not None:
             return await info.context.services.nodes.get_all_by_paths(paths)
         else:
-            raise ValueError("Invalid Input")
+            raise ValidationError("Invalid Input")
 
 
 @strawberry.type

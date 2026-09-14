@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, override
 from sqlalchemy.orm import selectinload
 
 from app.core.CopyableService import CopyableService, CopyContext
+from app.core.exceptions import ConflictError, NotFoundError
 from app.features.templates.models import Template, TemplateField
 
 from .models import Node
@@ -34,7 +35,7 @@ class NodeService(CopyableService):
         elif node_model.node_type == "template_field":
             all_field_types = await self.node_util.get_all_field_types()
             if len(all_field_types) == 0:
-                raise ValueError("No field type available")
+                raise ConflictError("No field type available")
             default_field_type_id = all_field_types[0].id
             other_obj = TemplateField(
                 field_type_id=default_field_type_id,
@@ -106,15 +107,15 @@ class NodeService(CopyableService):
 
     async def move(self, node_id: UUID, parent_id: UUID) -> NodeTypeType:
         if node_id == parent_id:
-            raise ValueError("Invalid move operation.")
+            raise ConflictError("Invalid move operation.")
 
         node = await self.node_repository.get_by_id(node_id, selectinload(Node.parent))
         parent = await self.node_repository.get_by_id(parent_id)
 
         if node is None:
-            raise ValueError("Node not found.")
+            raise NotFoundError("Node not found.", field="Node")
         if parent is None:
-            raise ValueError("Parent not found.")
+            raise NotFoundError("Parent not found.", field="Parent")
 
         node = await self.node_util.move(node, parent)
 

@@ -7,6 +7,7 @@ from app.features.field_types.mapper import field_type_to_schema
 from app.features.nodes.graphql import CreateNodeInput
 from app.core.field_types.base import NodeType
 from app.core.validators import validate_node_name
+from app.core.exceptions import ValidationError
 
 from .graphql import (
     CreateTemplateFieldInput,
@@ -56,9 +57,9 @@ def create_template_field_to_model(input: CreateTemplateFieldInput) -> TemplateF
 
 def create_template_field_from_update_schema(field: TemplateDesignerFieldInput, parent_node_id: UUID, default_sort_order: int) -> CreateTemplateFieldInput:
     if not field.field_type_id:
-        raise ValueError("Field Type is required to create a template field")
+        raise ValidationError("Field Type is required to create a template field")
     if not field.name:
-        raise ValueError("Field name is required to create a template field")
+        raise ValidationError("Field name is required to create a template field")
 
     validate_node_name(field.name)
 

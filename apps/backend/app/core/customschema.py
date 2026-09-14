@@ -1,3 +1,5 @@
+from app.core.exceptions import ValidationError
+
 import strawberry
 from typing import Annotated
 from graphql.language import StringValueNode, ValueNode
@@ -7,7 +9,7 @@ from .validators import validate_node_name, NAME_REGEX_PATTERN, MAX_NAME_LENGTH
 def parse_literal(node: ValueNode, *args) -> str:
     if isinstance(node, StringValueNode):
         return validate_node_name(node.value)
-    raise ValueError("Invalid AST node type for ValidatedName")
+    raise ValidationError("Invalid AST node type for ValidatedName")
 
 ValidatedNameScalar = strawberry.scalar(
     str,

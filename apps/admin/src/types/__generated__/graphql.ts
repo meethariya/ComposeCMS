@@ -2,6 +2,13 @@
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+export type CreateMediaInput = {
+  assetId: string;
+  node: CreateNodeInput;
+  publicId: string;
+  secureUrl: string;
+};
+
 export type CreateNodeInput = {
   description?: string | null | undefined;
   displayName?: string | null | undefined;
@@ -19,6 +26,7 @@ export type ItemInput = {
 export type NodeType =
   | 'FOLDER'
   | 'ITEM'
+  | 'MEDIA'
   | 'TEMPLATE'
   | 'TEMPLATE_FIELD'
   | 'TEMPLATE_FIELD_GROUP';
@@ -110,6 +118,13 @@ export type CreateMediaUploadSignatureMutationVariables = Exact<{ [key: string]:
 
 export type CreateMediaUploadSignatureMutation = { createMediaUploadSignature: { __typename: 'UploadSignature', timestamp: number, signature: string, apiKey: string, cloudName: string, folder: string } };
 
+export type CreateMediaMutationVariables = Exact<{
+  input: CreateMediaInput;
+}>;
+
+
+export type CreateMediaMutation = { createMedia: { __typename: 'Media', id: string, assetId: string, publicId: string, secureUrl: string, node: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } } };
+
 export type UpdateNodeMutationVariables = Exact<{
   id: string;
   input: UpdateNodeInput;
@@ -190,6 +205,14 @@ export type GetItemMetaDataQueryVariables = Exact<{
 
 
 export type GetItemMetaDataQuery = { item: { __typename: 'Item', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null }, template: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } } | null };
+
+export type GetMediaQueryVariables = Exact<{
+  nodeId?: string | null | undefined;
+  id?: string | null | undefined;
+}>;
+
+
+export type GetMediaQuery = { media: { __typename: 'Media', id: string, publicId: string, secureUrl: string } | null };
 
 export type NodeMetadataFragment = { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null };
 

@@ -6,6 +6,7 @@ import {
 } from '@/components/Content-Editor/ContentTree/ContentTreeMenu';
 import { NodeDataType, useNodeContext } from '@/contexts/nodeContext';
 import { CreateItemDocument } from '@/graphql/mutations/itemMutations.generated';
+import { CreateMediaDocument } from '@/graphql/mutations/mediaMutations.generated';
 import {
   CopyNodeDocument,
   CreateNodeDocument,
@@ -25,6 +26,7 @@ import ClipboardData from '@/types/ClipboardDataType';
 import { showError, showInfo, showSuccess } from '@/utils/snackbar';
 import { useApolloClient, useMutation } from '@apollo/client/react';
 import { MouseEvent, useCallback, useState } from 'react';
+import { CloudinaryUploadResult } from './useMediaUpload';
 
 type NodeDetailRefetcher = (nodeId: string) => Promise<unknown>;
 
@@ -42,6 +44,7 @@ export function useContentTreeActions() {
   const [moveNodeMutation, { loading: moveLoading }] = useMutation(MoveNodeDocument);
   const [createNodeMutation, { loading: createLoading }] = useMutation(CreateNodeDocument);
   const [createItemMutation, { loading: createItemLoading }] = useMutation(CreateItemDocument);
+  const [createMediaMutation, { loading: createMediaLoading }] = useMutation(CreateMediaDocument);
 
   const refetchNodeQueries = useCallback(
     async (nodeIds: readonly string[]) => {
@@ -241,6 +244,37 @@ export function useContentTreeActions() {
     [contextMenu, createItemMutation, handleClose, refetchNodeQueries]
   );
 
+  const handleCreateMedia = useCallback(
+    async (nodeType: NodeType, name: string, mediaUploaded: CloudinaryUploadResult) => {
+      if (!contextMenu) return false;
+
+      try {
+        const result = await createMediaMutation({
+          variables: {
+            input: {
+              node: { name, nodeType, parentId: contextMenu.node.id },
+              assetId: mediaUploaded.asset_id,
+              publicId: mediaUploaded.public_id,
+              secureUrl: mediaUploaded.secure_url,
+            },
+          },
+        });
+        if (result.error) {
+          showError(result.error);
+          return false;
+        }
+        await refetchNodeQueries([contextMenu.node.id, result.data?.createMedia.node.id ?? '']);
+        handleClose();
+        showSuccess(`${name} created`);
+        return true;
+      } catch (error) {
+        showError(error);
+        return false;
+      }
+    },
+    [contextMenu, createMediaMutation, handleClose, refetchNodeQueries]
+  );
+
   return {
     contextMenu,
     canPasteNode,
@@ -252,6 +286,7 @@ export function useContentTreeActions() {
     moveLoading,
     createLoading,
     createItemLoading,
+    createMediaLoading,
     loadData,
     handleContextMenu,
     handleClose,
@@ -267,6 +302,7 @@ export function useContentTreeActions() {
     },
     handleCreateNode,
     handleCreateItem,
+    handleCreateMedia,
     setDeleteDialogOpen,
     setRenameDialogOpen,
     setCreateNodeType,

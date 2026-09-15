@@ -18,6 +18,7 @@ export default function ContentTree() {
     moveLoading,
     createLoading,
     createItemLoading,
+    createMediaLoading,
     loadData,
     handleContextMenu,
     handleClose,
@@ -30,6 +31,7 @@ export default function ContentTree() {
     openCreateDialog,
     handleCreateNode,
     handleCreateItem,
+    handleCreateMedia,
     setDeleteDialogOpen,
     setRenameDialogOpen,
     setCreateNodeType,
@@ -54,6 +56,7 @@ export default function ContentTree() {
         moveLoading={moveLoading}
         createLoading={createLoading}
         createItemLoading={createItemLoading}
+        createMediaLoading={createMediaLoading}
         onClose={handleClose}
         onInsert={setInsertAnchorEl}
         onRename={handleRename}
@@ -68,6 +71,7 @@ export default function ContentTree() {
         contextMenu={contextMenu}
         createLoading={createLoading}
         createItemLoading={createItemLoading}
+        createMediaLoading={createMediaLoading}
         onClose={() => setInsertAnchorEl(null)}
         onCreate={openCreateDialog}
       />
@@ -75,17 +79,25 @@ export default function ContentTree() {
         key={createNodeType ?? 'create-node-dialog'}
         nodeType={createNodeType}
         open={createNodeType !== null}
-        loading={createLoading || createItemLoading}
+        loading={createLoading || createItemLoading || createMediaLoading}
         onClose={() => setCreateNodeType(null)}
-        onSubmit={async (name, templateId) => {
+        onSubmit={async (name, templateId, mediaUploaded) => {
           if (!createNodeType) return;
 
-          const created =
-            createNodeType === 'ITEM'
-              ? templateId
-                ? await handleCreateItem(createNodeType, name, templateId)
-                : false
-              : await handleCreateNode(createNodeType, name);
+          let created = false;
+          switch (createNodeType) {
+            case 'ITEM':
+              if (!templateId) break;
+              created = await handleCreateItem(createNodeType, name, templateId);
+              break;
+            case 'MEDIA':
+              if (!mediaUploaded) break;
+              created = await handleCreateMedia(createNodeType, name, mediaUploaded);
+              break;
+            default:
+              created = await handleCreateNode(createNodeType, name);
+              break;
+          }
 
           if (created) setCreateNodeType(null);
         }}

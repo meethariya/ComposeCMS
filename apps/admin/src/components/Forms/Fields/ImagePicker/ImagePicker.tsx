@@ -1,5 +1,9 @@
+import { NodePickerTree } from '@/components/Forms/Fields/NodePicker/NodePicker';
+import { GetMediaDocument } from '@/graphql/queries/media.generated';
+import { NodeType } from '@/graphql/queries/nodes.generated';
 import FieldProps from '@/types/Fields/FieldProps';
 import ImageValue from '@/types/Fields/Image';
+import { useQuery } from '@apollo/client/react';
 import {
   Box,
   Button,
@@ -17,6 +21,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { CldImage } from 'next-cloudinary';
 import { Dispatch, JSX, SetStateAction, useState } from 'react';
 import {
   ControllerFieldState,
@@ -34,14 +39,12 @@ type DialogProps = FieldProps & {
 };
 
 const BLANK_IMAGE_VALUE: ImageValue = {
-  alt: '',
-  height: null,
-  image_base64: null,
+  media_id: null,
   image_url: null,
-  ratio: null,
-  source: 'url',
-  width: null,
+  alt: '',
 };
+
+const MEDIA_NODE_TYPES = new Set<NodeType>(['MEDIA']);
 
 export default function ImagePicker(props: FieldProps) {
   const [open, setOpen] = useState<boolean>(false);
@@ -76,9 +79,9 @@ export default function ImagePicker(props: FieldProps) {
             ...props.styles,
           }}
           onClick={() => setOpen(true)}
-          onBlur={(e) => {
+          onBlur={(event) => {
             field.onBlur();
-            props.onBlur?.(e as React.FocusEvent<HTMLInputElement>);
+            props.onBlur?.(event as React.FocusEvent<HTMLInputElement>);
           }}
         />
         {fieldState.error?.message && <FormHelperText>{fieldState.error.message}</FormHelperText>}
@@ -104,12 +107,13 @@ function ImagePickerDialog(props: DialogProps): JSX.Element {
 
     props.setOpen(false);
   };
+
   return (
     <Dialog
       open={props.open}
       onClose={(_, reason) => handleClose(reason)}
       scroll="paper"
-      maxWidth={'md'}
+      maxWidth="md"
       slotProps={{
         paper: {
           sx: {
@@ -166,11 +170,7 @@ function ImagePickerDialog(props: DialogProps): JSX.Element {
         <Button
           variant="contained"
           onClick={() => handleClose('submit')}
-          disabled={
-            !tempValue.alt ||
-            (tempValue.source === 'base64' && !tempValue.image_base64) ||
-            (tempValue.source === 'url' && !tempValue.image_url)
-          }
+          disabled={(!tempValue.media_id && !tempValue.image_url) || !tempValue.alt}
         >
           Save
         </Button>
@@ -180,27 +180,47 @@ function ImagePickerDialog(props: DialogProps): JSX.Element {
 }
 
 function ImageDisplayer({ image }: { image: ImageValue }) {
-  if (!image) {
+  const { data, loading } = useQuery(GetMediaDocument, {
+    variables: { nodeId: image.media_id ?? 'default-id' },
+    skip: !image.media_id,
+  });
+
+  if (!image.media_id && !image.image_url) {
     return <Typography color="text.secondary">No image selected</Typography>;
   }
 
-  const source = image.source === 'base64' ? image.image_base64 : image.image_url;
+  if (image.media_id) {
+    if (loading) return <Typography color="text.secondary">Loading image...</Typography>;
 
-  if (!source) {
+    if (!data?.media?.publicId) {
+      return <Typography color="text.secondary">Image preview unavailable</Typography>;
+    }
+
+    return (
+      <CldImage
+        src={data.media.publicId}
+        alt={image.alt}
+        width={600}
+        height={400}
+        sizes="(max-width: 768px) 100vw, 50vw"
+        style={{ maxWidth: '100%', maxHeight: '40vh', objectFit: 'contain' }}
+      />
+    );
+  }
+
+  if (!image.image_url) {
     return <Typography color="text.secondary">Image preview unavailable</Typography>;
   }
 
   return (
     <Box
       component="img"
-      src={source}
+      src={image.image_url}
       alt={image.alt}
       sx={{
         display: 'block',
         maxWidth: '100%',
         maxHeight: '40vh',
-        width: image.width ?? 'auto',
-        height: image.height ?? 'auto',
         objectFit: 'contain',
       }}
     />
@@ -214,180 +234,73 @@ function ImageForm({
   tempValue: ImageValue;
   setTempValue: Dispatch<SetStateAction<ImageValue>>;
 }) {
-  const setDimensionsFromURL = (url: string) => {
-    const img = new Image();
-    img.src = url;
-    img.onload = () => {
-      const rawRatio = img.width / img.height;
-      const standardRatio = Math.round(rawRatio * 10) / 10;
-      setTempValue((v) => ({
-        ...v,
-        width: img.width,
-        height: img.height,
-        ratio: standardRatio,
-      }));
-    };
-  };
+  const source = (process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root') + '/media';
+  const [inputSource, setInputSource] = useState<'url' | 'media'>(
+    tempValue.media_id ? 'media' : 'url'
+  );
 
   return (
     <>
-      <FormControl className="Source">
-        <FormLabel id="source-picker-label">Source</FormLabel>
+      <FormControl>
+        <FormLabel id="image-source-label">Source</FormLabel>
         <RadioGroup
           row
-          aria-labelledby="source-picker-label"
-          name="source-picker-group"
-          value={tempValue.source}
-          onChange={(e, value) => {
-            setTempValue((v) => ({ ...v, source: value as 'url' | 'base64' }));
+          aria-labelledby="image-source-label"
+          name="image-source"
+          value={inputSource}
+          onChange={(_, value) => {
+            setInputSource(value as 'url' | 'media');
+            setTempValue((currentValue) => ({
+              ...currentValue,
+              media_id: null,
+              image_url: null,
+            }));
           }}
         >
           <FormControlLabel value="url" control={<Radio />} label="URL" />
-          <FormControlLabel value="base64" control={<Radio />} label="Base64" />
+          <FormControlLabel value="media" control={<Radio />} label="Media node" />
         </RadioGroup>
       </FormControl>
-      {tempValue.source === 'url' && (
+      {inputSource === 'url' ? (
         <TextField
-          id="url-input"
+          id="image-url-input"
           label="Image URL"
           value={tempValue.image_url ?? ''}
           type="url"
           fullWidth
-          required
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-            const value = event.target.value;
-            setTempValue((v) => {
-              setDimensionsFromURL(value);
-              return {
-                ...v,
-                image_url: value,
-                image_base64: value && value.trim().length ? null : tempValue.image_base64,
-              };
-            });
+          onChange={(event) => {
+            setTempValue((value) => ({
+              ...value,
+              media_id: null,
+              image_url: event.target.value || null,
+            }));
           }}
         />
+      ) : (
+        <Box sx={{ width: '100%', minHeight: '12rem', overflow: 'auto' }}>
+          <FormLabel>Media</FormLabel>
+          <NodePickerTree
+            path={source}
+            hasHierarchy={true}
+            allowedNodeTypes={MEDIA_NODE_TYPES}
+            onClick={(node, event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setTempValue((value) => ({ ...value, media_id: node.id, image_url: null }));
+            }}
+          />
+        </Box>
       )}
-      {tempValue.source === 'base64' && <Base64ImagePicker setTempValue={setTempValue} />}
-
       <TextField
         id="alt-input"
         label="Alt Text"
         value={tempValue.alt}
         fullWidth
-        onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-          setTempValue((v) => ({ ...v, alt: event.target.value }));
-        }}
         required
+        onChange={(event) => {
+          setTempValue((value) => ({ ...value, alt: event.target.value }));
+        }}
       />
-      <Box sx={{ display: 'flex', flexDirection: 'row', gap: '0.5rem', width: '100%' }}>
-        <TextField
-          id="width-input"
-          label="Width"
-          value={tempValue.width ?? ''}
-          type="number"
-          slotProps={{
-            htmlInput: {
-              min: 0,
-            },
-          }}
-          fullWidth
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-            const value = parseInt(event.target.value) || null;
-            if (value !== null && tempValue.height !== null) {
-              let newRatio = value / tempValue.height;
-              newRatio = Math.round(newRatio * 10) / 10;
-              setTempValue((v) => ({ ...v, width: value, ratio: newRatio }));
-            } else {
-              setTempValue((v) => ({ ...v, width: value }));
-            }
-          }}
-        />
-        <TextField
-          id="height-input"
-          label="Height"
-          value={tempValue.height ?? ''}
-          type="number"
-          slotProps={{
-            htmlInput: {
-              min: 0,
-            },
-          }}
-          fullWidth
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-            const value = parseInt(event.target.value) || null;
-            if (value !== null && tempValue.width !== null) {
-              let newRatio = tempValue.width / value;
-              newRatio = Math.round(newRatio * 10) / 10;
-              setTempValue((v) => ({ ...v, height: value, ratio: newRatio }));
-            } else {
-              setTempValue((v) => ({ ...v, height: value }));
-            }
-          }}
-        />
-        <TextField
-          id="ratio-input"
-          label="Ratio"
-          value={tempValue.ratio ?? ''}
-          type="number"
-          slotProps={{
-            htmlInput: {
-              min: 0,
-              step: 0.1,
-            },
-          }}
-          fullWidth
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-            const value = parseFloat(event.target.value) || null;
-            if (value !== null && tempValue.width !== null) {
-              let newHeight = Math.round(tempValue.width / value);
-              newHeight = Math.round(newHeight * 10) / 10;
-              setTempValue((v) => ({ ...v, height: newHeight, ratio: value }));
-            } else {
-              setTempValue((v) => ({ ...v, ratio: value }));
-            }
-            setTempValue((v) => ({ ...v, ratio: value }));
-          }}
-        />
-      </Box>
     </>
-  );
-}
-
-function Base64ImagePicker({
-  setTempValue,
-}: {
-  setTempValue: Dispatch<SetStateAction<ImageValue>>;
-}): JSX.Element {
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== 'string') return;
-
-      const image = new Image();
-      image.onload = () => {
-        const ratio = Math.ceil((image.width / image.height) * 10) / 10;
-        setTempValue((value) => ({
-          ...value,
-          alt: file.name,
-          image_base64: reader.result as string,
-          image_url: null,
-          width: image.width,
-          height: image.height,
-          ratio,
-        }));
-      };
-      image.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  };
-
-  return (
-    <Button component="label" variant="outlined">
-      Select image
-      <input hidden accept="image/*" type="file" onChange={handleFileChange} />
-    </Button>
   );
 }

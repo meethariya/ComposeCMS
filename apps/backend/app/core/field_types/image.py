@@ -1,18 +1,16 @@
+from uuid import UUID
+
 from app.core.exceptions import ValidationError
 
 from .base import StorageType, BaseFieldType, ValidationConfig
-from typing import Literal, override, Any
+from typing import override, Any
 
 from pydantic import BaseModel, HttpUrl, ValidationError as PydanticValidationError
 
 class ImageValue(BaseModel):
-    source: Literal["url", "base64"] = "url"
-    image_url: HttpUrl | None
-    image_base64: str | None
-    alt: str
-    width: int | None
-    height: int | None
-    ratio: float | None
+    media_id: UUID | None = None
+    image_url: HttpUrl | None = None
+    alt: str | None = None
 
 
 class ImageField(BaseFieldType):
@@ -28,18 +26,27 @@ class ImageField(BaseFieldType):
         if not isinstance(value, dict):
             raise ValidationError("Expected a dictionary for image field.")
 
+        # try to normalize string to UUID
+        normalized_value = value.copy()
+        media_id = normalized_value.get("media_id")
+        if isinstance(media_id, str):
+            try:
+                normalized_value["media_id"] = UUID(media_id)
+            except Exception:
+                pass
+
         image_value = None
 
         try:
-            image_value = ImageValue.model_validate(value, strict=True, extra="forbid", by_name=True)
+            image_value = ImageValue.model_validate(normalized_value, strict=True, extra="forbid", by_name=True)
         except PydanticValidationError as e:
             raise ValidationError(f"Invalid image value: {e}")
 
-        if image_value.image_base64 is not None and image_value.image_url is not None:
-            raise ValidationError("Only one of image_base64 or image_url should be provided.")
+        if image_value.media_id is not None and image_value.image_url is not None:
+            raise ValidationError("Only one of media_id or image_url should be provided.")
 
-        if image_value.image_base64 is None and image_value.image_url is None:
-            raise ValidationError("One of image_base64 or image_url must be provided.")
+        if image_value.media_id is None and image_value.image_url is None:
+            raise ValidationError("One of media_id or image_url must be provided.")
 
         if image_value.alt is None or image_value.alt.strip() == "":
             raise ValidationError("Alt text is required for the image.")

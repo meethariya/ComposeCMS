@@ -1,5 +1,6 @@
 'use client';
 
+import MediaUploadWidget from '@/atoms/MediaUploadWidget/MediaUploadWidget';
 import { NodePickerTree } from '@/components/Forms/Fields/NodePicker/NodePicker';
 import { NodeDataType, useNodeContext } from '@/contexts/nodeContext';
 import {
@@ -7,12 +8,14 @@ import {
   UpdateNodeDocument,
 } from '@/graphql/mutations/nodeMutations.generated';
 import { NodeType } from '@/graphql/queries/nodes.generated';
+import { CloudinaryUploadResult } from '@/hooks/useMediaUpload';
 import { showError, showInfo, showSuccess } from '@/utils/snackbar';
 import { useMutation } from '@apollo/client/react';
-import { Box, Button, DialogActions, TextField, Typography } from '@mui/material';
+import { Box, Button, DialogActions, Divider, TextField, Typography } from '@mui/material';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
+import { CldImage } from 'next-cloudinary';
 import { Dispatch, SetStateAction, useState } from 'react';
 
 export function CreateNodeDialog(props: {
@@ -20,16 +23,21 @@ export function CreateNodeDialog(props: {
   loading: boolean;
   nodeType: NodeType | null;
   onClose: () => void;
-  onSubmit: (name: string, templateId?: string) => Promise<void>;
+  onSubmit: (
+    name: string,
+    templateId?: string,
+    mediaUploaded?: CloudinaryUploadResult
+  ) => Promise<void>;
 }) {
   const [name, setName] = useState('');
   const [nodeSelected, setNodeSelected] = useState<NodeDataType | null>(null);
+  const [mediaUploaded, setMediaUploaded] = useState<CloudinaryUploadResult | undefined>(undefined);
 
   const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmedName = name.trim();
     if (!trimmedName || props.loading || (props.nodeType === 'ITEM' && !nodeSelected)) return;
-    await props.onSubmit(trimmedName, nodeSelected ? nodeSelected.id : undefined);
+    await props.onSubmit(trimmedName, nodeSelected ? nodeSelected.id : undefined, mediaUploaded);
   };
 
   if (!props.nodeType) return null;
@@ -69,6 +77,38 @@ export function CreateNodeDialog(props: {
               </Typography>
             </Box>
           )}
+          {props.nodeType === 'MEDIA' && (
+            <Box sx={{ mt: 2 }}>
+              <Typography variant="subtitle2" gutterBottom>
+                Media
+              </Typography>
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'row',
+                  gap: '0.5rem',
+                  flexWrap: 'nowrap',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                }}
+              >
+                <MediaUploadWidget onUploaded={setMediaUploaded} />
+                <Divider orientation="vertical" flexItem />
+                {mediaUploaded ? (
+                  <CldImage
+                    alt={mediaUploaded.asset_id}
+                    src={mediaUploaded.public_id}
+                    height={250}
+                    width={250}
+                  />
+                ) : (
+                  <Typography variant="body2" sx={{ mt: 1 }}>
+                    No Image Uploaded
+                  </Typography>
+                )}
+              </Box>
+            </Box>
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={props.onClose} disabled={props.loading}>
@@ -77,7 +117,12 @@ export function CreateNodeDialog(props: {
           <Button
             type="submit"
             variant="contained"
-            disabled={props.loading || !name.trim() || (props.nodeType === 'ITEM' && !nodeSelected)}
+            disabled={
+              props.loading ||
+              !name.trim() ||
+              (props.nodeType === 'ITEM' && !nodeSelected) ||
+              (props.nodeType === 'MEDIA' && !mediaUploaded)
+            }
           >
             Create
           </Button>

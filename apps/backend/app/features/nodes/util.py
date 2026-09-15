@@ -1,25 +1,36 @@
+import asyncio
 import posixpath
-from typing import Any, Type, Set, TypeVar, Tuple
+from typing import TYPE_CHECKING, Any, Type, Set, TypeVar, Tuple
 from uuid import UUID
 
+from cloudinary import uploader
 from sqlalchemy import inspect
 from strawberry import UNSET
 
 from app.core import validate_node_name
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.core.field_types.base import NodeType
-from app.features.field_types.repository import FieldTypeRepository
 
 from .graphql import UpdateNodeInput
 from .repository import NodeRepository
 from .models import Node
 
+if TYPE_CHECKING:
+    from app.features.field_types.repository import FieldTypeRepository
+    from app.features.media.repository import MediaRepository
+
 T = TypeVar("T")
 
 class NodeUtil:
-    def __init__(self, node_repository: NodeRepository, field_type_repository: FieldTypeRepository):
+    def __init__(
+            self,
+            node_repository: NodeRepository,
+            field_type_repository: "FieldTypeRepository",
+            media_repository: "MediaRepository"
+        ):
         self.node_repository = node_repository
         self.field_type_repository = field_type_repository
+        self.media_repository = media_repository
         self.ALLOWED_PARENT_TYPES: dict[NodeType, set[NodeType]] = {
             NodeType.TEMPLATE_FIELD_GROUP: {NodeType.TEMPLATE},
             NodeType.TEMPLATE_FIELD: {NodeType.TEMPLATE_FIELD_GROUP},
@@ -154,6 +165,22 @@ class NodeUtil:
 
     async def delete(self, node: Node) -> None:
         """Deletes a node"""
+
+        if node.node_type == "media":
+            # delete the cloudinary asset
+            media = await self.media_repository.get_by_node_id(node.id)
+            if media is None:
+                raise NotFoundError("Media not found", field="Media")
+
+            result = await asyncio.to_thread(
+                uploader.destroy,
+                media.public_id,
+                invalidate=True,
+            )
+            if result.get("result") not in {"ok", "not found"}:
+                raise ConflictError(
+                    f"Cloudinary asset could not be deleted: {result.get('result', 'unknown error')}"
+                )
 
         await self.node_repository.delete(node)
 

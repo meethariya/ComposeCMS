@@ -70,6 +70,8 @@ class MediaService(CopyableService):
 
         media_model = await self.media_repository.create(media_model)
 
+        await self.media_repository.db.commit()
+
         return media_model_to_type(media_model)
 
     async def get_by_id(self, id: UUID) -> MediaType | None:
@@ -117,6 +119,7 @@ class MediaService(CopyableService):
             media.secure_url = input.secure_url
 
         media = await self.media_repository.update(media)
+        await self.media_repository.db.commit()
 
         return media_model_to_type(media)
 

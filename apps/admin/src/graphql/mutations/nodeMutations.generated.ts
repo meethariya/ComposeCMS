@@ -15,7 +15,8 @@ export type CreateNodeInput = {
   sortOrder?: number | null | undefined;
 };
 
-export type NodeType = 'FOLDER' | 'ITEM' | 'TEMPLATE' | 'TEMPLATE_FIELD' | 'TEMPLATE_FIELD_GROUP';
+export type NodeType =
+  'FOLDER' | 'ITEM' | 'MEDIA' | 'TEMPLATE' | 'TEMPLATE_FIELD' | 'TEMPLATE_FIELD_GROUP';
 
 export type UpdateNodeInput = {
   description?: string | null | undefined;

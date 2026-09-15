@@ -1,7 +1,7 @@
 import { CreateMediaUploadSignatureDocument } from '@/graphql/mutations/mediaMutations.generated';
 import { showError } from '@/utils/snackbar';
 import { useMutation } from '@apollo/client/react';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 export interface CloudinaryUploadResult {
   asset_id: string;
@@ -15,7 +15,11 @@ export interface CloudinaryUploadResult {
 }
 
 export function useMediaUpload() {
-  const [createUploadSignature, { loading }] = useMutation(CreateMediaUploadSignatureDocument);
+  const [uploading, setUploading] = useState<boolean>(false);
+  const [createUploadSignature, { loading: signatureLoading }] = useMutation(
+    CreateMediaUploadSignatureDocument
+  );
+  const loading = uploading || signatureLoading;
 
   const upload = useCallback(
     async (file: File): Promise<CloudinaryUploadResult | undefined> => {
@@ -37,20 +41,27 @@ export function useMediaUpload() {
       formData.append('signature', signature);
 
       formData.append('folder', folder);
+      try {
+        setUploading(true);
+        const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+          method: 'POST',
+          body: formData,
+        });
 
-      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-        method: 'POST',
-        body: formData,
-      });
+        const result = await response.json();
 
-      const result = await response.json();
+        if (!response.ok) {
+          showError(result?.error?.message ?? 'Cloudinary upload failed.');
+          return;
+        }
 
-      if (!response.ok) {
-        showError(result?.error?.message ?? 'Cloudinary upload failed.');
-        return;
+        return result as CloudinaryUploadResult;
+      } catch (error) {
+        showError(error);
+      } finally {
+        setUploading(false);
       }
-
-      return result as CloudinaryUploadResult;
+      return;
     },
     [createUploadSignature]
   );

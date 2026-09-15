@@ -13,6 +13,7 @@ import ContentPasteIcon from '@mui/icons-material/ContentPaste';
 import DeleteIcon from '@mui/icons-material/Delete';
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline';
 import FolderIcon from '@mui/icons-material/Folder';
+import PermMediaIcon from '@mui/icons-material/PermMedia';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import TextFieldsIcon from '@mui/icons-material/TextFields';
 import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
@@ -40,11 +41,12 @@ type MenuItemProps = {
 };
 
 export const ALLOWED_CREATE_OPTIONS: Record<NodeType, NodeType[]> = {
-  FOLDER: ['FOLDER', 'TEMPLATE', 'ITEM'],
+  FOLDER: ['FOLDER', 'TEMPLATE', 'ITEM', 'MEDIA'],
   ITEM: ['FOLDER', 'ITEM'],
   TEMPLATE: ['TEMPLATE_FIELD_GROUP'],
   TEMPLATE_FIELD_GROUP: ['TEMPLATE_FIELD'],
   TEMPLATE_FIELD: [],
+  MEDIA: [],
 };
 
 export async function getClipboardNode() {
@@ -65,6 +67,7 @@ type ContentTreeContextMenuProps = {
   moveLoading: boolean;
   createLoading: boolean;
   createItemLoading: boolean;
+  createMediaLoading: boolean;
   onClose: () => void;
   onInsert: (element: HTMLElement) => void;
   onRename: () => void;
@@ -82,6 +85,7 @@ export function ContentTreeContextMenu({
   moveLoading,
   createLoading,
   createItemLoading,
+  createMediaLoading,
   onClose,
   onInsert,
   onRename,
@@ -110,7 +114,8 @@ export function ContentTreeContextMenu({
           !contextMenu ||
           !ALLOWED_CREATE_OPTIONS[contextMenu.node.nodeType].length ||
           createLoading ||
-          createItemLoading
+          createItemLoading ||
+          createMediaLoading
         }
       />
       <RenderMenuItem cta={onRename} Icon={DriveFileRenameOutlineIcon} label="Rename" />
@@ -135,6 +140,7 @@ type ContentTreeInsertMenuProps = {
   contextMenu: NodeContextMenuState | null;
   createLoading: boolean;
   createItemLoading: boolean;
+  createMediaLoading: boolean;
   onClose: () => void;
   onCreate: (nodeType: NodeType) => void;
 };
@@ -144,6 +150,7 @@ export function ContentTreeInsertMenu({
   contextMenu,
   createLoading,
   createItemLoading,
+  createMediaLoading,
   onClose,
   onCreate,
 }: ContentTreeInsertMenuProps) {
@@ -161,6 +168,11 @@ export function ContentTreeInsertMenu({
         cta: () => onCreate('TEMPLATE_FIELD_GROUP'),
         Icon: ViewAgendaIcon,
         label: 'Field Group',
+      },
+      MEDIA: {
+        cta: () => onCreate('MEDIA'),
+        Icon: PermMediaIcon,
+        label: 'Media',
       },
     }),
     [onCreate]
@@ -184,7 +196,7 @@ export function ContentTreeInsertMenu({
               cta={option.cta}
               Icon={option.Icon}
               label={option.label}
-              disabled={createLoading || createItemLoading}
+              disabled={createLoading || createItemLoading || createMediaLoading}
             />
           );
         })}

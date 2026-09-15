@@ -23,6 +23,7 @@ const METADATA_MAPPER: Record<NodeType, React.ComponentType> = {
   TEMPLATE: TemplateMetadata,
   TEMPLATE_FIELD: TemplateFieldMetadata,
   TEMPLATE_FIELD_GROUP: NoNodeComponent,
+  MEDIA: NoNodeComponent,
 };
 
 export default function Metadata() {

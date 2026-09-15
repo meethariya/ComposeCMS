@@ -21,8 +21,12 @@ export default function MediaUploadWidget({ onUploaded }: MediaUploadWidgetProps
   };
 
   return (
-    <Button component="label" disabled={loading}>
-      Upload Asset
+    <Button
+      component="label"
+      disabled={loading}
+      sx={{ height: 'fit-content', width: 'fit-content' }}
+    >
+      {loading ? 'Loading' : 'Upload asset'}
       <input hidden type="file" onChange={handleChange} />
     </Button>
   );

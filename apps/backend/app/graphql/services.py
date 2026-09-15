@@ -15,6 +15,9 @@ from app.features.templates.util import TemplateUtil
 from app.features.items.repository import ItemRepository, ItemFieldRepository
 from app.features.items.service import ItemService, ItemFieldService
 
+from app.features.media.repository import MediaRepository
+from app.features.media.service import MediaService
+
 class ServiceFactory:
 
     def __init__(self, db: AsyncSession):
@@ -27,6 +30,7 @@ class ServiceFactory:
         self._field_type_repo = FieldTypeRepository(db)
         self._item_repo = ItemRepository(db)
         self._item_field_repo = ItemFieldRepository(db)
+        self._media_repository = MediaRepository(db)
 
         # Utilities
         self._node_util: NodeUtil | None = None
@@ -43,6 +47,8 @@ class ServiceFactory:
 
         self._items: ItemService | None = None
         self._item_fields: ItemFieldService | None = None
+
+        self._media: MediaService | None = None
 
     # -------------------------------------------------------------------------
     # Utilities
@@ -183,7 +189,22 @@ class ServiceFactory:
                 self.items,
                 self.templates,
                 self.template_fields,
-                self.template_field_groups
+                self.template_field_groups,
+                self.media
             )
 
         return self._copy
+
+    # -------------------------------------------------------------------------
+    # Media
+    # -------------------------------------------------------------------------
+
+    @property
+    def media(self) -> MediaService:
+        if self._media is None:
+            self._media = MediaService(
+                self._media_repository,
+                self.node_util
+            )
+
+        return self._media

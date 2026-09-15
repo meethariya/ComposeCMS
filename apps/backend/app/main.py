@@ -7,6 +7,7 @@ from strawberry.fastapi import GraphQLRouter
 
 from app.graphql import schema
 from app.graphql import get_context
+from app.core.cloudinary import cloudinary_config
 
 logger = logging.getLogger(__name__)
 

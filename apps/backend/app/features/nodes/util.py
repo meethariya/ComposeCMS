@@ -25,6 +25,7 @@ class NodeUtil:
             NodeType.TEMPLATE_FIELD: {NodeType.TEMPLATE_FIELD_GROUP},
             NodeType.TEMPLATE: {NodeType.FOLDER},
             NodeType.ITEM: {NodeType.FOLDER, NodeType.ITEM},
+            NodeType.MEDIA: {NodeType.FOLDER}
         }
 
     @classmethod

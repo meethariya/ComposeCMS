@@ -5,6 +5,13 @@ input CreateFieldTypeInput {
   storageType: StorageType!
 }
 
+input CreateMediaInput {
+  node: CreateNodeInput!
+  assetId: String!
+  publicId: String!
+  secureUrl: String!
+}
+
 input CreateNodeInput {
   name: String!
   displayName: String
@@ -81,6 +88,16 @@ The `JSON` scalar type represents JSON values as specified by [ECMA-404](https:/
 """
 scalar JSON @specifiedBy(url: "https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf")
 
+type Media {
+  id: UUID!
+  node: Node!
+  assetId: String!
+  publicId: String!
+  secureUrl: String!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
 type Mutation {
   createTemplate(input: CreateNodeInput!): Template!
   updateTemplate(id: UUID!, input: UpdateTemplateInput!): Template
@@ -102,6 +119,10 @@ type Mutation {
   deleteNode(id: UUID!): Boolean!
   moveNode(nodeId: UUID!, parentId: UUID!): Node!
   copyNode(nodeId: UUID!, parentId: UUID!): Node!
+  createMediaUploadSignature: UploadSignature!
+  createMedia(input: CreateMediaInput!): Media!
+  updateMedia(input: UpdateMediaInput!): Media!
+  deleteMedia(id: UUID!): Boolean!
 }
 
 type Node {
@@ -126,6 +147,7 @@ enum NodeType {
   TEMPLATE
   TEMPLATE_FIELD
   TEMPLATE_FIELD_GROUP
+  MEDIA
 }
 
 type Query {
@@ -137,6 +159,7 @@ type Query {
   itemField(id: UUID!): ItemField
   node(id: UUID = null, path: String = null): Node
   nodes(ids: [UUID!] = null, paths: [String!] = null): [Node!]!
+  media(nodeId: UUID, id: UUID, path: String): Media
 }
 
 enum StorageType {
@@ -221,6 +244,14 @@ input UpdateItemInput {
   fields: [UpdateItemFieldInput!]
 }
 
+input UpdateMediaInput {
+  id: UUID!
+  node: UpdateNodeInput
+  assetId: String
+  publicId: String
+  secureUrl: String
+}
+
 input UpdateNodeInput {
   name: String
   displayName: String
@@ -247,4 +278,12 @@ input UpdateTemplateFieldInput {
 input UpdateTemplateInput {
   node: UpdateNodeInput
   baseTemplates: [UUID!]
+}
+
+type UploadSignature {
+  timestamp: Int!
+  signature: String!
+  apiKey: String!
+  cloudName: String!
+  folder: String!
 }

@@ -5,6 +5,7 @@ from sqlalchemy.orm import selectinload
 
 from app.features.items.service import ItemService
 from app.features.templates.service import TemplateFieldGroupService, TemplateService, TemplateFieldService
+from app.features.media.service import MediaService
 
 from app.core.field_types.base import NodeType
 from app.core.CopyableService import CopyContext, CopyableService
@@ -27,6 +28,7 @@ class CopyService:
             template_service: TemplateService,
             template_field_service: TemplateFieldService,
             template_field_group_service: TemplateFieldGroupService,
+            media_service: MediaService,
         ):
         self.node_repository = node_repository
         self.node_util = node_util
@@ -38,7 +40,8 @@ class CopyService:
             NodeType.TEMPLATE: self.template_service,
             NodeType.FOLDER: node_service,
             NodeType.TEMPLATE_FIELD: self.template_field_service,
-            NodeType.TEMPLATE_FIELD_GROUP: template_field_group_service
+            NodeType.TEMPLATE_FIELD_GROUP: template_field_group_service,
+            NodeType.MEDIA: media_service,
         }
 
     async def _recursive_copy(self, node: Node, parent: Node, is_root: bool = False) -> Node:

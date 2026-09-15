@@ -11,4 +11,9 @@ class Settings(BaseSettings):
 
     database_url: PostgresDsn
 
+    cloudinary_url: str
+    cloudinary_cloud_name: str
+    cloudinary_api_key: str
+    cloudinary_api_secret: str
+
 settings = Settings() # pyright: ignore[reportCallIssue]

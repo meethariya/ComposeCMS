@@ -105,6 +105,11 @@ export type CreateItemMutationVariables = Exact<{
 
 export type CreateItemMutation = { createItem: { __typename: 'Item', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } } };
 
+export type CreateMediaUploadSignatureMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type CreateMediaUploadSignatureMutation = { createMediaUploadSignature: { __typename: 'UploadSignature', timestamp: number, signature: string, apiKey: string, cloudName: string, folder: string } };
+
 export type UpdateNodeMutationVariables = Exact<{
   id: string;
   input: UpdateNodeInput;

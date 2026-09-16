@@ -10,6 +10,7 @@ def media_model_to_type(media:Media):
         secure_url=media.secure_url,
         public_id=media.public_id,
         asset_id=media.asset_id,
+        version=media.version,
         created_at=media.created_at,
         updated_at=media.updated_at,
     )

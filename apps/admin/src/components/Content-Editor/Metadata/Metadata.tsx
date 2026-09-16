@@ -3,6 +3,7 @@
 import MetadataRow, { MetadataRowSkeleton } from '@/atoms/MetadataRow/MetadataRow';
 import { useNodeContext } from '@/contexts/nodeContext';
 import { GetItemMetaDataDocument } from '@/graphql/queries/items.generated';
+import { GetMediaMetaDataDocument } from '@/graphql/queries/media.generated';
 import { NodeType } from '@/graphql/queries/nodes.generated';
 import {
   GetTemplateFieldMetaDataDocument,
@@ -23,7 +24,7 @@ const METADATA_MAPPER: Record<NodeType, React.ComponentType> = {
   TEMPLATE: TemplateMetadata,
   TEMPLATE_FIELD: TemplateFieldMetadata,
   TEMPLATE_FIELD_GROUP: NoNodeComponent,
-  MEDIA: NoNodeComponent,
+  MEDIA: MediaMetadata,
 };
 
 export default function Metadata() {
@@ -166,6 +167,43 @@ function TemplateFieldMetadata() {
       <MetadataRow label="Template" value={templateField.node.parent?.parent} />
       <MetadataRow label="Created on" value={new Date(templateField.createdAt)} />
       <MetadataRow label="Last updated" value={new Date(templateField.updatedAt)} />
+    </>
+  );
+}
+
+function MediaMetadata() {
+  const { node } = useNodeContext();
+
+  const { data, loading, error } = useQuery(GetMediaMetaDataDocument, {
+    variables: {
+      nodeId: node?.id ?? 'DEFAULT-UUID',
+    },
+    skip: !node || node.nodeType !== 'MEDIA',
+  });
+
+  const media = data?.media;
+
+  if (loading)
+    return (
+      <>
+        <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
+      </>
+    );
+
+  if (error) {
+    showWarning(error);
+    return <Typography>{`Error fetching Media metadata: ${error.message}`}</Typography>;
+  }
+
+  if (!media) return <></>;
+
+  return (
+    <>
+      <MetadataRow label="Parent" value={media.node.parent} />
+      <MetadataRow label="Created on" value={new Date(media.createdAt)} />
+      <MetadataRow label="Last updated" value={new Date(media.updatedAt)} />
     </>
   );
 }

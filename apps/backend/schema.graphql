@@ -10,6 +10,7 @@ input CreateMediaInput {
   assetId: String!
   publicId: String!
   secureUrl: String!
+  version: Int!
 }
 
 input CreateNodeInput {
@@ -94,6 +95,7 @@ type Media {
   assetId: String!
   publicId: String!
   secureUrl: String!
+  version: Int!
   createdAt: DateTime!
   updatedAt: DateTime!
 }
@@ -120,6 +122,7 @@ type Mutation {
   moveNode(nodeId: UUID!, parentId: UUID!): Node!
   copyNode(nodeId: UUID!, parentId: UUID!): Node!
   createMediaUploadSignature: UploadSignature!
+  updateMediaUploadSignature(id: UUID = null, nodeId: UUID = null): UploadSignature!
   createMedia(input: CreateMediaInput!): Media!
   updateMedia(input: UpdateMediaInput!): Media!
   deleteMedia(id: UUID!): Boolean!
@@ -159,7 +162,7 @@ type Query {
   itemField(id: UUID!): ItemField
   node(id: UUID = null, path: String = null): Node
   nodes(ids: [UUID!] = null, paths: [String!] = null): [Node!]!
-  media(nodeId: UUID, id: UUID, path: String): Media
+  media(nodeId: UUID = null, id: UUID = null, path: String = null): Media
 }
 
 enum StorageType {
@@ -250,6 +253,7 @@ input UpdateMediaInput {
   assetId: String
   publicId: String
   secureUrl: String
+  version: Int
 }
 
 input UpdateNodeInput {

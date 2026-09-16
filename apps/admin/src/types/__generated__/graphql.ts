@@ -7,6 +7,7 @@ export type CreateMediaInput = {
   node: CreateNodeInput;
   publicId: string;
   secureUrl: string;
+  version: number;
 };
 
 export type CreateNodeInput = {
@@ -70,6 +71,15 @@ export type UpdateItemInput = {
   node?: UpdateNodeInput | null | undefined;
 };
 
+export type UpdateMediaInput = {
+  assetId?: string | null | undefined;
+  id: string;
+  node?: UpdateNodeInput | null | undefined;
+  publicId?: string | null | undefined;
+  secureUrl?: string | null | undefined;
+  version?: number | null | undefined;
+};
+
 export type UpdateNodeInput = {
   description?: string | null | undefined;
   displayName?: string | null | undefined;
@@ -118,12 +128,27 @@ export type CreateMediaUploadSignatureMutationVariables = Exact<{ [key: string]:
 
 export type CreateMediaUploadSignatureMutation = { createMediaUploadSignature: { __typename: 'UploadSignature', timestamp: number, signature: string, apiKey: string, cloudName: string, folder: string } };
 
+export type UpdateMediaUploadSignatureMutationVariables = Exact<{
+  id?: string | null | undefined;
+  nodeId?: string | null | undefined;
+}>;
+
+
+export type UpdateMediaUploadSignatureMutation = { updateMediaUploadSignature: { __typename: 'UploadSignature', timestamp: number, signature: string, apiKey: string, cloudName: string } };
+
 export type CreateMediaMutationVariables = Exact<{
   input: CreateMediaInput;
 }>;
 
 
-export type CreateMediaMutation = { createMedia: { __typename: 'Media', id: string, assetId: string, publicId: string, secureUrl: string, node: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } } };
+export type CreateMediaMutation = { createMedia: { __typename: 'Media', id: string, assetId: string, publicId: string, secureUrl: string, version: number, node: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } } };
+
+export type UpdateMediaMutationVariables = Exact<{
+  input: UpdateMediaInput;
+}>;
+
+
+export type UpdateMediaMutation = { updateMedia: { __typename: 'Media', id: string, assetId: string, publicId: string, secureUrl: string, version: number, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, nodeType: NodeType, hasChildren: boolean, parentId: string | null } } };
 
 export type UpdateNodeMutationVariables = Exact<{
   id: string;
@@ -212,7 +237,21 @@ export type GetMediaQueryVariables = Exact<{
 }>;
 
 
-export type GetMediaQuery = { media: { __typename: 'Media', id: string, publicId: string, secureUrl: string } | null };
+export type GetMediaQuery = { media: { __typename: 'Media', id: string, publicId: string, secureUrl: string, version: number } | null };
+
+export type GetMediaByNodeIdQueryVariables = Exact<{
+  nodeId: string;
+}>;
+
+
+export type GetMediaByNodeIdQuery = { media: { __typename: 'Media', id: string, assetId: string, publicId: string, secureUrl: string, version: number, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number } } | null };
+
+export type GetMediaMetaDataQueryVariables = Exact<{
+  nodeId: string;
+}>;
+
+
+export type GetMediaMetaDataQuery = { media: { __typename: 'Media', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null } } | null };
 
 export type NodeMetadataFragment = { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null };
 

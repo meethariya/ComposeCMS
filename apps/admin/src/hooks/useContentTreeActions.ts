@@ -256,6 +256,7 @@ export function useContentTreeActions() {
               assetId: mediaUploaded.asset_id,
               publicId: mediaUploaded.public_id,
               secureUrl: mediaUploaded.secure_url,
+              version: mediaUploaded.version,
             },
           },
         });

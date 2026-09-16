@@ -1,5 +1,6 @@
 import { allTypeCaster } from '@/atoms/FieldResolver/FieldResolver';
 import { GetItemByIdQuery } from '@/graphql/queries/items.generated';
+import { GetMediaByNodeIdQuery } from '@/graphql/queries/media.generated';
 import { GetFolderQuery } from '@/graphql/queries/nodes.generated';
 import {
   GetTemplateByNodeIdQuery,
@@ -213,6 +214,25 @@ export function buildTemplateFieldDefaultValues(
     minValue: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', templateField.minValue),
 
     maxValue: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', templateField.maxValue),
+  };
+
+  return op;
+}
+
+export function buildMediaDefaultValues(
+  media?: Omit<NonNullable<GetMediaByNodeIdQuery['media']>, '__typename'>
+): Record<string, unknown> {
+  if (!media) return {};
+
+  const op: Record<string, unknown> = {
+    name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', media.node.name),
+    displayName: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', media.node.displayName),
+    description: allTypeCaster(KnownTypes.MULTI_LINE_TEXT, 'STRING', media.node.description),
+    sortOrder: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', media.node.sortOrder),
+    assetId: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', media.assetId),
+    publicId: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', media.publicId),
+    secureUrl: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', media.secureUrl),
+    version: allTypeCaster(KnownTypes.NUMBER, 'INTEGER', media.version),
   };
 
   return op;

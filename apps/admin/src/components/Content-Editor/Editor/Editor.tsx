@@ -4,6 +4,7 @@ import { Typography } from '@mui/material';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import ItemEditor from '@/atoms/ItemEditor/ItemEditor';
+import MediaEditor from '@/atoms/MediaEditor/MediaEditor';
 import NodeEditor from '@/atoms/NodeEditor/NodeEditor';
 import TemplateEditor from '@/atoms/TemplateEditor/TemplateEditor';
 import TemplateFieldEditor from '@/atoms/TemplateFieldEditor/TemplateFieldEditor';
@@ -17,7 +18,7 @@ const EDITOR_MAPPER: Record<NodeType, React.ComponentType> = {
   TEMPLATE: TemplateEditor,
   TEMPLATE_FIELD: TemplateFieldEditor,
   TEMPLATE_FIELD_GROUP: NodeEditor,
-  MEDIA: () => null,
+  MEDIA: MediaEditor,
 };
 
 const NoNodeComponent = () => {

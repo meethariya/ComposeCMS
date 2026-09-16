@@ -44,7 +44,7 @@ app.add_middleware(
 async def root():
     return RedirectResponse(url="/healthz")
 
-graphql_router = GraphQLRouter(schema, context_getter=get_context, graphql_ide="graphiql")
+graphql_router = GraphQLRouter(schema, context_getter=get_context, graphql_ide="apollo-sandbox")
 app.include_router(
     graphql_router,
     prefix="/graphql",

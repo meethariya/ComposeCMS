@@ -33,6 +33,27 @@ class MediaService(CopyableService):
 
         return media
 
+    async def _generate_update_signature(self, media: Media) -> UploadSignature:
+        timestamp = int(time.time())
+        folder = "composecms/images"
+        params = {
+            "timestamp": timestamp,
+            "public_id": media.public_id,
+            "overwrite": True,
+            "invalidate": True,
+        }
+        signature = cloudinary.utils.api_sign_request(
+            params,
+            settings.cloudinary_api_secret,
+        )
+        return UploadSignature(
+            timestamp=timestamp,
+            signature=signature,
+            api_key=settings.cloudinary_api_key,
+            cloud_name=settings.cloudinary_cloud_name,
+            folder=folder,
+        )
+
     async def create_upload_signature(self) -> UploadSignature:
         """Create signature of signed upload of the image to cloudinary"""
         timestamp = int(time.time())
@@ -52,6 +73,18 @@ class MediaService(CopyableService):
             folder=folder,
         )
 
+    async def update_upload_signature_by_node_id(self, node_id: UUID) -> UploadSignature:
+        media = await self._get_by_node_id_helper(node_id)
+
+        return await self._generate_update_signature(media)
+
+    async def update_upload_signature_by_id(self, id: UUID) -> UploadSignature:
+        media = await self.media_repository.get_by_id(id)
+        if not media:
+            raise NotFoundError("Media not found", field="Media")
+
+        return await self._generate_update_signature(media)
+
     async def create_media(self, input: CreateMediaInput) -> MediaType:
         """Create media node"""
 
@@ -65,7 +98,8 @@ class MediaService(CopyableService):
             node_id = node.id,
             asset_id=input.asset_id,
             public_id=input.public_id,
-            secure_url=input.secure_url
+            secure_url=input.secure_url,
+            version=input.version
         )
 
         media_model = await self.media_repository.create(media_model)
@@ -117,6 +151,9 @@ class MediaService(CopyableService):
 
         if input.secure_url:
             media.secure_url = input.secure_url
+
+        if input.version:
+            media.version = input.version
 
         media = await self.media_repository.update(media)
         await self.media_repository.db.commit()

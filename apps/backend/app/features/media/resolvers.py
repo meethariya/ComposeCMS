@@ -23,7 +23,7 @@ class MediaQuery:
         path: str | None = None
     ) -> MediaType | None:
         if node_id is None and path is None and id is None:
-            raise ValidationError("Either Node ID or Path or ID  must be provided.")
+            raise ValidationError("Either Node ID or Path or ID must be provided.")
         if node_id is not None and path is not None and id is None:
             raise ValidationError("Provide either Node ID, Path or ID only, not all.")
 
@@ -50,6 +50,25 @@ class MediaMutation:
     @strawberry.mutation
     async def create_media_upload_signature(self, info: Info["Context"]) -> UploadSignature:
         return await info.context.services.media.create_upload_signature()
+
+    @strawberry.mutation
+    async def update_media_upload_signature(
+        self,
+        info: Info["Context"],
+        id: UUID | None = None,
+        node_id: UUID | None = None
+    ) -> UploadSignature:
+        if id is None and node_id is None:
+            raise ValidationError("Either Node ID or ID must be provided.")
+        if id is not None and node_id is not None:
+            raise ValidationError("Provide either Node ID or ID only, not both.")
+
+        if node_id is not None:
+            return await info.context.services.media.update_upload_signature_by_node_id(node_id)
+        elif id is not None:
+            return await info.context.services.media.update_upload_signature_by_id(id)
+        else:
+            raise ValidationError("Invalid input")
 
     @strawberry.mutation
     async def create_media(self, info: Info["Context"], input: CreateMediaInput) -> MediaType:

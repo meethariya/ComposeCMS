@@ -199,6 +199,7 @@ function ImageDisplayer({ image }: { image: ImageValue }) {
     return (
       <CldImage
         src={data.media.publicId}
+        version={data.media.version}
         alt={image.alt}
         width={600}
         height={400}

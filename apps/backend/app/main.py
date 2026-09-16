@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="ComposeCMS",
-    version="0.1",
+    version="0.2",
     description="A lightweight headless CMS built with Next.js, FastAPI, GraphQL, and PostgreSQL for learning modern content architecture.",
     lifespan=lifespan
 )

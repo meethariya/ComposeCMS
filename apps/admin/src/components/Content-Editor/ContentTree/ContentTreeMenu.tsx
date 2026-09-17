@@ -1,8 +1,5 @@
 'use client';
 
-import { NodeDataType } from '@/contexts/nodeContext';
-import { NodeType } from '@/graphql/queries/nodes.generated';
-import ClipboardData from '@/types/ClipboardDataType';
 import { getAllowedCreateOptions, getNodeTypeConfig } from '@/utils/nodeTypeConfig';
 import AddIcon from '@mui/icons-material/Add';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -20,12 +17,7 @@ import MenuItem from '@mui/material/MenuItem';
 import { OverridableComponent } from '@mui/material/OverridableComponent';
 import { SvgIconTypeMap } from '@mui/material/SvgIcon';
 import { JSX, MouseEvent } from 'react';
-
-export type NodeContextMenuState = {
-  node: NodeDataType;
-  mouseX: number;
-  mouseY: number;
-};
+import { useContentTreeContext } from './contentTreeContext';
 
 type MenuItemProps = {
   cta: (e: MouseEvent<HTMLLIElement, globalThis.MouseEvent>) => void | Promise<void>;
@@ -35,56 +27,29 @@ type MenuItemProps = {
   openSubMenu?: boolean;
 };
 
-export async function getClipboardNode() {
-  try {
-    const text = await navigator.clipboard.readText();
-    const data = JSON.parse(text) as ClipboardData;
-    if (!data || data.type !== 'composecms-node') return null;
-    return data;
-  } catch {
-    return null;
-  }
-}
+export function ContentTreeContextMenu() {
+  const {
+    contextMenu,
+    canPasteNode,
+    copyLoading,
+    moveLoading,
+    createLoading,
+    createItemLoading,
+    createMediaLoading,
+    handleClose,
+    setInsertAnchorEl,
+    handleRename,
+    handleRefresh,
+    handleCut,
+    handleCopy,
+    handlePaste,
+    handleDelete,
+  } = useContentTreeContext();
 
-type ContentTreeContextMenuProps = {
-  contextMenu: NodeContextMenuState | null;
-  canPasteNode: boolean;
-  copyLoading: boolean;
-  moveLoading: boolean;
-  createLoading: boolean;
-  createItemLoading: boolean;
-  createMediaLoading: boolean;
-  onClose: () => void;
-  onInsert: (element: HTMLElement) => void;
-  onRename: () => void;
-  onRefresh: () => void | Promise<void>;
-  onCut: () => void | Promise<void>;
-  onCopy: () => void | Promise<void>;
-  onPaste: () => void | Promise<void>;
-  onDelete: () => void;
-};
-
-export function ContentTreeContextMenu({
-  contextMenu,
-  canPasteNode,
-  copyLoading,
-  moveLoading,
-  createLoading,
-  createItemLoading,
-  createMediaLoading,
-  onClose,
-  onInsert,
-  onRename,
-  onRefresh,
-  onCut,
-  onCopy,
-  onPaste,
-  onDelete,
-}: ContentTreeContextMenuProps) {
   return (
     <Menu
       open={!!contextMenu}
-      onClose={onClose}
+      onClose={handleClose}
       anchorReference="anchorPosition"
       anchorPosition={
         contextMenu ? { top: contextMenu.mouseY, left: contextMenu.mouseX } : undefined
@@ -92,7 +57,7 @@ export function ContentTreeContextMenu({
       {...menuProps}
     >
       <RenderMenuItem
-        cta={(event) => onInsert(event.currentTarget as HTMLElement)}
+        cta={(event) => setInsertAnchorEl(event.currentTarget as HTMLElement)}
         Icon={AddIcon}
         label="Insert"
         openSubMenu
@@ -104,47 +69,39 @@ export function ContentTreeContextMenu({
           createMediaLoading
         }
       />
-      <RenderMenuItem cta={onRename} Icon={DriveFileRenameOutlineIcon} label="Rename" />
-      <RenderMenuItem cta={onRefresh} Icon={RefreshIcon} label="Refresh" />
+      <RenderMenuItem cta={handleRename} Icon={DriveFileRenameOutlineIcon} label="Rename" />
+      <RenderMenuItem cta={handleRefresh} Icon={RefreshIcon} label="Refresh" />
       <Divider />
-      <RenderMenuItem cta={onCut} Icon={ContentCutIcon} label="Cut" disabled={moveLoading} />
-      <RenderMenuItem cta={onCopy} Icon={ContentCopyIcon} label="Copy" disabled={copyLoading} />
+      <RenderMenuItem cta={handleCut} Icon={ContentCutIcon} label="Cut" disabled={moveLoading} />
+      <RenderMenuItem cta={handleCopy} Icon={ContentCopyIcon} label="Copy" disabled={copyLoading} />
       <RenderMenuItem
-        cta={onPaste}
+        cta={handlePaste}
         Icon={ContentPasteIcon}
         label="Paste"
         disabled={copyLoading || moveLoading || !canPasteNode}
       />
       <Divider />
-      <RenderMenuItem cta={onDelete} Icon={DeleteIcon} label="Delete" />
+      <RenderMenuItem cta={handleDelete} Icon={DeleteIcon} label="Delete" />
     </Menu>
   );
 }
 
-type ContentTreeInsertMenuProps = {
-  anchorEl: HTMLElement | null;
-  contextMenu: NodeContextMenuState | null;
-  createLoading: boolean;
-  createItemLoading: boolean;
-  createMediaLoading: boolean;
-  onClose: () => void;
-  onCreate: (nodeType: NodeType) => void;
-};
+export function ContentTreeInsertMenu() {
+  const {
+    insertAnchorEl: anchorEl,
+    contextMenu,
+    createLoading,
+    createItemLoading,
+    createMediaLoading,
+    setInsertAnchorEl,
+    openCreateDialog,
+  } = useContentTreeContext();
 
-export function ContentTreeInsertMenu({
-  anchorEl,
-  contextMenu,
-  createLoading,
-  createItemLoading,
-  createMediaLoading,
-  onClose,
-  onCreate,
-}: ContentTreeInsertMenuProps) {
   return (
     <Menu
       anchorEl={anchorEl}
       open={Boolean(anchorEl)}
-      onClose={onClose}
+      onClose={() => setInsertAnchorEl(null)}
       anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
       transformOrigin={{ vertical: 'top', horizontal: 'left' }}
       {...menuProps}
@@ -155,7 +112,7 @@ export function ContentTreeInsertMenu({
           return (
             <RenderMenuItem
               key={nodeType}
-              cta={() => onCreate(nodeType)}
+              cta={() => openCreateDialog(nodeType)}
               Icon={config.Icon}
               label={config.label}
               disabled={createLoading || createItemLoading || createMediaLoading}

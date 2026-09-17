@@ -1,9 +1,5 @@
 'use client';
 
-import {
-  getClipboardNode,
-  NodeContextMenuState,
-} from '@/components/Content-Editor/ContentTree/ContentTreeMenu';
 import { NodeDataType, useNodeContext } from '@/contexts/nodeContext';
 import { CreateItemDocument } from '@/graphql/mutations/itemMutations.generated';
 import { CreateMediaDocument } from '@/graphql/mutations/mediaMutations.generated';
@@ -13,6 +9,7 @@ import {
   MoveNodeDocument,
 } from '@/graphql/mutations/nodeMutations.generated';
 import { GetItemByIdDocument } from '@/graphql/queries/items.generated';
+import { GetMediaByNodeIdDocument } from '@/graphql/queries/media.generated';
 import {
   GetNodeChildrenDocument,
   GetNodeDocument,
@@ -23,6 +20,11 @@ import {
   GetTemplateFieldByNodeIdDocument,
 } from '@/graphql/queries/templates.generated';
 import ClipboardData from '@/types/ClipboardDataType';
+import {
+  createClipboardData,
+  getClipboardNode,
+  NodeContextMenuState,
+} from '@/utils/contentTreeUtils';
 import { showError, showInfo, showSuccess } from '@/utils/snackbar';
 import { useApolloClient, useMutation } from '@apollo/client/react';
 import { MouseEvent, useCallback, useState } from 'react';
@@ -67,6 +69,12 @@ export function useContentTreeActions() {
         TEMPLATE_FIELD: (nodeId) =>
           client.query({
             query: GetTemplateFieldByNodeIdDocument,
+            variables: { nodeId },
+            fetchPolicy: 'network-only',
+          }),
+        MEDIA: (nodeId) =>
+          client.query({
+            query: GetMediaByNodeIdDocument,
             variables: { nodeId },
             fetchPolicy: 'network-only',
           }),
@@ -167,12 +175,11 @@ export function useContentTreeActions() {
   const writeClipboardNode = useCallback(
     async (operation: ClipboardData['operation']) => {
       if (!contextMenu) return;
-      const data: ClipboardData = {
-        type: 'composecms-node',
+      const data = createClipboardData(
         operation,
-        nodeId: contextMenu.node.id,
-        ...(contextMenu.node.parentId ? { parentId: contextMenu.node.parentId } : {}),
-      };
+        contextMenu.node.id,
+        contextMenu.node.parentId ?? undefined
+      );
       await navigator.clipboard.writeText(JSON.stringify(data));
       handleClose();
     },
@@ -295,7 +302,9 @@ export function useContentTreeActions() {
     handleCut: () => writeClipboardNode('cut'),
     handleCopy: () => writeClipboardNode('copy'),
     handlePaste,
-    handleRename: () => contextMenu && setRenameDialogOpen(true),
+    handleRename: () => {
+      if (contextMenu) setRenameDialogOpen(true);
+    },
     handleDelete: () => setDeleteDialogOpen(true),
     openCreateDialog: (nodeType: NodeType) => {
       setCreateNodeType(nodeType);

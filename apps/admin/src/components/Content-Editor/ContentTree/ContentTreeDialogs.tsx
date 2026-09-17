@@ -11,42 +11,65 @@ import { NodeType } from '@/graphql/queries/nodes.generated';
 import { CloudinaryUploadResult } from '@/hooks/useMediaUpload';
 import { getNodeTypeLabel } from '@/utils/nodeTypeConfig';
 import { showError, showInfo, showSuccess } from '@/utils/snackbar';
+import { useContentTreeContext } from './contentTreeContext';
+import { getNodeName } from '@/utils/contentTreeUtils';
 import { useMutation } from '@apollo/client/react';
 import { Box, Button, DialogActions, Divider, TextField, Typography } from '@mui/material';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import { CldImage } from 'next-cloudinary';
-import { Dispatch, SetStateAction, useState } from 'react';
+import { useEffect, useState } from 'react';
 
-export function CreateNodeDialog(props: {
-  open: boolean;
-  loading: boolean;
-  nodeType: NodeType | null;
-  onClose: () => void;
-  onSubmit: (
-    name: string,
-    templateId?: string,
-    mediaUploaded?: CloudinaryUploadResult
-  ) => Promise<void>;
-}) {
+export function CreateNodeDialog() {
+  const {
+    createNodeType: nodeType,
+    createLoading,
+    createItemLoading,
+    createMediaLoading,
+    setCreateNodeType,
+    handleCreateNode,
+    handleCreateItem,
+    handleCreateMedia,
+  } = useContentTreeContext();
+  const loading = createLoading || createItemLoading || createMediaLoading;
   const [name, setName] = useState('');
   const [nodeSelected, setNodeSelected] = useState<NodeDataType | null>(null);
   const [mediaUploaded, setMediaUploaded] = useState<CloudinaryUploadResult | undefined>(undefined);
 
+  useEffect(() => {
+    setName('');
+    setNodeSelected(null);
+    setMediaUploaded(undefined);
+  }, [nodeType]);
+
   const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmedName = name.trim();
-    if (!trimmedName || props.loading || (props.nodeType === 'ITEM' && !nodeSelected)) return;
-    await props.onSubmit(trimmedName, nodeSelected ? nodeSelected.id : undefined, mediaUploaded);
+    if (!trimmedName || loading || (nodeType === 'ITEM' && !nodeSelected)) return;
+    if (!nodeType) return;
+
+    let created = false;
+    switch (nodeType) {
+      case 'ITEM':
+        if (nodeSelected) created = await handleCreateItem(nodeType, trimmedName, nodeSelected.id);
+        break;
+      case 'MEDIA':
+        if (mediaUploaded) created = await handleCreateMedia(nodeType, trimmedName, mediaUploaded);
+        break;
+      default:
+        created = await handleCreateNode(nodeType, trimmedName);
+        break;
+    }
+    if (created) setCreateNodeType(null);
   };
 
-  if (!props.nodeType) return null;
+  if (!nodeType) return null;
 
   return (
-    <Dialog open={props.open} onClose={props.onClose} maxWidth={false} {...dialogProps}>
+    <Dialog open onClose={() => setCreateNodeType(null)} maxWidth={false} {...dialogProps}>
       <form onSubmit={handleSubmit}>
-        <DialogTitle>Create {getNodeTypeLabel(props.nodeType)}</DialogTitle>
+        <DialogTitle>Create {getNodeTypeLabel(nodeType)}</DialogTitle>
         <DialogContent sx={{ p: '1rem !important' }}>
           <TextField
             autoFocus
@@ -55,13 +78,8 @@ export function CreateNodeDialog(props: {
             label="Name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            disabled={props.loading}
+            disabled={loading}
             required
-          />
-          {props.nodeType === 'ITEM' && (
-            <Box sx={{ mt: 2 }}>
-              <Typography variant="subtitle2" gutterBottom>
-                Template
               </Typography>
               <NodePickerTree
                 path={(process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root') + '/templates'}
@@ -78,7 +96,7 @@ export function CreateNodeDialog(props: {
               </Typography>
             </Box>
           )}
-          {props.nodeType === 'MEDIA' && (
+          {nodeType === 'MEDIA' && (
             <Box sx={{ mt: 2 }}>
               <Typography variant="subtitle2" gutterBottom>
                 Media
@@ -112,17 +130,17 @@ export function CreateNodeDialog(props: {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={props.onClose} disabled={props.loading}>
+          <Button onClick={() => setCreateNodeType(null)} disabled={loading}>
             Cancel
           </Button>
           <Button
             type="submit"
             variant="contained"
             disabled={
-              props.loading ||
+              loading ||
               !name.trim() ||
-              (props.nodeType === 'ITEM' && !nodeSelected) ||
-              (props.nodeType === 'MEDIA' && !mediaUploaded)
+              (nodeType === 'ITEM' && !nodeSelected) ||
+              (nodeType === 'MEDIA' && !mediaUploaded)
             }
           >
             Create
@@ -133,13 +151,15 @@ export function CreateNodeDialog(props: {
   );
 }
 
-export function ConfirmNodeDeleteDialog(props: {
-  open: boolean;
-  setOpen: Dispatch<SetStateAction<boolean>>;
-  node?: NodeDataType;
-  closeContextMenu: () => void;
-  refetchNodeQueries: (nodeIds: readonly string[]) => Promise<void>;
-}) {
+export function ConfirmNodeDeleteDialog() {
+  const {
+    contextMenu,
+    deleteDialogOpen: open,
+    setDeleteDialogOpen: setOpen,
+    handleClose: closeContextMenu,
+    refetchNodeQueries,
+  } = useContentTreeContext();
+  const node = contextMenu?.node;
   const [deleteNodeMutation, { loading }] = useMutation(DeleteNodeDocument);
   const nodeContext = useNodeContext();
 
@@ -152,30 +172,30 @@ export function ConfirmNodeDeleteDialog(props: {
     if (loading) return;
 
     if (reason === 'submit') {
-      if (!props.node) return;
+      if (!node) return;
       try {
-        const result = await deleteNodeMutation({ variables: { id: props.node.id } });
+        const result = await deleteNodeMutation({ variables: { id: node.id } });
         if (result.error) {
           showError(result.error);
           return;
         }
-        await props.refetchNodeQueries([props.node.parentId ?? '']);
-        if (nodeContext.node?.id === props.node.id) nodeContext.setNode(undefined);
+        await refetchNodeQueries([node.parentId ?? '']);
+        if (nodeContext.node?.id === node.id) nodeContext.setNode(undefined);
 
         showInfo('Deleted');
       } catch (error) {
         showError(error);
       }
     }
-    props.closeContextMenu();
-    props.setOpen(false);
+    closeContextMenu();
+    setOpen(false);
   };
 
-  if (!props.node) return null;
+  if (!node) return null;
 
   return (
     <Dialog
-      open={props.open}
+      open={open}
       onClose={(event, reason) => handleClose(event as Event, reason)}
       scroll="paper"
       maxWidth={false}
@@ -183,7 +203,7 @@ export function ConfirmNodeDeleteDialog(props: {
     >
       <DialogTitle>Confirm delete</DialogTitle>
       <DialogContent dividers>
-        <Typography>Are you sure you want to delete {props.node.displayName} ?</Typography>
+        <Typography>Are you sure you want to delete {node.displayName} ?</Typography>
       </DialogContent>
       <DialogActions>
         <Button
@@ -205,32 +225,34 @@ export function ConfirmNodeDeleteDialog(props: {
   );
 }
 
-export function RenameNodeDialog(props: {
-  open: boolean;
-  setOpen: Dispatch<SetStateAction<boolean>>;
-  node?: NodeDataType;
-  closeContextMenu: () => void;
-  refetchNodeQueries: (nodeIds: readonly string[]) => Promise<void>;
-}) {
-  const [name, setName] = useState(() => getNodeName(props.node?.path));
-  const [displayName, setDisplayName] = useState(props.node?.displayName ?? '');
+export function RenameNodeDialog() {
+  const {
+    contextMenu,
+    renameDialogOpen: open,
+    setRenameDialogOpen: setOpen,
+    handleClose: closeContextMenu,
+    refetchNodeQueries,
+  } = useContentTreeContext();
+  const node = contextMenu?.node;
+  const [name, setName] = useState(() => getNodeName(node?.path));
+  const [displayName, setDisplayName] = useState(node?.displayName ?? '');
   const [updateNodeMutation, { loading }] = useMutation(UpdateNodeDocument);
   const nodeContext = useNodeContext();
 
   const handleClose = () => {
     if (loading) return;
-    props.setOpen(false);
-    props.closeContextMenu();
+    setOpen(false);
+    closeContextMenu();
   };
 
   const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!props.node || !name.trim()) return;
+    if (!node || !name.trim()) return;
 
     try {
       const result = await updateNodeMutation({
         variables: {
-          id: props.node.id,
+          id: node.id,
           input: { name: name.trim(), displayName: displayName.trim() || null },
         },
       });
@@ -246,19 +268,19 @@ export function RenameNodeDialog(props: {
             : currentNode
         );
       }
-      await props.refetchNodeQueries([updatedNode.id]);
-      props.setOpen(false);
-      props.closeContextMenu();
+      await refetchNodeQueries([updatedNode.id]);
+      setOpen(false);
+      closeContextMenu();
       showSuccess(`${name.trim()} renamed`);
     } catch (error) {
       showError(error);
     }
   };
 
-  if (!props.node) return null;
+  if (!node) return null;
 
   return (
-    <Dialog open={props.open} onClose={handleClose} maxWidth={false} {...dialogProps}>
+    <Dialog open={open} onClose={handleClose} maxWidth={false} {...dialogProps}>
       <form onSubmit={handleSubmit}>
         <DialogTitle>Rename node</DialogTitle>
         <DialogContent sx={{ p: '1rem !important' }}>

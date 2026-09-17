@@ -23,6 +23,7 @@ class NodeType(str, Enum):
     TEMPLATE_FIELD = "template_field"
     TEMPLATE_FIELD_GROUP = "template_field_group"
     MEDIA = "media"
+    RENDERING = "rendering"
 
 @dataclass(frozen=True)
 class ValidationConfig:

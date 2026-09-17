@@ -151,6 +151,7 @@ enum NodeType {
   TEMPLATE_FIELD
   TEMPLATE_FIELD_GROUP
   MEDIA
+  RENDERING
 }
 
 type Query {

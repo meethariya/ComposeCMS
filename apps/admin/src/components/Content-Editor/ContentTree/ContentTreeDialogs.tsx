@@ -9,6 +9,7 @@ import {
 } from '@/graphql/mutations/nodeMutations.generated';
 import { NodeType } from '@/graphql/queries/nodes.generated';
 import { CloudinaryUploadResult } from '@/hooks/useMediaUpload';
+import { getNodeTypeLabel } from '@/utils/nodeTypeConfig';
 import { showError, showInfo, showSuccess } from '@/utils/snackbar';
 import { useMutation } from '@apollo/client/react';
 import { Box, Button, DialogActions, Divider, TextField, Typography } from '@mui/material';
@@ -298,14 +299,6 @@ const dialogProps = {
     paper: { sx: { width: 'min(22rem, calc(100vw - 2rem))' } },
   },
 };
-
-function getNodeTypeLabel(nodeType: NodeType) {
-  return nodeType
-    .toLowerCase()
-    .split('_')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
 
 function getNodeName(path?: string) {
   if (!path) return '';

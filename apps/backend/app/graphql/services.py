@@ -186,12 +186,14 @@ class ServiceFactory:
             self._copy = CopyService(
                 self._node_repo,
                 self.node_util,
-                self.nodes,
-                self.items,
-                self.templates,
-                self.template_fields,
-                self.template_field_groups,
-                self.media
+                (
+                    self.nodes,
+                    self.items,
+                    self.templates,
+                    self.template_fields,
+                    self.template_field_groups,
+                    self.media,
+                ),
             )
 
         return self._copy

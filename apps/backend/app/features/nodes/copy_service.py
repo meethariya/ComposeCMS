@@ -1,11 +1,8 @@
 import posixpath
+from collections.abc import Iterable
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from uuid import UUID
 from sqlalchemy.orm import selectinload
-
-from app.features.items.service import ItemService
-from app.features.templates.service import TemplateFieldGroupService, TemplateService, TemplateFieldService
-from app.features.media.service import MediaService
 
 from app.core.field_types.base import NodeType
 from app.core.CopyableService import CopyContext, CopyableService
@@ -23,26 +20,23 @@ class CopyService:
             self,
             node_repository: NodeRepository,
             node_util: NodeUtil,
-            node_service: NodeService,
-            item_service: ItemService,
-            template_service: TemplateService,
-            template_field_service: TemplateFieldService,
-            template_field_group_service: TemplateFieldGroupService,
-            media_service: MediaService,
+            copyable_services: Iterable[CopyableService],
         ):
         self.node_repository = node_repository
         self.node_util = node_util
-        self.item_service = item_service
-        self.template_service = template_service
-        self.template_field_service = template_field_service
-        self.copy_handlers: dict[NodeType, CopyableService] = {
-            NodeType.ITEM: self.item_service,
-            NodeType.TEMPLATE: self.template_service,
-            NodeType.FOLDER: node_service,
-            NodeType.TEMPLATE_FIELD: self.template_field_service,
-            NodeType.TEMPLATE_FIELD_GROUP: template_field_group_service,
-            NodeType.MEDIA: media_service,
-        }
+        self.copy_handlers = self._build_copy_handlers(copyable_services)
+
+    @staticmethod
+    def _build_copy_handlers(
+            copyable_services: Iterable[CopyableService],
+        ) -> dict[NodeType, CopyableService]:
+        handlers: dict[NodeType, CopyableService] = {}
+        for service in copyable_services:
+            for node_type in service.node_types:
+                if node_type in handlers:
+                    raise ValueError(f"Duplicate copy handler for {node_type}")
+                handlers[node_type] = service
+        return handlers
 
     async def _recursive_copy(self, node: Node, parent: Node, is_root: bool = False) -> Node:
         """Recursively copies items and it's children using DFS approach."""

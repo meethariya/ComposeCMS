@@ -3,20 +3,15 @@
 import { NodeDataType } from '@/contexts/nodeContext';
 import { NodeType } from '@/graphql/queries/nodes.generated';
 import ClipboardData from '@/types/ClipboardDataType';
+import { getAllowedCreateOptions, getNodeTypeConfig } from '@/utils/nodeTypeConfig';
 import AddIcon from '@mui/icons-material/Add';
-import AddBoxIcon from '@mui/icons-material/AddBox';
-import ArticleIcon from '@mui/icons-material/Article';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import ContentCutIcon from '@mui/icons-material/ContentCut';
 import ContentPasteIcon from '@mui/icons-material/ContentPaste';
 import DeleteIcon from '@mui/icons-material/Delete';
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline';
-import FolderIcon from '@mui/icons-material/Folder';
-import PermMediaIcon from '@mui/icons-material/PermMedia';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import TextFieldsIcon from '@mui/icons-material/TextFields';
-import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
 import Divider from '@mui/material/Divider';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
@@ -24,7 +19,7 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import { OverridableComponent } from '@mui/material/OverridableComponent';
 import { SvgIconTypeMap } from '@mui/material/SvgIcon';
-import { JSX, MouseEvent, useMemo } from 'react';
+import { JSX, MouseEvent } from 'react';
 
 export type NodeContextMenuState = {
   node: NodeDataType;
@@ -38,15 +33,6 @@ type MenuItemProps = {
   label: string;
   disabled?: boolean;
   openSubMenu?: boolean;
-};
-
-export const ALLOWED_CREATE_OPTIONS: Record<NodeType, NodeType[]> = {
-  FOLDER: ['FOLDER', 'TEMPLATE', 'ITEM', 'MEDIA'],
-  ITEM: ['FOLDER', 'ITEM'],
-  TEMPLATE: ['TEMPLATE_FIELD_GROUP'],
-  TEMPLATE_FIELD_GROUP: ['TEMPLATE_FIELD'],
-  TEMPLATE_FIELD: [],
-  MEDIA: [],
 };
 
 export async function getClipboardNode() {
@@ -112,7 +98,7 @@ export function ContentTreeContextMenu({
         openSubMenu
         disabled={
           !contextMenu ||
-          !ALLOWED_CREATE_OPTIONS[contextMenu.node.nodeType].length ||
+          !getAllowedCreateOptions(contextMenu.node.nodeType).length ||
           createLoading ||
           createItemLoading ||
           createMediaLoading
@@ -154,30 +140,6 @@ export function ContentTreeInsertMenu({
   onClose,
   onCreate,
 }: ContentTreeInsertMenuProps) {
-  const optionsByNodeType: Record<NodeType, MenuItemProps> = useMemo(
-    () => ({
-      FOLDER: { cta: () => onCreate('FOLDER'), Icon: FolderIcon, label: 'Folder' },
-      ITEM: { cta: () => onCreate('ITEM'), Icon: AddBoxIcon, label: 'Item' },
-      TEMPLATE: { cta: () => onCreate('TEMPLATE'), Icon: ArticleIcon, label: 'Template' },
-      TEMPLATE_FIELD: {
-        cta: () => onCreate('TEMPLATE_FIELD'),
-        Icon: TextFieldsIcon,
-        label: 'Field',
-      },
-      TEMPLATE_FIELD_GROUP: {
-        cta: () => onCreate('TEMPLATE_FIELD_GROUP'),
-        Icon: ViewAgendaIcon,
-        label: 'Field Group',
-      },
-      MEDIA: {
-        cta: () => onCreate('MEDIA'),
-        Icon: PermMediaIcon,
-        label: 'Media',
-      },
-    }),
-    [onCreate]
-  );
-
   return (
     <Menu
       anchorEl={anchorEl}
@@ -188,14 +150,14 @@ export function ContentTreeInsertMenu({
       {...menuProps}
     >
       {contextMenu &&
-        ALLOWED_CREATE_OPTIONS[contextMenu.node.nodeType].map((nodeType) => {
-          const option = optionsByNodeType[nodeType];
+        getAllowedCreateOptions(contextMenu.node.nodeType).map((nodeType) => {
+          const config = getNodeTypeConfig(nodeType);
           return (
             <RenderMenuItem
               key={nodeType}
-              cta={option.cta}
-              Icon={option.Icon}
-              label={option.label}
+              cta={() => onCreate(nodeType)}
+              Icon={config.Icon}
+              label={config.label}
               disabled={createLoading || createItemLoading || createMediaLoading}
             />
           );

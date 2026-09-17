@@ -13,6 +13,19 @@ logger = logging.getLogger(__name__)
 
 """
 To export schema: strawberry export-schema app.main:schema --output schema.graphql
+
+To add a new nodeType:
+1. app/core/field_types/base.py
+2. alembic revision
+3. schema generation
+4. app/features/nodes/util.py
+5. app/feautres/new_type/...
+6. add service in app/graphql/services.py
+
+# frontend side
+1. run codegen
+2. add entry in src/utils/nodeTypeConfig.ts
+
 """
 
 @asynccontextmanager

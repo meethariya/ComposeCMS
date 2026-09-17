@@ -41,6 +41,8 @@ async def _validated_value(template_field: "TemplateField", field_value: Any):
     return field_value
 
 class ItemService(CopyableService):
+    node_types = frozenset({NodeType.ITEM})
+
     def __init__(
             self,
             item_repository: ItemRepository,

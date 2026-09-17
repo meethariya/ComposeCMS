@@ -32,6 +32,8 @@ from .util import TemplateUtil
 from .models import Template
 
 class TemplateService(CopyableService):
+    node_types = frozenset({NodeType.TEMPLATE})
+
 
     def __init__(self, repository: TemplateRepository, util:TemplateUtil):
         self.repository = repository
@@ -276,6 +278,8 @@ class TemplateService(CopyableService):
 
 
 class TemplateFieldService(CopyableService):
+    node_types = frozenset({NodeType.TEMPLATE_FIELD})
+
 
     def __init__(self, repository: TemplateFieldRepository, util: TemplateUtil):
         self.repository = repository
@@ -365,6 +369,8 @@ class TemplateFieldService(CopyableService):
 
 
 class TemplateFieldGroupService(CopyableService):
+    node_types = frozenset({NodeType.TEMPLATE_FIELD_GROUP})
+
     def __init__(self, repository: TemplateRepository, util:TemplateUtil):
         self.repository = repository
         self.util = util

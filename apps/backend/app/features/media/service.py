@@ -16,6 +16,8 @@ from .repository import MediaRepository
 from .mapper import media_model_to_type
 
 class MediaService(CopyableService):
+    node_types = frozenset({NodeType.MEDIA})
+
     def __init__(self, media_repository: MediaRepository, node_util: NodeUtil):
         self.media_repository = media_repository
         self.node_util = node_util

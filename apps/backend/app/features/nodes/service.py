@@ -5,6 +5,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.CopyableService import CopyableService, CopyContext
 from app.core.exceptions import ConflictError, NotFoundError
+from app.core.field_types.base import NodeType
 from app.features.templates.models import Template, TemplateField
 
 from .models import Node
@@ -17,6 +18,8 @@ if TYPE_CHECKING:
     from .models import Node
 
 class NodeService(CopyableService):
+    node_types = frozenset({NodeType.FOLDER})
+
     def __init__(self, node_repository: NodeRepository, node_util: NodeUtil):
         self.node_repository = node_repository
         self.node_util = node_util

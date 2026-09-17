@@ -166,7 +166,7 @@ class NodeUtil:
     async def delete(self, node: Node) -> None:
         """Deletes a node"""
 
-        if node.node_type == "media":
+        if node.node_type == NodeType.MEDIA:
             # delete the cloudinary asset
             media = await self.media_repository.get_by_node_id(node.id)
             if media is None:

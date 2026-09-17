@@ -1,5 +1,6 @@
 'use client';
 
+import { useContentTreeContext } from '@/contexts/contentTreeContext';
 import { getAllowedCreateOptions, getNodeTypeConfig } from '@/utils/nodeTypeConfig';
 import AddIcon from '@mui/icons-material/Add';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -17,7 +18,6 @@ import MenuItem from '@mui/material/MenuItem';
 import { OverridableComponent } from '@mui/material/OverridableComponent';
 import { SvgIconTypeMap } from '@mui/material/SvgIcon';
 import { JSX, MouseEvent } from 'react';
-import { useContentTreeContext } from './contentTreeContext';
 
 type MenuItemProps = {
   cta: (e: MouseEvent<HTMLLIElement, globalThis.MouseEvent>) => void | Promise<void>;

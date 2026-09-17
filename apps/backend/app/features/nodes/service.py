@@ -33,9 +33,9 @@ class NodeService(CopyableService):
 
         # create object based on node_type
         other_obj: Template | TemplateField | None = None
-        if node_model.node_type == "template":
+        if node_model.node_type == NodeType.TEMPLATE:
             other_obj = Template(node=node_model)
-        elif node_model.node_type == "template_field":
+        elif node_model.node_type == NodeType.TEMPLATE_FIELD:
             all_field_types = await self.node_util.get_all_field_types()
             if len(all_field_types) == 0:
                 raise ConflictError("No field type available")

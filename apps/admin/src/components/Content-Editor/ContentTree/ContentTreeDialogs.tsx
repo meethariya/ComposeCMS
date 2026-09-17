@@ -2,6 +2,7 @@
 
 import MediaUploadWidget from '@/atoms/MediaUploadWidget/MediaUploadWidget';
 import { NodePickerTree } from '@/components/Forms/Fields/NodePicker/NodePicker';
+import { useContentTreeContext } from '@/contexts/contentTreeContext';
 import { NodeDataType, useNodeContext } from '@/contexts/nodeContext';
 import {
   DeleteNodeDocument,
@@ -9,17 +10,16 @@ import {
 } from '@/graphql/mutations/nodeMutations.generated';
 import { NodeType } from '@/graphql/queries/nodes.generated';
 import { CloudinaryUploadResult } from '@/hooks/useMediaUpload';
+import { getNodeName } from '@/utils/contentTreeUtils';
 import { getNodeTypeLabel } from '@/utils/nodeTypeConfig';
 import { showError, showInfo, showSuccess } from '@/utils/snackbar';
-import { useContentTreeContext } from './contentTreeContext';
-import { getNodeName } from '@/utils/contentTreeUtils';
 import { useMutation } from '@apollo/client/react';
 import { Box, Button, DialogActions, Divider, TextField, Typography } from '@mui/material';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import { CldImage } from 'next-cloudinary';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 export function CreateNodeDialog() {
   const {
@@ -36,12 +36,6 @@ export function CreateNodeDialog() {
   const [name, setName] = useState('');
   const [nodeSelected, setNodeSelected] = useState<NodeDataType | null>(null);
   const [mediaUploaded, setMediaUploaded] = useState<CloudinaryUploadResult | undefined>(undefined);
-
-  useEffect(() => {
-    setName('');
-    setNodeSelected(null);
-    setMediaUploaded(undefined);
-  }, [nodeType]);
 
   const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -80,6 +74,11 @@ export function CreateNodeDialog() {
             onChange={(event) => setName(event.target.value)}
             disabled={loading}
             required
+          />
+          {nodeType === 'ITEM' && (
+            <Box sx={{ mt: 2 }}>
+              <Typography variant="subtitle2" gutterBottom>
+                Template
               </Typography>
               <NodePickerTree
                 path={(process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root') + '/templates'}
@@ -321,8 +320,3 @@ const dialogProps = {
     paper: { sx: { width: 'min(22rem, calc(100vw - 2rem))' } },
   },
 };
-
-function getNodeName(path?: string) {
-  if (!path) return '';
-  return path.split('/').filter(Boolean).at(-1) ?? '';
-}

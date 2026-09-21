@@ -10,7 +10,7 @@ from app.features.nodes import NodeQuery, NodeMutation
 
 from app.features.media import MediaQuery, MediaMutation
 
-from app.features.rendering import RenderingQuery, RenderingMutation
+from app.features.rendering.resolvers import RenderingQuery, RenderingMutation
 
 @strawberry.type
 class Query(

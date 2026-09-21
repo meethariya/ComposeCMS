@@ -31,6 +31,6 @@ class Rendering(Base):
     parameters_template: Mapped["Template | None"] = relationship(
         "Template",
         foreign_keys=[parameters_template_id],
-        back_populates="parameters_renderings"
+        back_populates="parameter_renderings"
     )
 

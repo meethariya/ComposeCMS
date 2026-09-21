@@ -1,5 +1,5 @@
 from uuid import UUID
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.sql.base import ExecutableOption
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,8 +11,12 @@ class RenderingRepository(BaseRepository[Rendering]):
         super().__init__(db, Rendering)
 
     async def get_by_node_id(self, node_id: UUID, *options: ExecutableOption) -> Rendering | None:
-        stmt = select(Rendering).where(self.model.node_id == node_id)
+        stmt = select(self.model).where(self.model.node_id == node_id)
         if options:
             stmt = stmt.options(*options)
         result = await self.db.execute(stmt)
         return result.scalars().first()
+
+    async def is_component_name_available(self, name: str) -> bool:
+        stmt = select(exists().where(self.model.component_name == name))
+        return not (await self.db.scalar(stmt))

@@ -56,9 +56,11 @@ class NodeService(CopyableService):
                 min_value=None
             )
         elif node_model.node_type == NodeType.RENDERING:
+            component_name = node_model.name.replace("-","_").strip()
+            await self.node_util.validate_rendering_name(component_name)
             other_obj = Rendering(
                 node=node_model,
-                component_name=node_model.name.replace("-","_").strip()
+                component_name=component_name
             )
         if other_obj is not None:
             self.node_repository.db.add(other_obj)

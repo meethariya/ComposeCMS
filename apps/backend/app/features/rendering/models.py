@@ -18,7 +18,7 @@ class Rendering(Base):
     node_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id", ondelete="CASCADE"), nullable=False, index=True, unique=True)
     node: Mapped["Node"] = relationship("Node", lazy="joined")
 
-    component_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    component_name: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
 
     datasource_template_id: Mapped[UUID | None] = mapped_column(ForeignKey("templates.id", ondelete="SET NULL"), nullable=True)
     datasource_template: Mapped["Template | None"] = relationship(

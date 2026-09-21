@@ -121,6 +121,24 @@ export default function RenderingEditor() {
       <Divider sx={{ borderWidth: 1, margin: '2rem 0' }} />
 
       <FieldWrapper
+        displayName="Component Name"
+        description="Name of the component. This will be used as the component name on the frontend as well."
+        isShared
+        isUnversioned
+        id={rendering.id + '-componentName'}
+        name="componentName"
+        isRequired
+      >
+        <TextField
+          name="componentName"
+          id={rendering.id + '-componentName'}
+          rules={{
+            required: 'componentName is required',
+          }}
+        />
+      </FieldWrapper>
+
+      <FieldWrapper
         displayName="Data source template"
         name="datasourceTemplateId"
         description="Datasource template of the rendering. Instances will use this template for its content."

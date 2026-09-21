@@ -66,7 +66,8 @@ class ServiceFactory:
             self._node_util = NodeUtil(
                 self._node_repo,
                 self._field_type_repo,
-                self._media_repository
+                self._media_repository,
+                self._rendering_repository
             )
 
         return self._node_util

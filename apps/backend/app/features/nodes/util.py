@@ -10,6 +10,7 @@ from strawberry import UNSET
 from app.core import validate_node_name
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.core.field_types.base import NodeType
+from app.core.validators import validate_rendering_name
 
 from .graphql import UpdateNodeInput
 from .repository import NodeRepository
@@ -18,6 +19,7 @@ from .models import Node
 if TYPE_CHECKING:
     from app.features.field_types.repository import FieldTypeRepository
     from app.features.media.repository import MediaRepository
+    from app.features.rendering.repository import RenderingRepository
 
 T = TypeVar("T")
 
@@ -26,11 +28,13 @@ class NodeUtil:
             self,
             node_repository: NodeRepository,
             field_type_repository: "FieldTypeRepository",
-            media_repository: "MediaRepository"
+            media_repository: "MediaRepository",
+            rendering_repository: "RenderingRepository"
         ):
         self.node_repository = node_repository
         self.field_type_repository = field_type_repository
         self.media_repository = media_repository
+        self.rendering_repository = rendering_repository
         self.ALLOWED_PARENT_TYPES: dict[NodeType, set[NodeType]] = {
             NodeType.TEMPLATE_FIELD_GROUP: {NodeType.TEMPLATE},
             NodeType.TEMPLATE_FIELD: {NodeType.TEMPLATE_FIELD_GROUP},
@@ -255,3 +259,9 @@ class NodeUtil:
 
     async def get_all_field_types(self):
         return await self.field_type_repository.get_all()
+
+    async def validate_rendering_name(self, name: str) -> None:
+        # validate component name
+        validate_rendering_name(name)
+        if not await self.rendering_repository.is_component_name_available(name):
+            raise ConflictError(f"{name} is already taken, please use other name")

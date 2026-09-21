@@ -250,6 +250,7 @@ export function buildRenderingDefaultValues(
     description: allTypeCaster(KnownTypes.MULTI_LINE_TEXT, 'STRING', rendering.node.description),
     sortOrder: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', rendering.node.sortOrder),
 
+    componentName: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', rendering.componentName),
     datasourceTemplateId: allTypeCaster(KnownTypes.DROPLINK, 'UUID', {
       id: rendering.datasourceTemplate?.node.id,
       displayName: rendering.datasourceTemplate?.node.displayName,

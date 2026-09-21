@@ -29,13 +29,12 @@ class RenderingService(CopyableService):
 
     async def create(self, input: "CreateRenderingInput") -> "RenderingType":
 
+        await self.node_util.validate_rendering_name(input.component_name)
+
         # create the node
         node_model = create_input_to_model(input.node)
         node_model.node_type = NodeType.RENDERING
         node = await self.node_util.create_node(node_model)
-
-        # validate component name
-        validate_rendering_name(input.component_name)
 
         rendering_model = Rendering(
             node=node,
@@ -44,9 +43,17 @@ class RenderingService(CopyableService):
         )
 
         if input.datasource_template_id is not None and input.datasource_template_id is not UNSET:
+            template = await self.template_util.get_template_by_id(input.datasource_template_id)
+            if template is None:
+                    template = await self.template_util.get_template_by_node_id(input.datasource_template_id)   # throws error if not found
+                    template = template[0]
             rendering_model.datasource_template_id = input.datasource_template_id
 
         if input.parameters_template_id is not None and input.parameters_template_id is not UNSET:
+            template = await self.template_util.get_template_by_id(input.parameters_template_id)
+            if template is None:
+                    template = await self.template_util.get_template_by_node_id(input.parameters_template_id)   # throws error if not found
+                    template = template[0]
             rendering_model.parameters_template_id = input.parameters_template_id
 
         rendering_model = await self.rendering_repository.create(rendering_model)
@@ -95,22 +102,31 @@ class RenderingService(CopyableService):
             name = validate_rendering_name(input.component_name)
             rendering.component_name = name
 
-        if input.datasource_template_id:
-            template = await self.template_util.get_template_by_id(input.datasource_template_id)
-            if template is None:
-                template = await self.template_util.get_template_by_node_id(input.datasource_template_id)
-                template = template[0]
+        if input.datasource_template_id is not UNSET:
+            if input.datasource_template_id is None:
+                rendering.datasource_template_id = None
+                rendering.datasource_template = None
+            else:
+                template = await self.template_util.get_template_by_id(input.datasource_template_id)
+                if template is None:
+                    template = await self.template_util.get_template_by_node_id(input.datasource_template_id)
+                    template = template[0]
 
-            rendering.datasource_template_id = input.datasource_template_id
-            rendering.datasource_template = template
+                rendering.datasource_template_id = input.datasource_template_id
+                rendering.datasource_template = template
 
-        if input.parameters_template_id:
-            template = await self.template_util.get_template_by_id(input.parameters_template_id)
-            if template is None:
-                raise NotFoundError("Parameters template not found", field = "Template")
+        if input.parameters_template_id is not UNSET:
+            if input.parameters_template_id is None:
+                rendering.parameters_template_id = None
+                rendering.datasource_template = None
+            else:
+                template = await self.template_util.get_template_by_id(input.parameters_template_id)
+                if template is None:
+                    template = await self.template_util.get_template_by_node_id(input.parameters_template_id)
+                    template = template[0]
 
-            rendering.parameters_template_id = input.parameters_template_id
-            rendering.parameters_template = template
+                rendering.parameters_template_id = input.parameters_template_id
+                rendering.parameters_template = template
 
         rendering = await self.rendering_repository.update(rendering)
 

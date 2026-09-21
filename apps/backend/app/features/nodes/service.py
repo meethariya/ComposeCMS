@@ -7,6 +7,7 @@ from app.core.CopyableService import CopyableService, CopyContext
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.field_types.base import NodeType
 from app.features.templates.models import Template, TemplateField
+from app.features.rendering.models import Rendering
 
 from .models import Node
 from .util import NodeUtil
@@ -32,7 +33,7 @@ class NodeService(CopyableService):
         node_model = await self.node_util.create_node(node_model)
 
         # create object based on node_type
-        other_obj: Template | TemplateField | None = None
+        other_obj: Template | TemplateField | Rendering | None = None
         if node_model.node_type == NodeType.TEMPLATE:
             other_obj = Template(node=node_model)
         elif node_model.node_type == NodeType.TEMPLATE_FIELD:
@@ -53,6 +54,11 @@ class NodeService(CopyableService):
                 min_length=None,
                 max_value=None,
                 min_value=None
+            )
+        elif node_model.node_type == NodeType.RENDERING:
+            other_obj = Rendering(
+                node=node_model,
+                component_name=node_model.name.replace("-","_").strip()
             )
         if other_obj is not None:
             self.node_repository.db.add(other_obj)

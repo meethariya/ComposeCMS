@@ -18,6 +18,9 @@ from app.features.items.service import ItemService, ItemFieldService
 from app.features.media.repository import MediaRepository
 from app.features.media.service import MediaService
 
+from app.features.rendering.repository import RenderingRepository
+from app.features.rendering.service import RenderingService
+
 class ServiceFactory:
 
     def __init__(self, db: AsyncSession):
@@ -31,6 +34,7 @@ class ServiceFactory:
         self._item_repo = ItemRepository(db)
         self._item_field_repo = ItemFieldRepository(db)
         self._media_repository = MediaRepository(db)
+        self._rendering_repository = RenderingRepository(db)
 
         # Utilities
         self._node_util: NodeUtil | None = None
@@ -49,6 +53,8 @@ class ServiceFactory:
         self._item_fields: ItemFieldService | None = None
 
         self._media: MediaService | None = None
+
+        self._rendering: RenderingService | None = None
 
     # -------------------------------------------------------------------------
     # Utilities
@@ -211,3 +217,18 @@ class ServiceFactory:
             )
 
         return self._media
+
+    # -------------------------------------------------------------------------
+    # Rendering
+    # -------------------------------------------------------------------------
+
+    @property
+    def rendering(self) -> RenderingService:
+        if self._rendering is None:
+            self._rendering = RenderingService(
+                self.node_util,
+                self.template_util,
+                self._rendering_repository,
+            )
+
+        return self._rendering

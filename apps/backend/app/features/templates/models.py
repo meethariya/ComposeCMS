@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from app.features.items.models import Item
     from app.features.nodes.models import Node
     from app.features.field_types.models import FieldType
+    from app.features.rendering.models import Rendering
 
 class TemplateBaseTemplates(Base):
     """Association table for template inheritance, linking templates to their base templates."""
@@ -48,6 +49,19 @@ class Template(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+
+    datasource_renderings: Mapped[list["Rendering"]] = relationship(
+        "Rendering",
+        foreign_keys="Rendering.datasource_template_id",
+        back_populates="datasource_template",
+    )
+
+    parameter_renderings: Mapped[list["Rendering"]] = relationship(
+        "Rendering",
+        foreign_keys="Rendering.parameters_template_id",
+        back_populates="parameters_template",
+    )
+
     base_templates: Mapped[list["Template"]] = relationship(
         argument = lambda: Template,
         secondary = lambda: TemplateBaseTemplates.__table__,

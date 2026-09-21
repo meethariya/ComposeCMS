@@ -1,0 +1,158 @@
+from uuid import UUID
+from typing import TYPE_CHECKING, override
+from strawberry import UNSET
+
+from app.core.CopyableService import CopyableService, CopyContext
+from app.core.field_types.base import NodeType
+from app.core.exceptions import ConflictError, NotFoundError
+from app.core.validators import validate_rendering_name
+
+from app.features.nodes.mapper import create_input_to_model
+
+from .models import Rendering
+from .mapper import rendering_model_to_type
+
+if TYPE_CHECKING:
+    from app.features.nodes.util import NodeUtil
+    from app.features.templates.util import TemplateUtil
+    from .repository import RenderingRepository
+    from .graphql import RenderingType, CreateRenderingInput, UpdateRenderingInput
+
+
+class RenderingService(CopyableService):
+    node_types = frozenset({NodeType.RENDERING})
+
+    def __init__(self, node_util: "NodeUtil", template_util: "TemplateUtil", rendering_repository: "RenderingRepository"):
+        self.node_util = node_util
+        self.template_util = template_util
+        self.rendering_repository = rendering_repository
+
+    async def create(self, input: "CreateRenderingInput") -> "RenderingType":
+
+        # create the node
+        node_model = create_input_to_model(input.node)
+        node_model.node_type = NodeType.RENDERING
+        node = await self.node_util.create_node(node_model)
+
+        # validate component name
+        validate_rendering_name(input.component_name)
+
+        rendering_model = Rendering(
+            node=node,
+            node_id = node.id,
+            component_name = input.component_name,
+        )
+
+        if input.datasource_template_id is not None and input.datasource_template_id is not UNSET:
+            rendering_model.datasource_template_id = input.datasource_template_id
+
+        if input.parameters_template_id is not None and input.parameters_template_id is not UNSET:
+            rendering_model.parameters_template_id = input.parameters_template_id
+
+        rendering_model = await self.rendering_repository.create(rendering_model)
+
+        await self.rendering_repository.db.commit()
+
+        return rendering_model_to_type(rendering_model)
+
+    async def get_by_id(self, id: UUID) -> "RenderingType | None":
+        rendering = await self.rendering_repository.get_by_id(id)
+
+        if not rendering:
+            return None
+
+        return rendering_model_to_type(rendering)
+
+    async def get_by_node_id(self, node_id: UUID) -> "RenderingType | None":
+        rendering = await self.rendering_repository.get_by_node_id(node_id)
+        if rendering is None:
+            return None
+        return rendering_model_to_type(rendering)
+
+    async def get_by_path(self, path: str) -> "RenderingType | None":
+
+        node_model = await self.node_util.get_by_path(path)
+        if not node_model:
+            raise NotFoundError("Node not found", field="Node")
+        node = node_model[0]
+
+        rendering = await self.rendering_repository.get_by_node_id(node.id)
+        if rendering is None:
+            return None
+
+        return rendering_model_to_type(rendering)
+
+    async def update(self, rendering_node_id: UUID, input: "UpdateRenderingInput") -> "RenderingType | None":
+        rendering = await self.rendering_repository.get_by_node_id(rendering_node_id)
+        if rendering is None:
+            raise NotFoundError("Rendering not found", field="Rendering")
+
+        if input.node:
+            node = await self.node_util.update_node(rendering.node, input.node)
+            rendering.node = node[0]
+
+        if input.component_name:
+            name = validate_rendering_name(input.component_name)
+            rendering.component_name = name
+
+        if input.datasource_template_id:
+            template = await self.template_util.get_template_by_id(input.datasource_template_id)
+            if template is None:
+                raise NotFoundError("Datasource template not found", field = "Template")
+
+            rendering.datasource_template_id = input.datasource_template_id
+            rendering.datasource_template = template
+
+        if input.parameters_template_id:
+            template = await self.template_util.get_template_by_id(input.parameters_template_id)
+            if template is None:
+                raise NotFoundError("Parameters template not found", field = "Template")
+
+            rendering.parameters_template_id = input.parameters_template_id
+            rendering.parameters_template = template
+
+        rendering = await self.rendering_repository.update(rendering)
+
+        await self.rendering_repository.db.commit()
+
+        return rendering_model_to_type(rendering)
+
+    async def delete(self, id: UUID) -> bool:
+        rendering = await self.rendering_repository.get_by_id(id)
+
+        if not rendering:
+            return False
+
+        await self.node_util.delete(rendering.node)
+
+        await self.rendering_repository.db.commit()
+        return True
+
+    @override
+    async def copy(self, context: CopyContext) -> None:
+        """Copy a rendering node"""
+
+        # ensure the parent is a Folder only.
+        parent_node = await self.node_util.get_by_id(context.parent_node_id)
+        if not parent_node or parent_node[0].node_type != NodeType.FOLDER:
+            raise ConflictError("Can copy a rendering inside folder only.")
+
+        rendering_model = await self.rendering_repository.get_by_node_id(context.original_node_id)
+
+        if not rendering_model:
+            raise NotFoundError("Rendering not found", field="Rendering")
+
+        # create new Rendering object
+        new_rendering = self.node_util.clone_model_instance(rendering_model, set([
+            "id",
+            "created_at",
+            "updated_at",
+            "node_id"
+            ])
+        )
+
+        # update new node details
+        new_rendering.node_id = context.new_node.id
+
+        # save in DB to get UUID.
+        await self.rendering_repository.create(new_rendering)

@@ -8,6 +8,9 @@ from .exceptions import ValidationError
 NAME_REGEX_PATTERN = r"^[a-z0-9_-]+$"
 ITEM_NAME_PATTERN = re.compile(NAME_REGEX_PATTERN)
 
+RENDERING_REGEX_PATTERN = r"^[A-Za-z_]+$"
+RENDERING_NAME_PATTERN = re.compile(RENDERING_REGEX_PATTERN)
+
 MAX_NAME_LENGTH = 255
 
 KNOWN_FIELDS:dict[str, type[field_types.BaseFieldType]] = {
@@ -70,6 +73,32 @@ def validate_node_name(name: str) -> str:
     if not ITEM_NAME_PATTERN.fullmatch(name):
         raise ValidationError(
             "Name may only contain lowercase letters, numbers, '-' and '_'."
+        )
+
+    return name
+
+def validate_rendering_name(name: str) -> str:
+    """
+    Validate and normalize an rendering name.
+
+    Rules:
+    - Uppercase/Lowercase letters
+    - underscore (_)
+    """
+
+    name = name.strip()
+
+    if not name:
+        raise ValidationError("Name cannot be empty.")
+
+    if len(name) > MAX_NAME_LENGTH:
+        raise ValidationError(
+            f"Name cannot exceed {MAX_NAME_LENGTH} characters."
+        )
+
+    if not RENDERING_NAME_PATTERN.fullmatch(name):
+        raise ValidationError(
+            "Name may only contain letters, and '_'."
         )
 
     return name

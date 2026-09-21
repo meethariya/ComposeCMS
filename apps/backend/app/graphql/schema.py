@@ -10,6 +10,8 @@ from app.features.nodes import NodeQuery, NodeMutation
 
 from app.features.media import MediaQuery, MediaMutation
 
+from app.features.rendering import RenderingQuery, RenderingMutation
+
 @strawberry.type
 class Query(
     TemplateQuery,
@@ -18,7 +20,8 @@ class Query(
     ItemQuery,
     ItemFieldQuery,
     NodeQuery,
-    MediaQuery
+    MediaQuery,
+    RenderingQuery
 ):
     pass
 
@@ -31,7 +34,8 @@ class Mutation(
     ItemMutation,
     ItemFieldMutation,
     NodeMutation,
-    MediaMutation
+    MediaMutation,
+    RenderingMutation
 ):
     pass
 

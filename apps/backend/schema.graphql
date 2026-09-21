@@ -22,6 +22,13 @@ input CreateNodeInput {
   nodeType: NodeType
 }
 
+input CreateRenderingInput {
+  node: CreateNodeInput!
+  componentName: String!
+  datasourceTemplateId: UUID
+  parametersTemplateId: UUID
+}
+
 input CreateTemplateFieldInput {
   fieldTypeId: UUID!
   node: CreateNodeInput!
@@ -126,6 +133,9 @@ type Mutation {
   createMedia(input: CreateMediaInput!): Media!
   updateMedia(input: UpdateMediaInput!): Media!
   deleteMedia(id: UUID!): Boolean!
+  createRendering(input: CreateRenderingInput!): Rendering!
+  updateRendering(renderingNodeId: UUID!, input: UpdateRenderingInput!): Rendering
+  deleteRendering(id: UUID!): Boolean!
 }
 
 type Node {
@@ -164,6 +174,20 @@ type Query {
   node(id: UUID = null, path: String = null): Node
   nodes(ids: [UUID!] = null, paths: [String!] = null): [Node!]!
   media(nodeId: UUID = null, id: UUID = null, path: String = null): Media
+  rendering(nodeId: UUID, id: UUID, path: String): Rendering
+}
+
+type Rendering {
+  id: UUID!
+  nodeId: UUID!
+  node: Node!
+  componentName: String!
+  datasourceTemplateId: UUID
+  parametersTemplateId: UUID
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  datasourceTemplate: Template
+  parametersTemplate: Template
 }
 
 enum StorageType {
@@ -262,6 +286,13 @@ input UpdateNodeInput {
   displayName: String
   description: String
   sortOrder: Int
+}
+
+input UpdateRenderingInput {
+  node: UpdateNodeInput
+  componentName: String
+  datasourceTemplateId: UUID
+  parametersTemplateId: UUID
 }
 
 input UpdateTemplateFieldInput {

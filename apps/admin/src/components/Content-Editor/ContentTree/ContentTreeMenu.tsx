@@ -63,7 +63,7 @@ export function ContentTreeContextMenu() {
         openSubMenu
         disabled={
           !contextMenu ||
-          !getAllowedCreateOptions(contextMenu.node.nodeType).length ||
+          !getAllowedCreateOptions(contextMenu.node).length ||
           createLoading ||
           createItemLoading ||
           createMediaLoading
@@ -107,7 +107,7 @@ export function ContentTreeInsertMenu() {
       {...menuProps}
     >
       {contextMenu &&
-        getAllowedCreateOptions(contextMenu.node.nodeType).map((nodeType) => {
+        getAllowedCreateOptions(contextMenu.node).map((nodeType) => {
           const config = getNodeTypeConfig(nodeType);
           return (
             <RenderMenuItem

@@ -14,6 +14,7 @@ import {
   TemplateFieldMetadata,
   TemplateMetadata,
 } from '@/components/Content-Editor/Metadata/MetadataComponents';
+import { NodeDataType } from '@/contexts/nodeContext';
 import { NodeType } from '@/graphql/queries/nodes.generated';
 import AddBoxIcon from '@mui/icons-material/AddBox';
 import AppsIcon from '@mui/icons-material/Apps';
@@ -96,6 +97,21 @@ export function getNodeTypeLabel(nodeType: NodeType): string {
   return getNodeTypeConfig(nodeType).label;
 }
 
-export function getAllowedCreateOptions(nodeType: NodeType): NodeType[] {
-  return getNodeTypeConfig(nodeType).children;
+export function getAllowedCreateOptions(node: NodeDataType): NodeType[] {
+  const defaultRootPath = process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root';
+  const allowedChildren = getNodeTypeConfig(node.nodeType).children;
+
+  const rootByType: Partial<Record<NodeType, string>> = {
+    TEMPLATE: '/templates',
+    ITEM: '/items',
+    MEDIA: '/media',
+    RENDERING: '/renderings',
+  };
+
+  return allowedChildren.filter((childType) => {
+    const rootPath = rootByType[childType];
+    if (!rootPath) return true;
+
+    return node.path.startsWith(`${defaultRootPath}${rootPath}`);
+  });
 }

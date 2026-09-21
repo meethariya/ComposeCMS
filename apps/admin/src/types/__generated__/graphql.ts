@@ -28,6 +28,7 @@ export type NodeType =
   | 'FOLDER'
   | 'ITEM'
   | 'MEDIA'
+  | 'RENDERING'
   | 'TEMPLATE'
   | 'TEMPLATE_FIELD'
   | 'TEMPLATE_FIELD_GROUP';
@@ -85,6 +86,13 @@ export type UpdateNodeInput = {
   displayName?: string | null | undefined;
   name?: string | null | undefined;
   sortOrder?: number | null | undefined;
+};
+
+export type UpdateRenderingInput = {
+  componentName?: string | null | undefined;
+  datasourceTemplateId?: string | null | undefined;
+  node?: UpdateNodeInput | null | undefined;
+  parametersTemplateId?: string | null | undefined;
 };
 
 export type UpdateTemplateFieldInput = {
@@ -187,6 +195,14 @@ export type CreateNodeMutationVariables = Exact<{
 
 
 export type CreateNodeMutation = { createNode: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } };
+
+export type UpdateRenderingMutationVariables = Exact<{
+  nodeId: string;
+  input: UpdateRenderingInput;
+}>;
+
+
+export type UpdateRenderingMutation = { updateRendering: { __typename: 'Rendering', id: string, componentName: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, nodeType: NodeType, hasChildren: boolean, parentId: string | null }, datasourceTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null, parametersTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null } | null };
 
 export type ExtendedNodePropertiesFragment = { __typename: 'Node', name: string, description: string | null, sortOrder: number, id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null };
 
@@ -292,6 +308,20 @@ export type GetAllNodesQueryVariables = Exact<{
 
 
 export type GetAllNodesQuery = { nodes: Array<{ __typename: 'Node', id: string, displayName: string }> };
+
+export type GetRenderingByNodeIdQueryVariables = Exact<{
+  nodeId: string;
+}>;
+
+
+export type GetRenderingByNodeIdQuery = { rendering: { __typename: 'Rendering', id: string, componentName: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, datasourceTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null, parametersTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null } | null };
+
+export type GetRenderingMetaDataQueryVariables = Exact<{
+  nodeId: string;
+}>;
+
+
+export type GetRenderingMetaDataQuery = { rendering: { __typename: 'Rendering', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null } } | null };
 
 export type GetTemplateByNodeIdQueryVariables = Exact<{
   nodeId: string;

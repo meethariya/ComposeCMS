@@ -79,6 +79,15 @@ export function droplinkTypeCaster(value: unknown): string | null {
 
   if (Array.isArray(value) && value.length) return droplinkTypeCaster(value[0]);
 
+  if (typeof value === 'object') {
+    for (const key in value) {
+      if (Object.prototype.hasOwnProperty.call(value, key) && key === 'id') {
+        const result = droplinkTypeCaster((value as Record<string, unknown>)[key]);
+        if (result !== null) return result;
+      }
+    }
+  }
+
   return null;
 }
 

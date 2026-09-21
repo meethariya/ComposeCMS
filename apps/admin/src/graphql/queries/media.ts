@@ -31,7 +31,7 @@ export const GET_MEDIA_BY_NODE_ID = gql`
   }
 `;
 
-export const GET_ITEM_METADATA = gql`
+export const GET_MEDIA_METADATA = gql`
   query GetMediaMetaData($nodeId: UUID!) {
     media(nodeId: $nodeId) {
       id

@@ -7,7 +7,13 @@ import * as Types from '../../types/__generated__/graphql';
 
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
 export type NodeType =
-  'FOLDER' | 'ITEM' | 'MEDIA' | 'TEMPLATE' | 'TEMPLATE_FIELD' | 'TEMPLATE_FIELD_GROUP';
+  | 'FOLDER'
+  | 'ITEM'
+  | 'MEDIA'
+  | 'RENDERING'
+  | 'TEMPLATE'
+  | 'TEMPLATE_FIELD'
+  | 'TEMPLATE_FIELD_GROUP';
 
 export type NodeMetadataFragment = {
   __typename: 'Node';

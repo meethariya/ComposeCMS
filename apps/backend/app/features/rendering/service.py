@@ -98,7 +98,8 @@ class RenderingService(CopyableService):
         if input.datasource_template_id:
             template = await self.template_util.get_template_by_id(input.datasource_template_id)
             if template is None:
-                raise NotFoundError("Datasource template not found", field = "Template")
+                template = await self.template_util.get_template_by_node_id(input.datasource_template_id)
+                template = template[0]
 
             rendering.datasource_template_id = input.datasource_template_id
             rendering.datasource_template = template

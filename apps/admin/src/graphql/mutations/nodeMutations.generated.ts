@@ -16,7 +16,13 @@ export type CreateNodeInput = {
 };
 
 export type NodeType =
-  'FOLDER' | 'ITEM' | 'MEDIA' | 'TEMPLATE' | 'TEMPLATE_FIELD' | 'TEMPLATE_FIELD_GROUP';
+  | 'FOLDER'
+  | 'ITEM'
+  | 'MEDIA'
+  | 'RENDERING'
+  | 'TEMPLATE'
+  | 'TEMPLATE_FIELD'
+  | 'TEMPLATE_FIELD_GROUP';
 
 export type UpdateNodeInput = {
   description?: string | null | undefined;

@@ -4,6 +4,7 @@ import MetadataRow, { MetadataRowSkeleton } from '@/atoms/MetadataRow/MetadataRo
 import { useNodeContext } from '@/contexts/nodeContext';
 import { GetItemMetaDataDocument } from '@/graphql/queries/items.generated';
 import { GetMediaMetaDataDocument } from '@/graphql/queries/media.generated';
+import { GetRenderingMetaDataDocument } from '@/graphql/queries/renderings.generated';
 import {
   GetTemplateFieldMetaDataDocument,
   GetTemplateMetaDataDocument,
@@ -142,6 +143,38 @@ export function MediaMetadata() {
       <MetadataRow label="Parent" value={media.node.parent} />
       <MetadataRow label="Created on" value={new Date(media.createdAt)} />
       <MetadataRow label="Last updated" value={new Date(media.updatedAt)} />
+    </>
+  );
+}
+
+export function RenderingMetadata() {
+  const { node } = useNodeContext();
+
+  const { data, loading, error } = useQuery(GetRenderingMetaDataDocument, {
+    variables: { nodeId: node?.id ?? 'DEFAULT-UUID' },
+    skip: !node || node.nodeType !== 'RENDERING',
+  });
+  const rendering = data?.rendering;
+
+  if (loading)
+    return (
+      <>
+        <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
+      </>
+    );
+  if (error) {
+    showWarning(error);
+    return <Typography>{`Error fetching Rendering metadata: ${error.message}`}</Typography>;
+  }
+  if (!rendering) return <></>;
+
+  return (
+    <>
+      <MetadataRow label="Parent" value={rendering.node.parent} />
+      <MetadataRow label="Created on" value={new Date(rendering.createdAt)} />
+      <MetadataRow label="Last updated" value={new Date(rendering.updatedAt)} />
     </>
   );
 }

@@ -3,17 +3,20 @@
 import ItemEditor from '@/atoms/ItemEditor/ItemEditor';
 import MediaEditor from '@/atoms/MediaEditor/MediaEditor';
 import NodeEditor from '@/atoms/NodeEditor/NodeEditor';
+import RenderingEditor from '@/atoms/RenderingEditor.tsx/RenderingEditor';
 import TemplateEditor from '@/atoms/TemplateEditor/TemplateEditor';
 import TemplateFieldEditor from '@/atoms/TemplateFieldEditor/TemplateFieldEditor';
 import {
   ItemMetadata,
   MediaMetadata,
   NoNodeMetadata,
+  RenderingMetadata,
   TemplateFieldMetadata,
   TemplateMetadata,
 } from '@/components/Content-Editor/Metadata/MetadataComponents';
 import { NodeType } from '@/graphql/queries/nodes.generated';
 import AddBoxIcon from '@mui/icons-material/AddBox';
+import AppsIcon from '@mui/icons-material/Apps';
 import ArticleIcon from '@mui/icons-material/Article';
 import FolderIcon from '@mui/icons-material/Folder';
 import PermMediaIcon from '@mui/icons-material/PermMedia';
@@ -37,7 +40,7 @@ export const NODE_TYPE_CONFIG: Record<NodeType, NodeTypeConfig> = {
   FOLDER: {
     label: 'Folder',
     Icon: FolderIcon,
-    children: ['FOLDER', 'TEMPLATE', 'ITEM', 'MEDIA'],
+    children: ['FOLDER', 'TEMPLATE', 'ITEM', 'MEDIA', 'RENDERING'],
     Editor: NodeEditor,
     Metadata: NoNodeMetadata,
   },
@@ -75,6 +78,13 @@ export const NODE_TYPE_CONFIG: Record<NodeType, NodeTypeConfig> = {
     children: [],
     Editor: MediaEditor,
     Metadata: MediaMetadata,
+  },
+  RENDERING: {
+    label: 'Rendering',
+    Icon: AppsIcon,
+    children: [],
+    Editor: RenderingEditor,
+    Metadata: RenderingMetadata,
   },
 };
 

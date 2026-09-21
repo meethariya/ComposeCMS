@@ -2,6 +2,7 @@ import { allTypeCaster } from '@/atoms/FieldResolver/FieldResolver';
 import { GetItemByIdQuery } from '@/graphql/queries/items.generated';
 import { GetMediaByNodeIdQuery } from '@/graphql/queries/media.generated';
 import { GetFolderQuery } from '@/graphql/queries/nodes.generated';
+import { GetRenderingByNodeIdQuery } from '@/graphql/queries/renderings.generated';
 import {
   GetTemplateByNodeIdQuery,
   GetTemplateFieldByNodeIdQuery,
@@ -233,6 +234,31 @@ export function buildMediaDefaultValues(
     publicId: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', media.publicId),
     secureUrl: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', media.secureUrl),
     version: allTypeCaster(KnownTypes.NUMBER, 'INTEGER', media.version),
+  };
+
+  return op;
+}
+
+export function buildRenderingDefaultValues(
+  rendering?: Omit<NonNullable<GetRenderingByNodeIdQuery['rendering']>, '__typename'>
+): Record<string, unknown> {
+  if (!rendering) return {};
+
+  const op: Record<string, unknown> = {
+    name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', rendering.node.name),
+    displayName: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', rendering.node.displayName),
+    description: allTypeCaster(KnownTypes.MULTI_LINE_TEXT, 'STRING', rendering.node.description),
+    sortOrder: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', rendering.node.sortOrder),
+
+    datasourceTemplateId: allTypeCaster(KnownTypes.DROPLINK, 'UUID', {
+      id: rendering.datasourceTemplate?.node.id,
+      displayName: rendering.datasourceTemplate?.node.displayName,
+    }),
+
+    parametersTemplateId: allTypeCaster(KnownTypes.DROPLINK, 'UUID', {
+      id: rendering.parametersTemplate?.node.id,
+      displayName: rendering.parametersTemplate?.node.displayName,
+    }),
   };
 
   return op;

@@ -17,9 +17,9 @@ class RenderingQuery:
     async def rendering(
         self,
         info: Info["Context"],
-        node_id: UUID | None,
-        id: UUID | None,
-        path: str | None
+        node_id: UUID | None = None,
+        id: UUID | None = None,
+        path: str | None = None
     ) -> "RenderingType | None":
         if node_id is None and path is None and id is None:
             raise ValidationError("Either Node ID or Path or ID must be provided.")

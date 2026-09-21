@@ -21,7 +21,13 @@ export type ItemInput = {
 };
 
 export type NodeType =
-  'FOLDER' | 'ITEM' | 'MEDIA' | 'TEMPLATE' | 'TEMPLATE_FIELD' | 'TEMPLATE_FIELD_GROUP';
+  | 'FOLDER'
+  | 'ITEM'
+  | 'MEDIA'
+  | 'RENDERING'
+  | 'TEMPLATE'
+  | 'TEMPLATE_FIELD'
+  | 'TEMPLATE_FIELD_GROUP';
 
 export type StorageType = 'BOOLEAN' | 'DATETIME' | 'FLOAT' | 'INTEGER' | 'JSON' | 'STRING' | 'UUID';
 

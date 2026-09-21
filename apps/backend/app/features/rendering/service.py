@@ -99,8 +99,8 @@ class RenderingService(CopyableService):
             rendering.node = node[0]
 
         if input.component_name:
-            name = validate_rendering_name(input.component_name)
-            rendering.component_name = name
+            await self.node_util.validate_rendering_name(input.component_name)
+            rendering.component_name = input.component_name
 
         if input.datasource_template_id is not UNSET:
             if input.datasource_template_id is None:
@@ -118,7 +118,7 @@ class RenderingService(CopyableService):
         if input.parameters_template_id is not UNSET:
             if input.parameters_template_id is None:
                 rendering.parameters_template_id = None
-                rendering.datasource_template = None
+                rendering.parameters_template = None
             else:
                 template = await self.template_util.get_template_by_id(input.parameters_template_id)
                 if template is None:

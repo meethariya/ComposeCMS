@@ -111,7 +111,7 @@ function LinkPickerDialog(props: DialogProps): JSX.Element {
   };
 
   const isValid = Boolean(
-    tempValue.title.trim() &&
+    (tempValue?.title?.trim() ?? '') &&
     ((tempValue.type === 'internal' && tempValue.reference_id) ||
       (tempValue.type === 'external' && tempValue.url))
   );

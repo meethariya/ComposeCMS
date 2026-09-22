@@ -236,7 +236,7 @@ function RenderProperties({
     [fieldTypes, fieldTypeId, templateField]
   );
 
-  const fieldTypeName = selectedFieldType.name.trim().toLowerCase();
+  const fieldTypeName = selectedFieldType?.name?.trim()?.toLowerCase() ?? '';
 
   const hasHierarchy = fieldTypeName === 'droptree' || fieldTypeName === 'treelist';
 

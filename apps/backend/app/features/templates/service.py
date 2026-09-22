@@ -102,24 +102,31 @@ class TemplateService(CopyableService):
             updated_node, has_children = await self.util.node_util.update_node(template.node, input.node, None)
             template.node = updated_node
 
-        if input.base_templates is not UNSET and input.base_templates is not None:
+        if input.base_templates is not UNSET:
+            requested_base_template_ids = list(
+                dict.fromkeys(
+                    base_template_id
+                    for base_template_id in (input.base_templates or [])
+                    if base_template_id != template_id
+                )
+            )
 
-            # Prevent self-reference
-            base_template_ids = [id for id in input.base_templates if id != template_id]
+            if not requested_base_template_ids:
+                await self.repository.replace_base_templates(template_id, [])
+            else:
+                base_templates = await self.repository.get_by_ids(requested_base_template_ids)
+                if len(base_templates) == len(requested_base_template_ids):
+                    resolved_base_template_ids = [base_template.id for base_template in base_templates]
+                else:
+                    base_templates = await self.repository.get_by_node_ids(requested_base_template_ids)
+                    if len(base_templates) != len(requested_base_template_ids):
+                        raise NotFoundError("Invalid base template ID provided.", field="Base template")
+                    resolved_base_template_ids = [base_template.id for base_template in base_templates]
 
-            # deduplication
-            base_template_ids = list(dict.fromkeys(base_template_ids))
+                if await self.repository.has_inheritance_cycle(template.id, resolved_base_template_ids):
+                    raise ConflictError("Adding these base templates would create a circular inheritance.")
 
-            # check for invalid template IDs
-            new_base_templates = await self.repository.get_by_ids(base_template_ids)
-            if len(new_base_templates) != len(base_template_ids):
-                raise NotFoundError("Invalid base template ID provided.", field="Base template")
-
-            # check for cyclic inheritance using Postgres CTE
-            if await self.repository.has_inheritance_cycle(template.id, base_template_ids):
-                raise ConflictError("Adding these base templates would create a circular inheritance.")
-
-            await self.repository.replace_base_templates(template_id, base_template_ids)
+                await self.repository.replace_base_templates(template_id, resolved_base_template_ids)
 
         updated_template = await self.repository.update(template)
 

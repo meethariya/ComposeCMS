@@ -58,6 +58,14 @@ class TemplateRepository(BaseRepository[Template]):
         )
         return list(result.scalars().unique().all())
 
+    async def get_by_node_ids(self, template_node_ids: list[UUID]) -> list[Template]:
+        result = await self.db.execute(
+            select(self.model)
+            .where(self.model.node_id.in_(template_node_ids))
+            .options(joinedload(self.model.node).joinedload(Node.children))
+        )
+        return list(result.scalars().unique().all())
+
     async def replace_base_templates(self, template_id: UUID, base_template_ids: list[UUID]) -> None:
         # remove all base templates
         stmt = delete(TemplateBaseTemplates).where(TemplateBaseTemplates.template_id == template_id)

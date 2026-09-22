@@ -28,6 +28,7 @@ export type NodeType =
   | 'FOLDER'
   | 'ITEM'
   | 'MEDIA'
+  | 'PLACEHOLDER'
   | 'RENDERING'
   | 'TEMPLATE'
   | 'TEMPLATE_FIELD'
@@ -86,6 +87,12 @@ export type UpdateNodeInput = {
   displayName?: string | null | undefined;
   name?: string | null | undefined;
   sortOrder?: number | null | undefined;
+};
+
+export type UpdatePlaceholderInput = {
+  allowedRenderingIds?: Array<string> | null | undefined;
+  key?: string | null | undefined;
+  node?: UpdateNodeInput | null | undefined;
 };
 
 export type UpdateRenderingInput = {
@@ -195,6 +202,14 @@ export type CreateNodeMutationVariables = Exact<{
 
 
 export type CreateNodeMutation = { createNode: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } };
+
+export type UpdatePlaceholderMutationVariables = Exact<{
+  nodeId: string;
+  input: UpdatePlaceholderInput;
+}>;
+
+
+export type UpdatePlaceholderMutation = { updatePlaceholder: { __typename: 'Placeholder', id: string, key: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, nodeType: NodeType, hasChildren: boolean, parentId: string | null }, allowedRenderings: Array<{ __typename: 'Rendering', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } }> } | null };
 
 export type UpdateRenderingMutationVariables = Exact<{
   nodeId: string;
@@ -308,6 +323,20 @@ export type GetAllNodesQueryVariables = Exact<{
 
 
 export type GetAllNodesQuery = { nodes: Array<{ __typename: 'Node', id: string, displayName: string }> };
+
+export type GetPlaceholderByNodeIdQueryVariables = Exact<{
+  nodeId: string;
+}>;
+
+
+export type GetPlaceholderByNodeIdQuery = { placeholder: { __typename: 'Placeholder', id: string, key: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, allowedRenderings: Array<{ __typename: 'Rendering', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } }> } | null };
+
+export type GetPlaceholderMetaDataQueryVariables = Exact<{
+  nodeId: string;
+}>;
+
+
+export type GetPlaceholderMetaDataQuery = { placeholder: { __typename: 'Placeholder', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null } } | null };
 
 export type GetRenderingByNodeIdQueryVariables = Exact<{
   nodeId: string;

@@ -2,6 +2,7 @@ import { allTypeCaster } from '@/atoms/FieldResolver/FieldResolver';
 import { GetItemByIdQuery } from '@/graphql/queries/items.generated';
 import { GetMediaByNodeIdQuery } from '@/graphql/queries/media.generated';
 import { GetFolderQuery } from '@/graphql/queries/nodes.generated';
+import { GetPlaceholderByNodeIdQuery } from '@/graphql/queries/placeholder.generated';
 import { GetRenderingByNodeIdQuery } from '@/graphql/queries/renderings.generated';
 import {
   GetTemplateByNodeIdQuery,
@@ -263,4 +264,28 @@ export function buildRenderingDefaultValues(
   };
 
   return op;
+}
+
+export function buildPlaceholderDefaultValues(
+  placeholder?: Omit<NonNullable<GetPlaceholderByNodeIdQuery['placeholder']>, '__typename'>
+): Record<string, unknown> {
+  if (!placeholder) return {};
+
+  return {
+    name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', placeholder.node.name),
+    displayName: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', placeholder.node.displayName),
+    description: allTypeCaster(KnownTypes.MULTI_LINE_TEXT, 'STRING', placeholder.node.description),
+    sortOrder: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', placeholder.node.sortOrder),
+    key: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', placeholder.key),
+    allowedRenderingIds: allTypeCaster(
+      KnownTypes.TREELIST,
+      'JSON',
+      placeholder.allowedRenderings.map((rendering) => {
+        return {
+          id: rendering.node.id,
+          displayName: rendering.node.displayName,
+        };
+      })
+    ),
+  };
 }

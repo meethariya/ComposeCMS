@@ -5,10 +5,10 @@ from sqlalchemy import ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.features.rendering.models import Rendering
 
 if TYPE_CHECKING:
     from app.features.nodes.models import Node
-    from app.features.rendering.models import Rendering
 
 class PlaceholderAllowedRendering(Base):
     __tablename__ = "placeholder_allowed_renderings"
@@ -43,7 +43,7 @@ class Placeholder(Base):
     key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
 
     allowed_renderings: Mapped[list["Rendering"]] = relationship(
-        argument=lambda: "Rendering",
+        argument=lambda: Rendering,
         secondary=lambda: PlaceholderAllowedRendering.__table__,
         primaryjoin="Placeholder.id == PlaceholderAllowedRendering.placeholder_id",
         secondaryjoin="Rendering.id == PlaceholderAllowedRendering.rendering_id",

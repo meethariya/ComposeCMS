@@ -19,6 +19,7 @@ export type NodeType =
   | 'FOLDER'
   | 'ITEM'
   | 'MEDIA'
+  | 'PLACEHOLDER'
   | 'RENDERING'
   | 'TEMPLATE'
   | 'TEMPLATE_FIELD'

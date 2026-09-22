@@ -22,6 +22,11 @@ input CreateNodeInput {
   nodeType: NodeType
 }
 
+input CreatePlaceholderInput {
+  node: CreateNodeInput!
+  key: String!
+}
+
 input CreateRenderingInput {
   node: CreateNodeInput!
   componentName: String!
@@ -136,6 +141,9 @@ type Mutation {
   createRendering(input: CreateRenderingInput!): Rendering!
   updateRendering(renderingNodeId: UUID!, input: UpdateRenderingInput!): Rendering
   deleteRendering(id: UUID!): Boolean!
+  createPlaceholder(input: CreatePlaceholderInput!): Placeholder!
+  updatePlaceholder(placeholderNodeId: UUID!, input: UpdatePlaceholderInput!): Placeholder
+  deletePlaceholder(id: UUID!): Boolean!
 }
 
 type Node {
@@ -162,6 +170,17 @@ enum NodeType {
   TEMPLATE_FIELD_GROUP
   MEDIA
   RENDERING
+  PLACEHOLDER
+}
+
+type Placeholder {
+  id: UUID!
+  nodeId: UUID!
+  node: Node!
+  key: String!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  allowedRenderings: [Rendering!]!
 }
 
 type Query {
@@ -174,7 +193,9 @@ type Query {
   node(id: UUID = null, path: String = null): Node
   nodes(ids: [UUID!] = null, paths: [String!] = null): [Node!]!
   media(nodeId: UUID = null, id: UUID = null, path: String = null): Media
-  rendering(nodeId: UUID, id: UUID, path: String): Rendering
+  rendering(nodeId: UUID = null, id: UUID = null, path: String = null): Rendering
+  renderings(nodeIds: [UUID!] = null, ids: [UUID!] = null, paths: [String!] = null): [Rendering!]!
+  placeholder(nodeId: UUID = null, id: UUID = null, path: String = null): Placeholder
 }
 
 type Rendering {
@@ -286,6 +307,12 @@ input UpdateNodeInput {
   displayName: String
   description: String
   sortOrder: Int
+}
+
+input UpdatePlaceholderInput {
+  node: UpdateNodeInput
+  key: String
+  allowedRenderingIds: [UUID!]
 }
 
 input UpdateRenderingInput {

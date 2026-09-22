@@ -3,6 +3,7 @@
 import ItemEditor from '@/atoms/ItemEditor/ItemEditor';
 import MediaEditor from '@/atoms/MediaEditor/MediaEditor';
 import NodeEditor from '@/atoms/NodeEditor/NodeEditor';
+import PlaceholderEditor from '@/atoms/PlaceholderEditor/PlaceholderEditor';
 import RenderingEditor from '@/atoms/RenderingEditor.tsx/RenderingEditor';
 import TemplateEditor from '@/atoms/TemplateEditor/TemplateEditor';
 import TemplateFieldEditor from '@/atoms/TemplateFieldEditor/TemplateFieldEditor';
@@ -10,6 +11,7 @@ import {
   ItemMetadata,
   MediaMetadata,
   NoNodeMetadata,
+  PlaceholderMetadata,
   RenderingMetadata,
   TemplateFieldMetadata,
   TemplateMetadata,
@@ -21,6 +23,7 @@ import AppsIcon from '@mui/icons-material/Apps';
 import ArticleIcon from '@mui/icons-material/Article';
 import FolderIcon from '@mui/icons-material/Folder';
 import PermMediaIcon from '@mui/icons-material/PermMedia';
+import RoundedCornerIcon from '@mui/icons-material/RoundedCorner';
 import TextFieldsIcon from '@mui/icons-material/TextFields';
 import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
 import { OverridableComponent } from '@mui/material/OverridableComponent';
@@ -41,7 +44,7 @@ export const NODE_TYPE_CONFIG: Record<NodeType, NodeTypeConfig> = {
   FOLDER: {
     label: 'Folder',
     Icon: FolderIcon,
-    children: ['FOLDER', 'TEMPLATE', 'ITEM', 'MEDIA', 'RENDERING'],
+    children: ['FOLDER', 'TEMPLATE', 'ITEM', 'MEDIA', 'RENDERING', 'PLACEHOLDER'],
     Editor: NodeEditor,
     Metadata: NoNodeMetadata,
   },
@@ -87,6 +90,13 @@ export const NODE_TYPE_CONFIG: Record<NodeType, NodeTypeConfig> = {
     Editor: RenderingEditor,
     Metadata: RenderingMetadata,
   },
+  PLACEHOLDER: {
+    label: 'Placeholder',
+    Icon: RoundedCornerIcon,
+    children: [],
+    Editor: PlaceholderEditor,
+    Metadata: PlaceholderMetadata,
+  },
 };
 
 export function getNodeTypeConfig(nodeType: NodeType): NodeTypeConfig {
@@ -106,6 +116,7 @@ export function getAllowedCreateOptions(node: NodeDataType): NodeType[] {
     ITEM: '/items',
     MEDIA: '/media',
     RENDERING: '/renderings',
+    PLACEHOLDER: '/placeholders',
   };
 
   return allowedChildren.filter((childType) => {

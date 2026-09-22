@@ -31,7 +31,6 @@ class PlaceholderRepository(BaseRepository[Placeholder]):
             PlaceholderAllowedRendering(
                 placeholder_id=placeholder_id,
                 rendering_id=r_id,
-                sort_order = index
             )
-            for index, r_id in enumerate(rendering_ids)
+            for r_id in rendering_ids
         ])

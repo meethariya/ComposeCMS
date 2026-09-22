@@ -89,6 +89,24 @@ class RenderingService(CopyableService):
 
         return rendering_model_to_type(rendering)
 
+    async def get_by_ids(self, ids: list[UUID]) -> "list[RenderingType]":
+        renderings = await self.rendering_repository.get_by_ids(ids)
+
+        return [rendering_model_to_type(rendering) for rendering in renderings]
+
+    async def get_by_node_ids(self, node_ids: list[UUID]) -> "list[RenderingType]":
+        renderings = await self.rendering_repository.get_by_node_ids(node_ids)
+
+        return [rendering_model_to_type(rendering) for rendering in renderings]
+
+    async def get_by_paths(self, paths: list[str]) -> "list[RenderingType]":
+        node_models = await self.node_util.get_by_paths(paths)
+        node_ids = list(map(lambda n: n.node.id , node_models))
+
+        renderings = await self.rendering_repository.get_by_node_ids(node_ids)
+
+        return [rendering_model_to_type(rendering) for rendering in renderings]
+
     async def update(self, rendering_node_id: UUID, input: "UpdateRenderingInput") -> "RenderingType | None":
         rendering = await self.rendering_repository.get_by_node_id(rendering_node_id)
         if rendering is None:
@@ -164,12 +182,16 @@ class RenderingService(CopyableService):
             "id",
             "created_at",
             "updated_at",
-            "node_id"
+            "node_id",
+            "component_name"
             ])
         )
 
         # update new node details
         new_rendering.node_id = context.new_node.id
+
+        # update component name
+        new_rendering.component_name = rendering_model.component_name + "Copied"
 
         # save in DB to get UUID.
         await self.rendering_repository.create(new_rendering)

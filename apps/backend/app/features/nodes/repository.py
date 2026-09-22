@@ -94,6 +94,14 @@ class NodeRepository(BaseRepository[Node]):
 
         return self._to_query_result(row)
 
+    async def get_by_paths(self, paths: list[str], *options: ExecutableOption) -> list[NodeQueryResult]:
+        stmt = self._node_query().where(self.model.path.in_(paths))
+        if options:
+            stmt = stmt.options(*options)
+        result = await self.db.execute(stmt)
+        rows = result.all()
+
+        return [self._to_query_result(row) for row in rows]
 
     async def get_children(self, id: UUID | None, *options: ExecutableOption) -> list[NodeQueryResult]:
         stmt = self._node_query().where(self.model.parent_id == id).order_by(self.model.sort_order)

@@ -4,3 +4,4 @@ from app.features.items import Item, ItemField
 from app.features.nodes import Node
 from app.features.media import Media
 from app.features.rendering import Rendering
+from app.features.placeholder import Placeholder

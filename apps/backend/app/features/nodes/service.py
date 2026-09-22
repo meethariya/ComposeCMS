@@ -8,6 +8,7 @@ from app.core.exceptions import ConflictError, NotFoundError
 from app.core.field_types.base import NodeType
 from app.features.templates.models import Template, TemplateField
 from app.features.rendering.models import Rendering
+from app.features.placeholder.models import Placeholder
 
 from .models import Node
 from .util import NodeUtil
@@ -33,7 +34,7 @@ class NodeService(CopyableService):
         node_model = await self.node_util.create_node(node_model)
 
         # create object based on node_type
-        other_obj: Template | TemplateField | Rendering | None = None
+        other_obj: Template | TemplateField | Rendering | Placeholder | None = None
         if node_model.node_type == NodeType.TEMPLATE:
             other_obj = Template(node=node_model)
         elif node_model.node_type == NodeType.TEMPLATE_FIELD:
@@ -61,6 +62,12 @@ class NodeService(CopyableService):
             other_obj = Rendering(
                 node=node_model,
                 component_name=component_name
+            )
+        elif node_model.node_type == NodeType.PLACEHOLDER:
+            await self.node_util.validate_placeholder_key(node_model.name)
+            other_obj = Placeholder(
+                node=node_model,
+                key=node_model.name,
             )
         if other_obj is not None:
             self.node_repository.db.add(other_obj)

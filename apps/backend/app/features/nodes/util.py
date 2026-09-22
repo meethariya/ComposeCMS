@@ -13,13 +13,14 @@ from app.core.field_types.base import NodeType
 from app.core.validators import validate_rendering_name
 
 from .graphql import UpdateNodeInput
-from .repository import NodeRepository
+from .repository import NodeQueryResult, NodeRepository
 from .models import Node
 
 if TYPE_CHECKING:
     from app.features.field_types.repository import FieldTypeRepository
     from app.features.media.repository import MediaRepository
     from app.features.rendering.repository import RenderingRepository
+    from app.features.placeholder.repository import PlaceholderRepository
 
 T = TypeVar("T")
 
@@ -29,19 +30,22 @@ class NodeUtil:
             node_repository: NodeRepository,
             field_type_repository: "FieldTypeRepository",
             media_repository: "MediaRepository",
-            rendering_repository: "RenderingRepository"
+            rendering_repository: "RenderingRepository",
+            placeholder_repository: "PlaceholderRepository"
         ):
         self.node_repository = node_repository
         self.field_type_repository = field_type_repository
         self.media_repository = media_repository
         self.rendering_repository = rendering_repository
+        self.placeholder_repository = placeholder_repository
         self.ALLOWED_PARENT_TYPES: dict[NodeType, set[NodeType]] = {
             NodeType.TEMPLATE_FIELD_GROUP: {NodeType.TEMPLATE},
             NodeType.TEMPLATE_FIELD: {NodeType.TEMPLATE_FIELD_GROUP},
             NodeType.TEMPLATE: {NodeType.FOLDER},
             NodeType.ITEM: {NodeType.FOLDER, NodeType.ITEM},
             NodeType.MEDIA: {NodeType.FOLDER},
-            NodeType.RENDERING: {NodeType.FOLDER}
+            NodeType.RENDERING: {NodeType.FOLDER},
+            NodeType.PLACEHOLDER: {NodeType.FOLDER}
         }
 
     @classmethod
@@ -139,6 +143,10 @@ class NodeUtil:
         """Returns the node and has_children with the given path, or None if it doesn't exist"""
         model = await self.node_repository.get_by_path(path)
         return (model.node, model.has_children) if model else None
+
+    async def get_by_paths(self, paths: list[str]) -> list[NodeQueryResult]:
+        """Returns the node and has_children with the given path, or None if it doesn't exist"""
+        return await self.node_repository.get_by_paths(paths)
 
     async def get_children(self, id: UUID) -> list[Tuple[Node, bool]]:
         """Returns the children of the given node."""
@@ -265,3 +273,9 @@ class NodeUtil:
         validate_rendering_name(name)
         if not await self.rendering_repository.is_component_name_available(name):
             raise ConflictError(f"{name} is already taken, please use other name")
+
+    async def validate_placeholder_key(self, key: str) -> None:
+        # validate placeholder key
+        validate_node_name(key)
+        if not await self.placeholder_repository.is_key_available(key):
+            raise ConflictError(f"{key} is already taken, please use unique key")

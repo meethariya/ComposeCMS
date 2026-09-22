@@ -21,6 +21,9 @@ from app.features.media.service import MediaService
 from app.features.rendering.repository import RenderingRepository
 from app.features.rendering.service import RenderingService
 
+from app.features.placeholder.repository import PlaceholderRepository
+from app.features.placeholder.service import PlaceholderService
+
 class ServiceFactory:
 
     def __init__(self, db: AsyncSession):
@@ -35,6 +38,7 @@ class ServiceFactory:
         self._item_field_repo = ItemFieldRepository(db)
         self._media_repository = MediaRepository(db)
         self._rendering_repository = RenderingRepository(db)
+        self._placeholder_repository = PlaceholderRepository(db)
 
         # Utilities
         self._node_util: NodeUtil | None = None
@@ -56,6 +60,8 @@ class ServiceFactory:
 
         self._rendering: RenderingService | None = None
 
+        self._placeholder: PlaceholderService | None = None
+
     # -------------------------------------------------------------------------
     # Utilities
     # -------------------------------------------------------------------------
@@ -67,7 +73,8 @@ class ServiceFactory:
                 self._node_repo,
                 self._field_type_repo,
                 self._media_repository,
-                self._rendering_repository
+                self._rendering_repository,
+                self._placeholder_repository
             )
 
         return self._node_util
@@ -200,6 +207,8 @@ class ServiceFactory:
                     self.template_fields,
                     self.template_field_groups,
                     self.media,
+                    self.rendering,
+                    self.placeholder
                 ),
             )
 
@@ -233,3 +242,18 @@ class ServiceFactory:
             )
 
         return self._rendering
+
+    # -------------------------------------------------------------------------
+    # Placeholder
+    # -------------------------------------------------------------------------
+
+    @property
+    def placeholder(self) -> PlaceholderService:
+        if self._placeholder is None:
+            self._placeholder = PlaceholderService(
+                self._placeholder_repository,
+                self._rendering_repository,
+                self.node_util,
+            )
+
+        return self._placeholder

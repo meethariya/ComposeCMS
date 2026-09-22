@@ -42,6 +42,35 @@ class RenderingQuery:
         else:
             return None
 
+    @strawberry.field
+    async def renderings(
+        self,
+        info: Info["Context"],
+        node_ids: list[UUID] | None = None,
+        ids: list[UUID] | None = None,
+        paths: list[str] | None = None
+    ) -> "list[RenderingType]":
+        if node_ids is None and paths is None and ids is None:
+            raise ValidationError("Either Node IDs or Paths or IDs must be provided.")
+        if node_ids is not None and paths is not None and ids is None:
+            raise ValidationError("Provide either Node IDs, Paths or IDs only, not all.")
+
+        if node_ids is not None and paths is not None:
+            raise ValidationError("Provide either Node IDs or Paths only, not both.")
+        if node_ids is not None and ids is not None:
+            raise ValidationError("Provide either Node IDs or IDs only, not both.")
+        if ids is not None and paths is not None:
+            raise ValidationError("Provide either IDs or Paths only, not both.")
+
+        if node_ids is not None:
+            return await info.context.services.rendering.get_by_node_ids(node_ids)
+        elif ids is not None:
+            return await info.context.services.rendering.get_by_ids(ids)
+        elif paths is not None:
+            return await info.context.services.rendering.get_by_paths(paths)
+        else:
+            return []
+
 @strawberry.type
 class RenderingMutation:
 

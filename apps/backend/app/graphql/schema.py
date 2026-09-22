@@ -12,6 +12,8 @@ from app.features.media import MediaQuery, MediaMutation
 
 from app.features.rendering.resolvers import RenderingQuery, RenderingMutation
 
+from app.features.placeholder.resolvers import PlaceholderQuery, PlaceholderMutation
+
 @strawberry.type
 class Query(
     TemplateQuery,
@@ -21,7 +23,8 @@ class Query(
     ItemFieldQuery,
     NodeQuery,
     MediaQuery,
-    RenderingQuery
+    RenderingQuery,
+    PlaceholderQuery
 ):
     pass
 
@@ -35,7 +38,8 @@ class Mutation(
     ItemFieldMutation,
     NodeMutation,
     MediaMutation,
-    RenderingMutation
+    RenderingMutation,
+    PlaceholderMutation
 ):
     pass
 

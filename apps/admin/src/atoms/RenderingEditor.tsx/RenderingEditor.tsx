@@ -18,6 +18,7 @@ import { GetRenderingByNodeIdDocument } from '@/graphql/queries/renderings.gener
 import Divider from '@mui/material/Divider';
 
 const ALLOWED_NODE_TYPES = new Set<NodeType>(['TEMPLATE']);
+const ALLOWED_NODE_TYPES_PLACEHOLDERS = new Set<NodeType>(['PLACEHOLDER']);
 
 export default function RenderingEditor() {
   const { node } = useNodeContext();
@@ -173,6 +174,24 @@ export default function RenderingEditor() {
           source={(process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root') + '/templates'}
           name="parametersTemplateId"
           id={rendering.id + '-parametersTemplateId'}
+        />
+      </FieldWrapper>
+      <FieldWrapper
+        displayName="Placeholders"
+        name="placeholderIds"
+        description="Placeholders that could be rendered inside this rendering"
+        isRequired={false}
+        isShared
+        isUnversioned
+        id={`${rendering.id}-placeholders`}
+      >
+        <NodePicker
+          allowedNodeTypes={ALLOWED_NODE_TYPES_PLACEHOLDERS}
+          hasHierarchy
+          multiple
+          source={(process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root') + '/placeholders'}
+          name="placeholderIds"
+          id={`${rendering.id}-placeholders`}
         />
       </FieldWrapper>
     </FormContainer>

@@ -261,6 +261,16 @@ export function buildRenderingDefaultValues(
       id: rendering.parametersTemplate?.node.id,
       displayName: rendering.parametersTemplate?.node.displayName,
     }),
+    placeholderIds: allTypeCaster(
+      KnownTypes.TREELIST,
+      'JSON',
+      rendering.placeholders.map((placeholder) => {
+        return {
+          id: placeholder.node.id,
+          displayName: placeholder.node.displayName,
+        };
+      })
+    ),
   };
 
   return op;

@@ -100,6 +100,7 @@ export type UpdateRenderingInput = {
   datasourceTemplateId?: string | null | undefined;
   node?: UpdateNodeInput | null | undefined;
   parametersTemplateId?: string | null | undefined;
+  placeholderIds?: Array<string> | null | undefined;
 };
 
 export type UpdateTemplateFieldInput = {
@@ -217,7 +218,7 @@ export type UpdateRenderingMutationVariables = Exact<{
 }>;
 
 
-export type UpdateRenderingMutation = { updateRendering: { __typename: 'Rendering', id: string, componentName: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, nodeType: NodeType, hasChildren: boolean, parentId: string | null }, datasourceTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null, parametersTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null } | null };
+export type UpdateRenderingMutation = { updateRendering: { __typename: 'Rendering', id: string, componentName: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, nodeType: NodeType, hasChildren: boolean, parentId: string | null }, datasourceTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null, parametersTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null, placeholders: Array<{ __typename: 'Placeholder', id: string, node: { __typename: 'Node', id: string, displayName: string } }> } | null };
 
 export type ExtendedNodePropertiesFragment = { __typename: 'Node', name: string, description: string | null, sortOrder: number, id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null };
 
@@ -343,7 +344,7 @@ export type GetRenderingByNodeIdQueryVariables = Exact<{
 }>;
 
 
-export type GetRenderingByNodeIdQuery = { rendering: { __typename: 'Rendering', id: string, componentName: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, datasourceTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null, parametersTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null } | null };
+export type GetRenderingByNodeIdQuery = { rendering: { __typename: 'Rendering', id: string, componentName: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, datasourceTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null, parametersTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null, placeholders: Array<{ __typename: 'Placeholder', id: string, node: { __typename: 'Node', id: string, displayName: string } }> } | null };
 
 export type GetRenderingMetaDataQueryVariables = Exact<{
   nodeId: string;

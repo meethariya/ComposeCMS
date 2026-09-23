@@ -1,13 +1,15 @@
 from uuid import UUID
 from typing import TYPE_CHECKING, override
 from strawberry import UNSET
+from sqlalchemy.orm import selectinload
 
 from app.core.CopyableService import CopyableService, CopyContext
 from app.core.field_types.base import NodeType
 from app.core.exceptions import ConflictError, NotFoundError
-from app.core.validators import validate_rendering_name
 
 from app.features.nodes.mapper import create_input_to_model
+from app.features.placeholder.graphql import PlaceholderType
+from app.features.placeholder.mapper import placeholder_model_to_type
 
 from .models import Rendering
 from .mapper import rendering_model_to_type
@@ -15,6 +17,7 @@ from .mapper import rendering_model_to_type
 if TYPE_CHECKING:
     from app.features.nodes.util import NodeUtil
     from app.features.templates.util import TemplateUtil
+    from app.features.placeholder.repository import PlaceholderRepository
     from .repository import RenderingRepository
     from .graphql import RenderingType, CreateRenderingInput, UpdateRenderingInput
 
@@ -22,10 +25,17 @@ if TYPE_CHECKING:
 class RenderingService(CopyableService):
     node_types = frozenset({NodeType.RENDERING})
 
-    def __init__(self, node_util: "NodeUtil", template_util: "TemplateUtil", rendering_repository: "RenderingRepository"):
+    def __init__(
+            self,
+            node_util: "NodeUtil",
+            template_util: "TemplateUtil",
+            rendering_repository: "RenderingRepository",
+            placeholder_repository: "PlaceholderRepository"
+        ):
         self.node_util = node_util
         self.template_util = template_util
         self.rendering_repository = rendering_repository
+        self.placeholder_repository = placeholder_repository
 
     async def create(self, input: "CreateRenderingInput") -> "RenderingType":
 
@@ -107,6 +117,17 @@ class RenderingService(CopyableService):
 
         return [rendering_model_to_type(rendering) for rendering in renderings]
 
+    async def get_placeholders(self, rendering_id: UUID) -> "list[PlaceholderType]":
+        rendering = await self.rendering_repository.get_by_id(
+            rendering_id,
+            selectinload(Rendering.placeholders)
+        )
+
+        if not rendering:
+            return []
+
+        return [placeholder_model_to_type(placeholder) for placeholder in rendering.placeholders]
+
     async def update(self, rendering_node_id: UUID, input: "UpdateRenderingInput") -> "RenderingType | None":
         rendering = await self.rendering_repository.get_by_node_id(rendering_node_id)
         if rendering is None:
@@ -145,6 +166,19 @@ class RenderingService(CopyableService):
 
                 rendering.parameters_template_id = input.parameters_template_id
                 rendering.parameters_template = template
+
+        if input.placeholder_ids is not UNSET:
+            placeholder_ids = input.placeholder_ids
+            if placeholder_ids is not None and len(placeholder_ids) != 0:
+                placeholders = await self.placeholder_repository.get_by_ids(placeholder_ids)
+                if len(placeholders) == 0 :
+                    placeholders = await self.placeholder_repository.get_by_node_ids(placeholder_ids)
+                    placeholder_ids = list(map(lambda p: p.id, placeholders))
+
+                if len(placeholder_ids) != len(placeholders):
+                    raise NotFoundError("Invalid placeholder IDs provided.", field="Placeholders")
+
+            await self.rendering_repository.replace_placeholders(rendering.id, placeholder_ids if placeholder_ids is not None else [])
 
         rendering = await self.rendering_repository.update(rendering)
 

@@ -1,11 +1,11 @@
 from uuid import UUID
-from sqlalchemy import exists, select
+from sqlalchemy import delete, exists, select
 from sqlalchemy.sql.base import ExecutableOption
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from app.db import BaseRepository
-from .models import Rendering
+from .models import Rendering, RenderingPlaceholder
 
 class RenderingRepository(BaseRepository[Rendering]):
     def __init__(self, db: AsyncSession):
@@ -37,3 +37,17 @@ class RenderingRepository(BaseRepository[Rendering]):
             .options(joinedload(self.model.node))
         )
         return list(result.scalars().unique().all())
+
+    async def replace_placeholders(self, rendering_id: UUID, placeholder_ids: list[UUID]) -> None:
+        # remove all placeholders
+        stmt = delete(RenderingPlaceholder).where(RenderingPlaceholder.rendering_id == rendering_id)
+        await self.db.execute(stmt)
+
+        # add new ones
+        self.db.add_all([
+            RenderingPlaceholder(
+                rendering_id=rendering_id,
+                placeholder_id=p_id,
+            )
+            for p_id in placeholder_ids
+        ])

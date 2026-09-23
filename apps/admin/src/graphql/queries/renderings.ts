@@ -29,6 +29,13 @@ export const GET_RENDERING_BY_NODE_ID = gql`
           path
         }
       }
+      placeholders {
+        id
+        node {
+          id
+          displayName
+        }
+      }
     }
   }
 `;

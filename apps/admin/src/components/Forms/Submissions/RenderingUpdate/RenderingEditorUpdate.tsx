@@ -29,7 +29,8 @@ const buildUpdateInput = (
     if (
       key === 'componentName' ||
       key === 'datasourceTemplateId' ||
-      key === 'parametersTemplateId'
+      key === 'parametersTemplateId' ||
+      key === 'placeholderIds'
     ) {
       input[key] = values[key];
     }

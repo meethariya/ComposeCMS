@@ -239,6 +239,7 @@ class ServiceFactory:
                 self.node_util,
                 self.template_util,
                 self._rendering_repository,
+                self._placeholder_repository
             )
 
         return self._rendering

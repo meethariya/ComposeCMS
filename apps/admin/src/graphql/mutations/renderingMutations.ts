@@ -32,6 +32,13 @@ export const UPDATE_RENDERING = gql`
           path
         }
       }
+      placeholders {
+        id
+        node {
+          id
+          displayName
+        }
+      }
     }
   }
 `;

@@ -33,6 +33,11 @@ export type GetRenderingByNodeIdQuery = {
       id: string;
       node: { __typename: 'Node'; id: string; displayName: string; path: string };
     } | null;
+    placeholders: Array<{
+      __typename: 'Placeholder';
+      id: string;
+      node: { __typename: 'Node'; id: string; displayName: string };
+    }>;
   } | null;
 };
 
@@ -143,6 +148,27 @@ export const GetRenderingByNodeIdDocument = {
                             { kind: 'Field', name: { kind: 'Name', value: 'id' } },
                             { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
                             { kind: 'Field', name: { kind: 'Name', value: 'path' } },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'placeholders' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'node' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                            { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
                           ],
                         },
                       },

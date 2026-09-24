@@ -27,6 +27,7 @@ export type ItemInput = {
 export type NodeType =
   | 'FOLDER'
   | 'ITEM'
+  | 'LAYOUT'
   | 'MEDIA'
   | 'PLACEHOLDER'
   | 'RENDERING'
@@ -71,6 +72,11 @@ export type UpdateItemFieldInput = {
 export type UpdateItemInput = {
   fields?: Array<UpdateItemFieldInput> | null | undefined;
   node?: UpdateNodeInput | null | undefined;
+};
+
+export type UpdateLayoutInput = {
+  node?: UpdateNodeInput | null | undefined;
+  placeholderIds?: Array<string> | null | undefined;
 };
 
 export type UpdateMediaInput = {
@@ -138,6 +144,14 @@ export type CreateItemMutationVariables = Exact<{
 
 
 export type CreateItemMutation = { createItem: { __typename: 'Item', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } } };
+
+export type UpdateLayoutMutationVariables = Exact<{
+  nodeId: string;
+  input: UpdateLayoutInput;
+}>;
+
+
+export type UpdateLayoutMutation = { updateLayout: { __typename: 'Layout', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, nodeType: NodeType, hasChildren: boolean, parentId: string | null }, placeholders: Array<{ __typename: 'Placeholder', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } }> } | null };
 
 export type CreateMediaUploadSignatureMutationVariables = Exact<{ [key: string]: never; }>;
 
@@ -262,6 +276,20 @@ export type GetItemMetaDataQueryVariables = Exact<{
 
 
 export type GetItemMetaDataQuery = { item: { __typename: 'Item', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null }, template: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } } | null };
+
+export type GetLayoutByNodeIdQueryVariables = Exact<{
+  nodeId: string;
+}>;
+
+
+export type GetLayoutByNodeIdQuery = { layout: { __typename: 'Layout', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, placeholders: Array<{ __typename: 'Placeholder', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } }> } | null };
+
+export type GetLayoutMetaDataQueryVariables = Exact<{
+  nodeId: string;
+}>;
+
+
+export type GetLayoutMetaDataQuery = { layout: { __typename: 'Layout', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null } } | null };
 
 export type GetMediaQueryVariables = Exact<{
   nodeId?: string | null | undefined;

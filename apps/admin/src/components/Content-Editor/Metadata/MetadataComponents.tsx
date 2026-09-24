@@ -3,6 +3,7 @@
 import MetadataRow, { MetadataRowSkeleton } from '@/atoms/MetadataRow/MetadataRow';
 import { useNodeContext } from '@/contexts/nodeContext';
 import { GetItemMetaDataDocument } from '@/graphql/queries/items.generated';
+import { GetLayoutMetaDataDocument } from '@/graphql/queries/layout.generated';
 import { GetMediaMetaDataDocument } from '@/graphql/queries/media.generated';
 import { GetPlaceholderMetaDataDocument } from '@/graphql/queries/placeholder.generated';
 import { GetRenderingMetaDataDocument } from '@/graphql/queries/renderings.generated';
@@ -176,6 +177,38 @@ export function RenderingMetadata() {
       <MetadataRow label="Parent" value={rendering.node.parent} />
       <MetadataRow label="Created on" value={new Date(rendering.createdAt)} />
       <MetadataRow label="Last updated" value={new Date(rendering.updatedAt)} />
+    </>
+  );
+}
+
+export function LayoutMetadata() {
+  const { node } = useNodeContext();
+
+  const { data, loading, error } = useQuery(GetLayoutMetaDataDocument, {
+    variables: { nodeId: node?.id ?? 'DEFAULT-UUID' },
+    skip: !node || node.nodeType !== 'LAYOUT',
+  });
+  const layout = data?.layout;
+
+  if (loading)
+    return (
+      <>
+        <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
+      </>
+    );
+  if (error) {
+    showWarning(error);
+    return <Typography>{`Error fetching Layout metadata: ${error.message}`}</Typography>;
+  }
+  if (!layout) return <></>;
+
+  return (
+    <>
+      <MetadataRow label="Parent" value={layout.node.parent} />
+      <MetadataRow label="Created on" value={new Date(layout.createdAt)} />
+      <MetadataRow label="Last updated" value={new Date(layout.updatedAt)} />
     </>
   );
 }

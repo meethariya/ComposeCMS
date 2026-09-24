@@ -1,5 +1,6 @@
 import { allTypeCaster } from '@/atoms/FieldResolver/FieldResolver';
 import { GetItemByIdQuery } from '@/graphql/queries/items.generated';
+import { GetLayoutByNodeIdQuery } from '@/graphql/queries/layout.generated';
 import { GetMediaByNodeIdQuery } from '@/graphql/queries/media.generated';
 import { GetFolderQuery } from '@/graphql/queries/nodes.generated';
 import { GetPlaceholderByNodeIdQuery } from '@/graphql/queries/placeholder.generated';
@@ -274,6 +275,27 @@ export function buildRenderingDefaultValues(
   };
 
   return op;
+}
+
+export function buildLayoutDefaultValues(
+  layout?: Omit<NonNullable<GetLayoutByNodeIdQuery['layout']>, '__typename'>
+): Record<string, unknown> {
+  if (!layout) return {};
+
+  return {
+    name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', layout.node.name),
+    displayName: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', layout.node.displayName),
+    description: allTypeCaster(KnownTypes.MULTI_LINE_TEXT, 'STRING', layout.node.description),
+    sortOrder: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', layout.node.sortOrder),
+    placeholderIds: allTypeCaster(
+      KnownTypes.TREELIST,
+      'JSON',
+      layout.placeholders.map((placeholder) => ({
+        id: placeholder.node.id,
+        displayName: placeholder.node.displayName,
+      }))
+    ),
+  };
 }
 
 export function buildPlaceholderDefaultValues(

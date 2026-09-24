@@ -1,6 +1,7 @@
 'use client';
 
 import ItemEditor from '@/atoms/ItemEditor/ItemEditor';
+import LayoutEditor from '@/atoms/LayoutEditor/LayoutEditor';
 import MediaEditor from '@/atoms/MediaEditor/MediaEditor';
 import NodeEditor from '@/atoms/NodeEditor/NodeEditor';
 import PlaceholderEditor from '@/atoms/PlaceholderEditor/PlaceholderEditor';
@@ -9,6 +10,7 @@ import TemplateEditor from '@/atoms/TemplateEditor/TemplateEditor';
 import TemplateFieldEditor from '@/atoms/TemplateFieldEditor/TemplateFieldEditor';
 import {
   ItemMetadata,
+  LayoutMetadata,
   MediaMetadata,
   NoNodeMetadata,
   PlaceholderMetadata,
@@ -26,6 +28,7 @@ import PermMediaIcon from '@mui/icons-material/PermMedia';
 import RoundedCornerIcon from '@mui/icons-material/RoundedCorner';
 import TextFieldsIcon from '@mui/icons-material/TextFields';
 import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
+import ViewComfyIcon from '@mui/icons-material/ViewComfy';
 import { OverridableComponent } from '@mui/material/OverridableComponent';
 import { SvgIconTypeMap } from '@mui/material/SvgIcon';
 import type { ComponentType } from 'react';
@@ -44,7 +47,7 @@ export const NODE_TYPE_CONFIG: Record<NodeType, NodeTypeConfig> = {
   FOLDER: {
     label: 'Folder',
     Icon: FolderIcon,
-    children: ['FOLDER', 'TEMPLATE', 'ITEM', 'MEDIA', 'RENDERING', 'PLACEHOLDER'],
+    children: ['FOLDER', 'TEMPLATE', 'ITEM', 'MEDIA', 'RENDERING', 'PLACEHOLDER', 'LAYOUT'],
     Editor: NodeEditor,
     Metadata: NoNodeMetadata,
   },
@@ -97,6 +100,13 @@ export const NODE_TYPE_CONFIG: Record<NodeType, NodeTypeConfig> = {
     Editor: PlaceholderEditor,
     Metadata: PlaceholderMetadata,
   },
+  LAYOUT: {
+    label: 'Layout',
+    Icon: ViewComfyIcon,
+    children: [],
+    Editor: LayoutEditor,
+    Metadata: LayoutMetadata,
+  },
 };
 
 export function getNodeTypeConfig(nodeType: NodeType): NodeTypeConfig {
@@ -117,6 +127,7 @@ export function getAllowedCreateOptions(node: NodeDataType): NodeType[] {
     MEDIA: '/media',
     RENDERING: '/renderings',
     PLACEHOLDER: '/placeholders',
+    LAYOUT: '/layouts',
   };
 
   return allowedChildren.filter((childType) => {

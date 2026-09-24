@@ -8,6 +8,7 @@ from strawberry import Info
 from app.core.exceptions import NotFoundError
 from app.features.nodes.graphql import CreateNodeInput, NodeTypeType, UpdateNodeInput
 from app.features.templates.graphql import TemplateType
+
 if TYPE_CHECKING:
     from app.graphql import Context
     from app.features.placeholder.graphql import PlaceholderType

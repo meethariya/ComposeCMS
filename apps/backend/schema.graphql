@@ -5,6 +5,10 @@ input CreateFieldTypeInput {
   storageType: StorageType!
 }
 
+input CreateLayoutInput {
+  node: CreateNodeInput!
+}
+
 input CreateMediaInput {
   node: CreateNodeInput!
   assetId: String!
@@ -101,6 +105,15 @@ The `JSON` scalar type represents JSON values as specified by [ECMA-404](https:/
 """
 scalar JSON @specifiedBy(url: "https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf")
 
+type Layout {
+  id: UUID!
+  nodeId: UUID!
+  node: Node!
+  placeholders: [Placeholder!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
 type Media {
   id: UUID!
   node: Node!
@@ -144,6 +157,9 @@ type Mutation {
   createPlaceholder(input: CreatePlaceholderInput!): Placeholder!
   updatePlaceholder(placeholderNodeId: UUID!, input: UpdatePlaceholderInput!): Placeholder
   deletePlaceholder(id: UUID!): Boolean!
+  createLayout(input: CreateLayoutInput!): Layout!
+  updateLayout(layoutNodeId: UUID!, input: UpdateLayoutInput!): Layout
+  deleteLayout(id: UUID!): Boolean!
 }
 
 type Node {
@@ -171,6 +187,7 @@ enum NodeType {
   MEDIA
   RENDERING
   PLACEHOLDER
+  LAYOUT
 }
 
 type Placeholder {
@@ -196,6 +213,8 @@ type Query {
   rendering(nodeId: UUID = null, id: UUID = null, path: String = null): Rendering
   renderings(nodeIds: [UUID!] = null, ids: [UUID!] = null, paths: [String!] = null): [Rendering!]!
   placeholder(nodeId: UUID = null, id: UUID = null, path: String = null): Placeholder
+  layout(nodeId: UUID = null, id: UUID = null, path: String = null): Layout
+  layouts(nodeIds: [UUID!] = null, ids: [UUID!] = null, paths: [String!] = null): [Layout!]!
 }
 
 type Rendering {
@@ -209,6 +228,7 @@ type Rendering {
   updatedAt: DateTime!
   datasourceTemplate: Template
   parametersTemplate: Template
+  placeholders: [Placeholder!]!
 }
 
 enum StorageType {
@@ -293,6 +313,11 @@ input UpdateItemInput {
   fields: [UpdateItemFieldInput!]
 }
 
+input UpdateLayoutInput {
+  node: UpdateNodeInput
+  placeholderIds: [UUID!]
+}
+
 input UpdateMediaInput {
   id: UUID!
   node: UpdateNodeInput
@@ -320,6 +345,7 @@ input UpdateRenderingInput {
   componentName: String
   datasourceTemplateId: UUID
   parametersTemplateId: UUID
+  placeholderIds: [UUID!]
 }
 
 input UpdateTemplateFieldInput {

@@ -25,6 +25,7 @@ class NodeType(str, Enum):
     MEDIA = "media"
     RENDERING = "rendering"
     PLACEHOLDER = "placeholder"
+    LAYOUT = "layout"
 
 @dataclass(frozen=True)
 class ValidationConfig:

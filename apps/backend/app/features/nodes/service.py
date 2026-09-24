@@ -6,9 +6,11 @@ from sqlalchemy.orm import selectinload
 from app.core.CopyableService import CopyableService, CopyContext
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.field_types.base import NodeType
+
 from app.features.templates.models import Template, TemplateField
 from app.features.rendering.models import Rendering
 from app.features.placeholder.models import Placeholder
+from app.features.layout.models import Layout
 
 from .models import Node
 from .util import NodeUtil
@@ -34,7 +36,7 @@ class NodeService(CopyableService):
         node_model = await self.node_util.create_node(node_model)
 
         # create object based on node_type
-        other_obj: Template | TemplateField | Rendering | Placeholder | None = None
+        other_obj: Template | TemplateField | Rendering | Placeholder | Layout | None = None
         if node_model.node_type == NodeType.TEMPLATE:
             other_obj = Template(node=node_model)
         elif node_model.node_type == NodeType.TEMPLATE_FIELD:
@@ -68,6 +70,10 @@ class NodeService(CopyableService):
             other_obj = Placeholder(
                 node=node_model,
                 key=node_model.name,
+            )
+        elif node_model.node_type == NodeType.LAYOUT:
+            other_obj = Layout(
+                node=node_model,
             )
         if other_obj is not None:
             self.node_repository.db.add(other_obj)

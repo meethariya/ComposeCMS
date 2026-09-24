@@ -206,7 +206,10 @@ class RenderingService(CopyableService):
         if not parent_node or parent_node[0].node_type != NodeType.FOLDER:
             raise ConflictError("Can copy a rendering inside folder only.")
 
-        rendering_model = await self.rendering_repository.get_by_node_id(context.original_node_id)
+        rendering_model = await self.rendering_repository.get_by_node_id(
+            context.original_node_id,
+            selectinload(Rendering.placeholders)
+        )
 
         if not rendering_model:
             raise NotFoundError("Rendering not found", field="Rendering")
@@ -229,3 +232,7 @@ class RenderingService(CopyableService):
 
         # save in DB to get UUID.
         await self.rendering_repository.create(new_rendering)
+
+        # add new records for placeholders
+        rendering_placeholder_ids = list(map(lambda p: p.id, rendering_model.placeholders))
+        await self.rendering_repository.replace_placeholders(new_rendering.id, rendering_placeholder_ids)

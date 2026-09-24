@@ -1,13 +1,12 @@
 import posixpath
-from collections.abc import Iterable
-from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from uuid import UUID
+from collections.abc import Iterable
 from sqlalchemy.orm import selectinload
 
 from app.core.field_types.base import NodeType
 from app.core.CopyableService import CopyContext, CopyableService
+from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 
-from .service import NodeService
 from .models import Node
 from .graphql import NodeTypeType
 from .repository import NodeRepository

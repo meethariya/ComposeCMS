@@ -24,6 +24,9 @@ from app.features.rendering.service import RenderingService
 from app.features.placeholder.repository import PlaceholderRepository
 from app.features.placeholder.service import PlaceholderService
 
+from app.features.layout.repository import LayoutRepository
+from app.features.layout.service import LayoutService
+
 class ServiceFactory:
 
     def __init__(self, db: AsyncSession):
@@ -39,6 +42,7 @@ class ServiceFactory:
         self._media_repository = MediaRepository(db)
         self._rendering_repository = RenderingRepository(db)
         self._placeholder_repository = PlaceholderRepository(db)
+        self._layout_repository = LayoutRepository(db)
 
         # Utilities
         self._node_util: NodeUtil | None = None
@@ -61,6 +65,8 @@ class ServiceFactory:
         self._rendering: RenderingService | None = None
 
         self._placeholder: PlaceholderService | None = None
+
+        self._layout: LayoutService | None = None
 
     # -------------------------------------------------------------------------
     # Utilities
@@ -208,7 +214,8 @@ class ServiceFactory:
                     self.template_field_groups,
                     self.media,
                     self.rendering,
-                    self.placeholder
+                    self.placeholder,
+                    self.layout
                 ),
             )
 
@@ -258,3 +265,18 @@ class ServiceFactory:
             )
 
         return self._placeholder
+
+    # -------------------------------------------------------------------------
+    # Layout
+    # -------------------------------------------------------------------------
+
+    @property
+    def layout(self) -> LayoutService:
+        if self._layout is None:
+            self._layout = LayoutService(
+                self._layout_repository,
+                self._placeholder_repository,
+                self.node_util
+            )
+
+        return self._layout

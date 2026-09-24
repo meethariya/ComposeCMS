@@ -45,7 +45,8 @@ class NodeUtil:
             NodeType.ITEM: {NodeType.FOLDER, NodeType.ITEM},
             NodeType.MEDIA: {NodeType.FOLDER},
             NodeType.RENDERING: {NodeType.FOLDER},
-            NodeType.PLACEHOLDER: {NodeType.FOLDER}
+            NodeType.PLACEHOLDER: {NodeType.FOLDER},
+            NodeType.LAYOUT: {NodeType.FOLDER}
         }
 
     @classmethod

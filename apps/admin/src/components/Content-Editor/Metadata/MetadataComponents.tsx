@@ -33,6 +33,8 @@ export function ItemMetadata() {
       <>
         <MetadataRowSkeleton />
         <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
       </>
     );
   if (error) {
@@ -45,6 +47,7 @@ export function ItemMetadata() {
     <>
       <MetadataRow label="Template" value={item.template.node} />
       <MetadataRow label="Parent" value={item.node.parent} />
+      <MetadataRow label="Layout" value={item.layout?.node} />
       {item.createdAt && <MetadataRow label="Created on" value={new Date(item.createdAt)} />}
       {item.updatedAt && <MetadataRow label="Last updated" value={new Date(item.updatedAt)} />}
     </>

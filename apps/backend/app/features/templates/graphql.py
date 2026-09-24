@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from app.features.nodes.graphql import NodeTypeType, CreateNodeInput, UpdateNodeInput
 from app.features.field_types.graphql import FieldTypeType
+from app.features.layout.graphql import LayoutType
 
 if TYPE_CHECKING:
     from app.graphql import Context
@@ -103,6 +104,13 @@ class TemplateType:
         """Returns the base templates associated with this Template."""
         return await info.context.services.templates.get_base_templates(self.id)
 
+    layout_id: "UUID | None"
+    @strawberry.field
+    async def layout(self, info: Info["Context"]) -> "LayoutType | None":
+        if self.layout_id is None:
+            return None
+        return await info.context.services.layout.get_by_id(self.layout_id)
+
     created_at: datetime
     updated_at: datetime
 
@@ -111,6 +119,7 @@ class UpdateTemplateInput:
     """Input type for updating a Template."""
     node: "UpdateNodeInput | None" = strawberry.UNSET
     base_templates: list[UUID] | None = strawberry.UNSET
+    layout_id: UUID | None = strawberry.UNSET
 
 @strawberry.input
 class TemplateDesignerFieldInput:

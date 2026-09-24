@@ -127,6 +127,7 @@ export type UpdateTemplateFieldInput = {
 
 export type UpdateTemplateInput = {
   baseTemplates?: Array<string> | null | undefined;
+  layoutId?: string | null | undefined;
   node?: UpdateNodeInput | null | undefined;
 };
 
@@ -242,7 +243,7 @@ export type UpdateTemplateMutationVariables = Exact<{
 }>;
 
 
-export type UpdateTemplateMutation = { updateTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', name: string, description: string | null, sortOrder: number, id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null }, baseTemplates: Array<{ __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } }> } | null };
+export type UpdateTemplateMutation = { updateTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', name: string, description: string | null, sortOrder: number, id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null }, layout: { __typename: 'Layout', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } } | null, baseTemplates: Array<{ __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } }> } | null };
 
 export type TemplateDesignerMutationVariables = Exact<{
   input: TemplateDesignerInput;
@@ -275,7 +276,7 @@ export type GetItemMetaDataQueryVariables = Exact<{
 }>;
 
 
-export type GetItemMetaDataQuery = { item: { __typename: 'Item', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null }, template: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } } | null };
+export type GetItemMetaDataQuery = { item: { __typename: 'Item', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null }, template: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } }, layout: { __typename: 'Layout', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null } | null };
 
 export type GetLayoutByNodeIdQueryVariables = Exact<{
   nodeId: string;
@@ -386,7 +387,7 @@ export type GetTemplateByNodeIdQueryVariables = Exact<{
 }>;
 
 
-export type GetTemplateByNodeIdQuery = { template: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, baseTemplates: Array<{ __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } }>, groups: Array<{ __typename: 'TemplateFieldGroup', node: { __typename: 'Node', id: string, name: string, displayName: string }, fields: Array<{ __typename: 'TemplateField', id: string, source: string | null, isShared: boolean, isUnversioned: boolean, node: { __typename: 'Node', id: string, name: string, displayName: string }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } }> }> } | null };
+export type GetTemplateByNodeIdQuery = { template: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, baseTemplates: Array<{ __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } }>, layout: { __typename: 'Layout', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } } | null, groups: Array<{ __typename: 'TemplateFieldGroup', node: { __typename: 'Node', id: string, name: string, displayName: string }, fields: Array<{ __typename: 'TemplateField', id: string, source: string | null, isShared: boolean, isUnversioned: boolean, node: { __typename: 'Node', id: string, name: string, displayName: string }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } }> }> } | null };
 
 export type GetTemplateMetaDataQueryVariables = Exact<{
   nodeId: string;

@@ -68,6 +68,14 @@ export const GET_ITEM_METADATA = gql`
           path
         }
       }
+      layout {
+        id
+        node {
+          id
+          displayName
+          path
+        }
+      }
       createdAt
       updatedAt
     }

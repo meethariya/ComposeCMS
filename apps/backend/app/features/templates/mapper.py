@@ -93,4 +93,5 @@ def template_to_schema(template_model: Template, has_children: bool = False) -> 
         node=model_to_schema(template_model.node, has_children),
         created_at=template_model.created_at,
         updated_at=template_model.updated_at,
+        layout_id=template_model.layout_id
     )

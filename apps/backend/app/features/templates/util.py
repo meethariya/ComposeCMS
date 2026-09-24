@@ -17,6 +17,7 @@ from .mapper import create_template_field_to_model
 if TYPE_CHECKING:
     from app.features.nodes.models import Node
     from app.features.field_types.repository import FieldTypeRepository
+    from app.features.layout.models import Layout
 
 class TemplateUtil:
     def __init__(
@@ -157,6 +158,9 @@ class TemplateUtil:
 
     async def get_effective_fields(self, template_id: UUID) -> list[TemplateField]:
         return await self.template_field_repository.get_effective_fields(template_id)
+
+    async def get_effective_layout(self, template_id: UUID) -> "Layout | None":
+        return await self.template_repository.get_effective_layout(template_id)
 
     async def get_template_by_id(self, template_id: UUID) -> Template | None:
         return await self.template_repository.get_by_id(template_id)

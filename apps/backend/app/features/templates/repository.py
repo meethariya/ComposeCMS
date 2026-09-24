@@ -6,6 +6,7 @@ from sqlalchemy.orm import aliased, joinedload
 
 from app.db import BaseRepository
 from app.core.field_types.base import NodeType
+from app.features.layout.models import Layout
 from app.features.nodes.models import Node
 
 from .models import Template, TemplateField, TemplateBaseTemplates
@@ -136,6 +137,24 @@ class TemplateRepository(BaseRepository[Template]):
 
         result = await self.db.scalars(stmt)
         return list(result.unique().all())
+
+    async def get_effective_layout(self, template_id: UUID) -> Layout | None:
+        template_tree = _template_tree(template_id)
+
+        stmt = (
+            select(Layout)
+            .join(Template, Layout.id == Template.layout_id)
+            .join(template_tree, Template.id == template_tree.c.template_id)
+            .where(Template.layout_id.is_not(None))
+            .order_by(
+                template_tree.c.depth,
+                template_tree.c.inheritance_order,
+            )
+            .limit(1)
+        )
+
+        result = await self.db.scalars(stmt)
+        return result.unique().first()
 
 class TemplateFieldRepository(BaseRepository[TemplateField]):
 

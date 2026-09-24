@@ -11,6 +11,7 @@ from app.core.CopyableService import CopyableService, CopyContext
 from app.core.exceptions import NotFoundError, ConflictError
 from app.features.nodes.mapper import create_input_to_model, model_to_schema
 from app.features.templates.repository import TemplateFieldRepository
+from app.features.layout.mapper import layout_model_to_type
 
 from .models import ItemField, Item
 from .repository import ItemRepository, ItemFieldRepository
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
     from app.features.nodes import NodeUtil
     from app.features.templates.util import TemplateUtil
     from app.features.templates import TemplateField
+    from app.features.layout.graphql import LayoutType
 
 async def _validated_value(template_field: "TemplateField", field_value: Any):
     config = ValidationConfig(
@@ -271,6 +273,12 @@ class ItemService(CopyableService):
 
         # copy all the item fields
         await self._copy_item_fields(item.id, new_item.id)
+
+    async def get_effective_layout(self, template_id: UUID) -> "LayoutType | None":
+        layout = await self.template_util.get_effective_layout(template_id)
+        if layout is None:
+            return None
+        return layout_model_to_type(layout)
 
 class ItemFieldService:
     def __init__(self, item_field_repository: ItemFieldRepository, template_field_repository: TemplateFieldRepository):

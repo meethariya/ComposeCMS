@@ -120,6 +120,7 @@ class ServiceFactory:
         if self._templates is None:
             self._templates = TemplateService(
                 self._template_repo,
+                self._layout_repository,
                 self.template_util,
             )
 

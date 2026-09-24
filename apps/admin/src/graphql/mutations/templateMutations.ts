@@ -18,6 +18,14 @@ export const UPDATE_TEMPLATE = gql`
       node {
         ...ExtendedNodeProperties
       }
+      layout {
+        id
+        node {
+          id
+          name
+          displayName
+        }
+      }
       baseTemplates {
         id
         node {

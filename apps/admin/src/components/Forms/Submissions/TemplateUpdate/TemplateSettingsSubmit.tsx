@@ -37,6 +37,11 @@ const buildUpdateInput = (
       return;
     }
 
+    if (key === 'layoutId') {
+      input.layoutId = values[key];
+      return;
+    }
+
     if (!isNodeField(key)) return;
 
     input.node ??= {};

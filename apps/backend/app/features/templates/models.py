@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from app.features.nodes.models import Node
     from app.features.field_types.models import FieldType
     from app.features.rendering.models import Rendering
+    from app.features.layout.models import Layout
 
 class TemplateBaseTemplates(Base):
     """Association table for template inheritance, linking templates to their base templates."""
@@ -70,6 +71,11 @@ class Template(Base):
         viewonly=True,
     )
 
+    layout_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("layouts.id", ondelete="SET NULL"), nullable=True)
+    layout: Mapped["Layout | None"] = relationship(
+        "Layout",
+        foreign_keys=[layout_id],
+    )
 
 class TemplateField(Base):
     """Template field model representing a field within a template."""

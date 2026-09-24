@@ -20,6 +20,14 @@ export const GET_TEMPLATE_DATA = gql`
           displayName
         }
       }
+      layout {
+        id
+        node {
+          id
+          name
+          displayName
+        }
+      }
       groups {
         node {
           id

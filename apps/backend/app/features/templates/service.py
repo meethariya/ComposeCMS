@@ -7,8 +7,10 @@ from app.core.CopyableService import CopyableService, CopyContext
 from app.core.field_types.base import NodeType
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.validators import validate_node_name
+
 from app.features.nodes.mapper import create_input_to_model, model_to_schema
 from app.features.nodes.graphql import CreateNodeInput
+from app.features.layout.repository import LayoutRepository
 
 from .graphql import (
     CreateTemplateFieldInput,
@@ -35,8 +37,14 @@ class TemplateService(CopyableService):
     node_types = frozenset({NodeType.TEMPLATE})
 
 
-    def __init__(self, repository: TemplateRepository, util:TemplateUtil):
+    def __init__(
+            self,
+            repository: TemplateRepository,
+            layout_repository: LayoutRepository,
+            util:TemplateUtil
+        ):
         self.repository = repository
+        self.layout_repository = layout_repository
         self.util = util
 
     async def create(self, input: CreateNodeInput) -> TemplateType:
@@ -127,6 +135,18 @@ class TemplateService(CopyableService):
                     raise ConflictError("Adding these base templates would create a circular inheritance.")
 
                 await self.repository.replace_base_templates(template_id, resolved_base_template_ids)
+
+        if input.layout_id is not UNSET:
+            layout_id = input.layout_id
+            if layout_id is None:
+                template.layout_id = layout_id
+            else:
+                layout = await self.layout_repository.get_by_id(layout_id)
+                if layout is None:
+                    layout = await self.layout_repository.get_by_node_id(layout_id)
+                    if layout is None:
+                        raise NotFoundError("Layout not found", field="Layout")
+                template.layout_id = layout.id
 
         updated_template = await self.repository.update(template)
 

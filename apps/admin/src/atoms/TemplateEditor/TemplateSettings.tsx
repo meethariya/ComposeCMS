@@ -8,10 +8,11 @@ import { NodeType } from '@/graphql/queries/nodes.generated';
 import { GetTemplateByNodeIdQuery } from '@/graphql/queries/templates.generated';
 import { buildTemplateSettingsDefaultValues } from '@/utils/buildDefaultValues';
 import { ErrorLike } from '@apollo/client';
-import { Box, Skeleton, Stack, Typography } from '@mui/material';
+import { Box, Divider, Skeleton, Stack, Typography } from '@mui/material';
 import FieldWrapper from '../FieldWrapper/FieldWrapper';
 
 const ALLOWED_NODE_TYPES = new Set<NodeType>(['TEMPLATE']);
+const ALLOWED_LAYOUT_TYPE = new Set<NodeType>(['LAYOUT']);
 
 export type TemplateEditorProps = {
   template?: GetTemplateByNodeIdQuery['template'] | null;
@@ -103,6 +104,8 @@ export default function TemplateSettings(props: TemplateEditorProps) {
       >
         <NumberInput name="sortOrder" id={template.id + '-sort_order'} />
       </FieldWrapper>
+
+      <Divider sx={{ borderWidth: 1, margin: '2rem 0' }} />
       <FieldWrapper
         displayName="Base Templates"
         name="baseTemplates"
@@ -119,6 +122,24 @@ export default function TemplateSettings(props: TemplateEditorProps) {
           source={(process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root') + '/templates'}
           name="baseTemplates"
           id={template.id + '-base_templates'}
+        />
+      </FieldWrapper>
+      <FieldWrapper
+        displayName="Layout"
+        name="layoutId"
+        description="Layout of the items created by this template. It can be inherited"
+        isRequired={false}
+        isShared
+        isUnversioned
+        id={template.id + '-layout_id'}
+      >
+        <NodePicker
+          allowedNodeTypes={ALLOWED_LAYOUT_TYPE}
+          hasHierarchy
+          multiple={false}
+          source={(process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root') + '/layouts'}
+          name="layoutId"
+          id={template.id + '-layout_id'}
         />
       </FieldWrapper>
     </FormContainer>

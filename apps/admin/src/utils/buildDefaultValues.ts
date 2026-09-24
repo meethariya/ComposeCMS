@@ -80,7 +80,7 @@ export function buildNodeDefaultValues(
 export function buildTemplateSettingsDefaultValues(
   template?: Pick<
     NonNullable<GetTemplateByNodeIdQuery['template']>,
-    'id' | 'node' | 'baseTemplates'
+    'id' | 'node' | 'baseTemplates' | 'layout'
   > | null
 ): Record<string, unknown> {
   if (!template) return {};
@@ -106,6 +106,11 @@ export function buildTemplateSettingsDefaultValues(
         };
       })
     ),
+
+    layoutId: allTypeCaster(KnownTypes.DROPLINK, 'UUID', {
+      id: template.layout?.node.id,
+      displayName: template.layout?.node.displayName,
+    }),
   };
 
   return op;

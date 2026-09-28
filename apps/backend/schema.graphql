@@ -243,6 +243,7 @@ type Query {
   layout(nodeId: UUID = null, id: UUID = null, path: String = null): Layout
   layouts(nodeIds: [UUID!] = null, ids: [UUID!] = null, paths: [String!] = null): [Layout!]!
   placement(id: UUID!): Placement
+  placementsOfItem(itemId: UUID!): [Placement!]!
 }
 
 type Rendering {

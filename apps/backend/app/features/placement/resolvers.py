@@ -20,6 +20,7 @@ class PlacementQuery:
     ) -> "PlacementType | None":
         return await info.context.services.placements.get_by_id(id)
 
+    @strawberry.field
     async def placements_of_item(
         self,
         info: Info["Context"],

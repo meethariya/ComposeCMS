@@ -51,3 +51,21 @@ class RenderingRepository(BaseRepository[Rendering]):
             )
             for p_id in placeholder_ids
         ])
+
+    async def placeholder_by_id_and_rendering_id(self, placeholder_id: UUID, rendering_id: UUID):
+        stmt = (
+            select(RenderingPlaceholder)
+            .where(
+                RenderingPlaceholder.placeholder_id==placeholder_id,
+                RenderingPlaceholder.rendering_id==rendering_id
+            )
+            .options(joinedload(RenderingPlaceholder.placeholder))
+        )
+
+        result = (await self.db.execute(stmt)).one_or_none()
+        if result is None:
+            return None
+
+        rendering_placeholder = result.tuple()[0]
+        return rendering_placeholder.placeholder
+

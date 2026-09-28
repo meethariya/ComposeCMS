@@ -156,6 +156,18 @@ class TemplateRepository(BaseRepository[Template]):
         result = await self.db.scalars(stmt)
         return result.unique().first()
 
+    async def is_inherited(self, template_id: UUID, parent_id: UUID) -> bool:
+        template_tree = _template_tree(template_id)
+
+        stmt = (
+            select(template_tree.c.template_id)
+            .where(template_tree.c.template_id == parent_id)
+        )
+
+        result = await self.db.scalar(stmt)
+
+        return result is not None
+
 class TemplateFieldRepository(BaseRepository[TemplateField]):
 
     def __init__(self, db: AsyncSession):

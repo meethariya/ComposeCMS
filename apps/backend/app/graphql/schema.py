@@ -16,6 +16,8 @@ from app.features.placeholder.resolvers import PlaceholderQuery, PlaceholderMuta
 
 from app.features.layout.resolvers import LayoutQuery, LayoutMutation
 
+from app.features.placement.resolvers import PlacementQuery, PlacementMutation
+
 @strawberry.type
 class Query(
     TemplateQuery,
@@ -27,7 +29,8 @@ class Query(
     MediaQuery,
     RenderingQuery,
     PlaceholderQuery,
-    LayoutQuery
+    LayoutQuery,
+    PlacementQuery
 ):
     pass
 
@@ -43,7 +46,8 @@ class Mutation(
     MediaMutation,
     RenderingMutation,
     PlaceholderMutation,
-    LayoutMutation
+    LayoutMutation,
+    PlacementMutation
 ):
     pass
 

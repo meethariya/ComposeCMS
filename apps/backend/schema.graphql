@@ -31,6 +31,14 @@ input CreatePlaceholderInput {
   key: String!
 }
 
+input CreatePlacementInput {
+  itemId: UUID!
+  renderingId: UUID!
+  placeholderKey: String!
+  datasourceId: UUID
+  sortOrder: Int!
+}
+
 input CreateRenderingInput {
   node: CreateNodeInput!
   componentName: String!
@@ -72,6 +80,7 @@ type Item {
   updatedAt: DateTime!
   template: Template!
   groups: [ItemFieldGroup!]!
+  layout: Layout
 }
 
 type ItemField {
@@ -160,6 +169,10 @@ type Mutation {
   createLayout(input: CreateLayoutInput!): Layout!
   updateLayout(layoutNodeId: UUID!, input: UpdateLayoutInput!): Layout
   deleteLayout(id: UUID!): Boolean!
+  createPlacement(input: CreatePlacementInput!): Placement!
+  updatePlacement(id: UUID!, input: UpdatePlacementInput!): Placement
+  copyPlacement(id: UUID!, placeholderKey: String!, itemId: UUID!): Placement!
+  deletePlacement(id: UUID!): Boolean!
 }
 
 type Node {
@@ -200,6 +213,20 @@ type Placeholder {
   allowedRenderings: [Rendering!]!
 }
 
+type Placement {
+  id: UUID!
+  itemId: UUID!
+  renderingId: UUID!
+  placeholderKey: String!
+  datasourceId: UUID
+  params: JSON
+  sortOrder: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  item: Item!
+  rendering: Rendering!
+}
+
 type Query {
   template(templateId: UUID = null, nodeId: UUID = null, path: String = null): Template
   templateField(templateFieldId: UUID = null, nodeId: UUID = null, path: String = null): TemplateField
@@ -215,6 +242,7 @@ type Query {
   placeholder(nodeId: UUID = null, id: UUID = null, path: String = null): Placeholder
   layout(nodeId: UUID = null, id: UUID = null, path: String = null): Layout
   layouts(nodeIds: [UUID!] = null, ids: [UUID!] = null, paths: [String!] = null): [Layout!]!
+  placement(id: UUID!): Placement
 }
 
 type Rendering {
@@ -244,11 +272,13 @@ enum StorageType {
 type Template {
   id: UUID!
   node: Node!
+  layoutId: UUID
   createdAt: DateTime!
   updatedAt: DateTime!
   groups: [TemplateFieldGroup!]!
   effectiveGroups: [TemplateFieldGroup!]!
   baseTemplates: [Template!]!
+  layout: Layout
 }
 
 input TemplateDesignerFieldInput {
@@ -340,6 +370,14 @@ input UpdatePlaceholderInput {
   allowedRenderingIds: [UUID!]
 }
 
+input UpdatePlacementInput {
+  itemId: UUID
+  renderingId: UUID
+  placeholderKey: String
+  datasourceId: UUID
+  sortOrder: Int
+}
+
 input UpdateRenderingInput {
   node: UpdateNodeInput
   componentName: String
@@ -367,6 +405,7 @@ input UpdateTemplateFieldInput {
 input UpdateTemplateInput {
   node: UpdateNodeInput
   baseTemplates: [UUID!]
+  layoutId: UUID
 }
 
 type UploadSignature {

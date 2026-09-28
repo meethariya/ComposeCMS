@@ -52,3 +52,9 @@ class PlaceholderRepository(BaseRepository[Placeholder]):
         )
         return list(result.scalars().unique().all())
 
+    async def get_by_key(self, key: str, *options: ExecutableOption) -> Placeholder | None:
+        stmt = select(self.model).where(self.model.key == key)
+        if options:
+            stmt = stmt.options(*options)
+        result = await self.db.execute(stmt)
+        return result.scalars().first()

@@ -114,6 +114,13 @@ class ItemService(CopyableService):
         await self.item_repository.db.commit()
         return item_to_schema(item_model, False)
 
+    async def get_by_id(self, id: UUID) -> ItemType | None:
+        """Gets an item by id"""
+        item = await self.item_repository.get_by_id(id)
+        if item is None:
+            return None
+        return item_to_schema(item, False)
+
     async def get_by_node_id(self, node_id: UUID) -> ItemType | None:
         """Gets an item by node id."""
         item_model = await self._get_by_node_id_helper(node_id)

@@ -27,6 +27,10 @@ from app.features.placeholder.service import PlaceholderService
 from app.features.layout.repository import LayoutRepository
 from app.features.layout.service import LayoutService
 
+from app.features.placement.repository import PlacementRepository
+from app.features.placement.service import PlacementService
+from app.features.placement.util import PlacementUtil
+
 class ServiceFactory:
 
     def __init__(self, db: AsyncSession):
@@ -43,10 +47,12 @@ class ServiceFactory:
         self._rendering_repository = RenderingRepository(db)
         self._placeholder_repository = PlaceholderRepository(db)
         self._layout_repository = LayoutRepository(db)
+        self._placement_repository = PlacementRepository(db)
 
         # Utilities
         self._node_util: NodeUtil | None = None
         self._template_util: TemplateUtil | None = None
+        self._placement_util: PlacementUtil | None = None
 
         # Services
         self._nodes: NodeService | None = None
@@ -67,6 +73,8 @@ class ServiceFactory:
         self._placeholder: PlaceholderService | None = None
 
         self._layout: LayoutService | None = None
+
+        self._placement: PlacementService | None = None
 
     # -------------------------------------------------------------------------
     # Utilities
@@ -96,6 +104,20 @@ class ServiceFactory:
             )
 
         return self._template_util
+
+    @property
+    def placement_util(self) -> PlacementUtil:
+        if self._placement_util is None:
+            self._placement_util = PlacementUtil(
+                self._placement_repository,
+                self._item_repo,
+                self._rendering_repository,
+                self._placeholder_repository,
+                self._layout_repository,
+                self._template_repo
+            )
+
+        return self._placement_util
 
     # -------------------------------------------------------------------------
     # Node
@@ -281,3 +303,17 @@ class ServiceFactory:
             )
 
         return self._layout
+
+    # -------------------------------------------------------------------------
+    # Layout
+    # -------------------------------------------------------------------------
+
+    @property
+    def placements(self) -> PlacementService:
+        if self._placement is None:
+            self._placement = PlacementService(
+                self._placement_repository,
+                self.placement_util
+            )
+
+        return self._placement

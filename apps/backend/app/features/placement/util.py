@@ -1,14 +1,12 @@
 import copy
-import math
 from typing import TYPE_CHECKING, Tuple
 from uuid import UUID
 from sqlalchemy.orm import selectinload
 from strawberry import UNSET
 
 from app.core.validators import DYNAMIC_PLACEHOLDER_SEPARATOR, PLACEMENT_SORT_GAP
-from app.core.exceptions import ConflictError, NotFoundError, ValidationError
+from app.core.exceptions import NotFoundError, ValidationError
 from app.features.placeholder.models import Placeholder
-from app.features.templates.models import Template
 
 from .repository import PlacementRepository
 from .graphql import CreatePlacementInput, PlacementOrder, PlacementPosition, UpdatePlacementInput

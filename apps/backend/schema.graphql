@@ -1,3 +1,9 @@
+input CopyPlacementInput {
+  itemId: UUID!
+  placeholderKey: String!
+  order: PlacementOrder!
+}
+
 input CreateFieldTypeInput {
   name: String!
   displayName: String
@@ -36,7 +42,7 @@ input CreatePlacementInput {
   renderingId: UUID!
   placeholderKey: String!
   datasourceId: UUID
-  sortOrder: Int!
+  order: PlacementOrder!
 }
 
 input CreateRenderingInput {
@@ -171,7 +177,7 @@ type Mutation {
   deleteLayout(id: UUID!): Boolean!
   createPlacement(input: CreatePlacementInput!): Placement!
   updatePlacement(id: UUID!, input: UpdatePlacementInput!): Placement
-  copyPlacement(id: UUID!, placeholderKey: String!, itemId: UUID!): Placement!
+  copyPlacement(id: UUID!, input: CopyPlacementInput!): Placement!
   deletePlacement(id: UUID!): Boolean!
 }
 
@@ -227,6 +233,17 @@ type Placement {
   rendering: Rendering!
 }
 
+input PlacementOrder {
+  position: PlacementPosition!
+  anchorPlacement: UUID
+}
+
+enum PlacementPosition {
+  FIRST
+  LAST
+  AFTER
+}
+
 type Query {
   template(templateId: UUID = null, nodeId: UUID = null, path: String = null): Template
   templateField(templateFieldId: UUID = null, nodeId: UUID = null, path: String = null): TemplateField
@@ -244,6 +261,7 @@ type Query {
   layouts(nodeIds: [UUID!] = null, ids: [UUID!] = null, paths: [String!] = null): [Layout!]!
   placement(id: UUID!): Placement
   placementsOfItem(itemId: UUID!): [Placement!]!
+  placementsOfItemAndPlaceholder(itemId: UUID!, placeholderKey: String!): [Placement!]!
 }
 
 type Rendering {
@@ -376,7 +394,7 @@ input UpdatePlacementInput {
   renderingId: UUID
   placeholderKey: String
   datasourceId: UUID
-  sortOrder: Int
+  order: PlacementOrder
 }
 
 input UpdateRenderingInput {

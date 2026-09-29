@@ -1,16 +1,17 @@
 import copy
+import math
 from typing import TYPE_CHECKING, Tuple
 from uuid import UUID
 from sqlalchemy.orm import selectinload
 from strawberry import UNSET
 
-from app.core.validators import DYNAMIC_PLACEHOLDER_SEPARATOR
+from app.core.validators import DYNAMIC_PLACEHOLDER_SEPARATOR, PLACEMENT_SORT_GAP
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.features.placeholder.models import Placeholder
 from app.features.templates.models import Template
 
 from .repository import PlacementRepository
-from .graphql import CreatePlacementInput, UpdatePlacementInput
+from .graphql import CreatePlacementInput, PlacementOrder, PlacementPosition, UpdatePlacementInput
 from .models import Placement
 
 if TYPE_CHECKING:
@@ -120,20 +121,89 @@ class PlacementUtil:
                 raise NotFoundError("Item not found", field="Item")
         return item
 
-    async def _validate_sort_order(self, sort_order: int, item: Item, placeholder_key: str, exclude_placement_id: UUID | None = None):
-        existing_placement = await (
-            self
-            .placement_repository
-            .get_by_item_id_and_key_and_sort(
-                item.id,
-                placeholder_key,
-                sort_order
-            )
-        )
-        if (existing_placement is not None) and ((exclude_placement_id is None) or (exclude_placement_id != existing_placement.id)):
-            raise ConflictError(f"A Rendering already exists on {item.node.display_name} in {self.base_placeholder_key(placeholder_key)} at {sort_order}.")
+    async def _calculate_sort_order(
+            self,
+            order_position: PlacementOrder,
+            item: Item,
+            placeholder_key: str,
+            placement_id: UUID | None = None
+        ) -> int:
+        if order_position.position == PlacementPosition.AFTER:
+            if order_position.anchor_placement is None or order_position.anchor_placement is UNSET:
+                raise ValidationError("Invalid input. Anchor placement ID is required for positional insert.")
 
-        return sort_order
+            if placement_id is not None and placement_id == order_position.anchor_placement:
+                raise ValidationError("Invalid input. Anchor placement ID cannot be same as the placement to be moved")
+
+            anchor_placement = await self.placement_repository.get_by_id(order_position.anchor_placement)
+
+            if anchor_placement is None:
+                raise NotFoundError("Anchor placement not found.", field=order_position.anchor_placement)
+            if anchor_placement.item_id != item.id:
+                raise ValidationError("Anchor placement does not belong to the same presentation")
+            if anchor_placement.placeholder_key!= placeholder_key:
+                raise ValidationError("Anchor placement does not belong to the same placeholder")
+
+            next_placement = await (
+                self
+                .placement_repository
+                .get_first_after_sort_order(
+                    item.id,
+                    placeholder_key,
+                    anchor_placement.sort_order
+                )
+            )
+
+            if next_placement is None:
+                # insert at last
+                current_max = anchor_placement.sort_order
+                next_sort_order = ((current_max // PLACEMENT_SORT_GAP) + 1) * PLACEMENT_SORT_GAP
+                return next_sort_order
+
+            if placement_id is not None and next_placement.id == placement_id:
+                return next_placement.sort_order
+
+            if (next_placement.sort_order - anchor_placement.sort_order) <= 1:
+                # rearrange all placements in the group and recall this function.
+                all_placements = await self.placement_repository.rebalance(item.id, placeholder_key)
+                anchor_placement_index = next((i for i, p in enumerate(all_placements) if p.id == order_position.anchor_placement), None)
+
+                if anchor_placement_index is None:
+                    raise NotFoundError("Anchor placement not found.", field=order_position.anchor_placement)
+
+                anchor_placement = all_placements[anchor_placement_index]
+                next_placement = all_placements[anchor_placement_index + 1] # won't throw index out of range, since we know next exists
+
+            return (anchor_placement.sort_order + next_placement.sort_order) // 2
+
+        elif order_position.position == PlacementPosition.FIRST:
+            first_placement = await self.placement_repository.get_by_item_id_and_key(item.id, placeholder_key, False)
+
+            if first_placement is None:
+                return PLACEMENT_SORT_GAP
+
+            if placement_id is not None and first_placement.id == placement_id:
+                return first_placement.sort_order
+
+            current_min = first_placement.sort_order
+            if current_min <= 1:
+                # rearrange all placements in the group and recall this function.
+                await self.placement_repository.rebalance(item.id, placeholder_key)
+
+                return PLACEMENT_SORT_GAP // 2
+            else:
+                return current_min // 2
+        else:
+            last_placement = await self.placement_repository.get_by_item_id_and_key(item.id, placeholder_key, True)
+
+            if last_placement is None:
+                return PLACEMENT_SORT_GAP
+
+            if placement_id is not None and last_placement.id == placement_id:
+                return last_placement.sort_order
+
+            next_sort_order = ((last_placement.sort_order // PLACEMENT_SORT_GAP) + 1) * PLACEMENT_SORT_GAP
+            return next_sort_order
 
     async def create(self, input: CreatePlacementInput) -> Placement:
 
@@ -148,7 +218,7 @@ class PlacementUtil:
         datasource = await self._validate_datasource(input.datasource_id, rendering)
         datasource_id = datasource.id if datasource else None
 
-        sort_order = await self._validate_sort_order(input.sort_order, item, placeholder_key)
+        sort_order = await self._calculate_sort_order(input.order, item, placeholder_key)
 
         placement = Placement(
             item_id=item_id,
@@ -174,7 +244,7 @@ class PlacementUtil:
         item_changed = input.item_id is not UNSET and input.item_id is not None
         rendering_changed = input.rendering_id is not UNSET and input.rendering_id is not None
         placeholder_changed = input.placeholder_key is not UNSET and input.placeholder_key is not None
-        sort_order_changed = input.sort_order is not UNSET and input.sort_order is not None
+        sort_order_changed = input.order is not UNSET and input.order is not None
 
         item = placement.item
         if input.item_id is not UNSET and input.item_id is not None:
@@ -199,17 +269,20 @@ class PlacementUtil:
             placement.datasource_id = datasource.id if datasource else None
 
         sort_order = placement.sort_order
-        if input.sort_order is not UNSET and input.sort_order is not None:
-            sort_order = input.sort_order
+        if input.order is not UNSET and input.order is not None:
+            sort_order = input.order
+
         if item_changed or placeholder_changed or sort_order_changed:
-            sort_order = await self._validate_sort_order(sort_order, item, placeholder_key, placement.id)
+            if isinstance(sort_order, int):
+                sort_order = PlacementOrder(position=PlacementPosition.LAST)
+            sort_order = await self._calculate_sort_order(sort_order, item, placeholder_key, placement.id)
             placement.sort_order = sort_order
 
         placement = await self.placement_repository.update(placement)
 
         return placement
 
-    async def copy(self, id: UUID, placeholder_key: str, item_id: UUID) -> Placement:
+    async def copy(self, id: UUID, placeholder_key: str, item_id: UUID, order: PlacementOrder) -> Placement:
         original_placement = await self.placement_repository.get_by_id(id, selectinload(Placement.rendering))
         if original_placement is None:
             raise NotFoundError("Placement not found", field=id)
@@ -219,7 +292,7 @@ class PlacementUtil:
 
         placeholder_key = await self._validate_placeholder(placeholder_key, item, original_placement.rendering)
 
-        sort_order = await self._validate_sort_order(original_placement.sort_order, item, placeholder_key)
+        sort_order = await self._calculate_sort_order(order, item, placeholder_key)
 
         placement = Placement(
             item_id=item_id,

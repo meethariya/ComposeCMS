@@ -1,5 +1,6 @@
 from datetime import datetime
-from typing import TYPE_CHECKING
+from enum import Enum
+from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
 import strawberry
@@ -47,13 +48,24 @@ class PlacementType:
     created_at: datetime
     updated_at: datetime
 
+@strawberry.enum
+class PlacementPosition(Enum):
+    FIRST = "FIRST"
+    LAST = "LAST"
+    AFTER = "AFTER"
+
+@strawberry.input
+class PlacementOrder:
+    position: PlacementPosition
+    anchor_placement: UUID | None = strawberry.UNSET
+
 @strawberry.input
 class CreatePlacementInput:
     item_id: UUID
     rendering_id: UUID
     placeholder_key: str
     datasource_id: UUID | None
-    sort_order: int
+    order: PlacementOrder
 
 @strawberry.input
 class UpdatePlacementInput:
@@ -61,4 +73,10 @@ class UpdatePlacementInput:
     rendering_id: UUID | None = strawberry.UNSET
     placeholder_key: str | None = strawberry.UNSET
     datasource_id: UUID | None = strawberry.UNSET
-    sort_order: int | None = strawberry.UNSET
+    order: PlacementOrder | None = strawberry.UNSET
+
+@strawberry.input
+class CopyPlacementInput:
+    item_id: UUID
+    placeholder_key: str
+    order: PlacementOrder

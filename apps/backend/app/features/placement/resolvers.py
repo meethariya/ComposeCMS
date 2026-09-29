@@ -4,7 +4,7 @@ from uuid import UUID
 import strawberry
 from strawberry import Info
 
-from .graphql import PlacementType, CreatePlacementInput, UpdatePlacementInput
+from .graphql import CopyPlacementInput, PlacementType, CreatePlacementInput, UpdatePlacementInput
 
 if TYPE_CHECKING:
     from app.graphql import Context
@@ -28,6 +28,15 @@ class PlacementQuery:
     ) -> list["PlacementType"]:
         return await info.context.services.placements.get_by_item_id(item_id)
 
+    @strawberry.field
+    async def placements_of_item_and_placeholder(
+        self,
+        info: Info["Context"],
+        item_id: UUID,
+        placeholder_key: str
+    ) -> list["PlacementType"]:
+        return await info.context.services.placements.get_by_item_id_and_placeholder(item_id, placeholder_key)
+
 @strawberry.type
 class PlacementMutation:
 
@@ -49,10 +58,9 @@ class PlacementMutation:
         self,
         info: Info["Context"],
         id: UUID,
-        placeholder_key: str,
-        item_id: UUID
+        input: "CopyPlacementInput",
     ) -> "PlacementType":
-        return await info.context.services.placements.copy(id, placeholder_key, item_id)
+        return await info.context.services.placements.copy(id, input)
 
     @strawberry.mutation
     async def delete_placement(self, info: Info["Context"], id: UUID) -> bool:

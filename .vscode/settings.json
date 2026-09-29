@@ -44,8 +44,10 @@
     "files.insertFinalNewline": true,
 
     "files.trimTrailingWhitespace": true,
-    
+
     "editor.tabSize": 2,
-    
-    "editor.detectIndentation": true
+
+    "editor.detectIndentation": true,
+
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe"
 }

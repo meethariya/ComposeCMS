@@ -94,7 +94,7 @@ class PlacementUtil:
             if datasource is None:
                 datasource = await self.item_repository.get_by_node_id(datasource_id)
                 if datasource is None:
-                    raise NotFoundError("Datasource not found", field=datasource_id)
+                    raise NotFoundError("Datasource not found", field=f"{datasource_id}")
 
             # validate rendering's DS template ID and datasource template ID
             if not await self.template_repository.is_inherited(datasource.template_id, rendering.datasource_template_id):
@@ -136,7 +136,7 @@ class PlacementUtil:
             anchor_placement = await self.placement_repository.get_by_id(order_position.anchor_placement)
 
             if anchor_placement is None:
-                raise NotFoundError("Anchor placement not found.", field=order_position.anchor_placement)
+                raise NotFoundError("Anchor placement not found.", field=f"{order_position.anchor_placement}")
             if anchor_placement.item_id != item.id:
                 raise ValidationError("Anchor placement does not belong to the same presentation")
             if anchor_placement.placeholder_key!= placeholder_key:
@@ -167,7 +167,7 @@ class PlacementUtil:
                 anchor_placement_index = next((i for i, p in enumerate(all_placements) if p.id == order_position.anchor_placement), None)
 
                 if anchor_placement_index is None:
-                    raise NotFoundError("Anchor placement not found.", field=order_position.anchor_placement)
+                    raise NotFoundError("Anchor placement not found.", field=f"{order_position.anchor_placement}")
 
                 anchor_placement = all_placements[anchor_placement_index]
                 next_placement = all_placements[anchor_placement_index + 1] # won't throw index out of range, since we know next exists
@@ -237,44 +237,49 @@ class PlacementUtil:
             selectinload(Placement.item)
         )
         if placement is None:
-            raise NotFoundError("Placement not found", field=id)
+            raise NotFoundError("Placement not found", field=f"{id}")
 
         item_changed = input.item_id is not UNSET and input.item_id is not None
         rendering_changed = input.rendering_id is not UNSET and input.rendering_id is not None
         placeholder_changed = input.placeholder_key is not UNSET and input.placeholder_key is not None
         sort_order_changed = input.order is not UNSET and input.order is not None
 
+        if item_changed and (not placeholder_changed or not sort_order_changed):
+            raise ValidationError("Placeholder key and order is required, when changing item")
+
+        if placeholder_changed and not sort_order_changed:
+            raise ValidationError("Order is required, when changing placeholder.")
+
         item = placement.item
         if input.item_id is not UNSET and input.item_id is not None:
             item = await self.validate_item(input.item_id)
-            placement.item_id = item.id
 
         rendering = placement.rendering
         if input.rendering_id is not UNSET and input.rendering_id is not None:
             rendering = await self._validate_rendering(input.rendering_id)
-            placement.rendering_id = rendering.id
 
         placeholder_key = placement.placeholder_key
         if input.placeholder_key is not UNSET and input.placeholder_key is not None:
             placeholder_key = input.placeholder_key
         if item_changed or rendering_changed or placeholder_changed:
             placeholder_key = await self._validate_placeholder(placeholder_key, item, rendering)
-            placement.placeholder_key = placeholder_key
 
         datasource_id = input.datasource_id if input.datasource_id is not UNSET else placement.datasource_id
+        datasource = None
         if input.datasource_id is not UNSET or rendering_changed:
             datasource = await self._validate_datasource(datasource_id, rendering)
-            placement.datasource_id = datasource.id if datasource else None
 
         sort_order = placement.sort_order
-        if input.order is not UNSET and input.order is not None:
-            sort_order = input.order
-
         if item_changed or placeholder_changed or sort_order_changed:
-            if isinstance(sort_order, int):
-                sort_order = PlacementOrder(position=PlacementPosition.LAST)
-            sort_order = await self._calculate_sort_order(sort_order, item, placeholder_key, placement.id)
-            placement.sort_order = sort_order
+            if input.order is UNSET or input.order is None:
+                raise ValidationError("Order is required, when changing item or placeholder")
+            sort_order = await self._calculate_sort_order(input.order, item, placeholder_key, placement.id)
+
+        placement.item_id = item.id
+        placement.rendering_id = rendering.id
+        placement.placeholder_key = placeholder_key
+        placement.datasource_id = datasource.id if datasource else datasource_id
+        placement.sort_order = sort_order
 
         placement = await self.placement_repository.update(placement)
 
@@ -283,7 +288,7 @@ class PlacementUtil:
     async def copy(self, id: UUID, placeholder_key: str, item_id: UUID, order: PlacementOrder) -> Placement:
         original_placement = await self.placement_repository.get_by_id(id, selectinload(Placement.rendering))
         if original_placement is None:
-            raise NotFoundError("Placement not found", field=id)
+            raise NotFoundError("Placement not found", field=f"{id}")
 
         item = await self.validate_item(item_id)
         item_id = item.id

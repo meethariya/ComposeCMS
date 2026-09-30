@@ -36,6 +36,7 @@ class PlacementType:
     placeholder_key: str
 
     datasource_id: UUID | None
+    @strawberry.field
     async def datasource(self, info: strawberry.Info["Context"]) -> ItemType | None:
         if self.datasource_id is None:
             return None
@@ -64,7 +65,7 @@ class CreatePlacementInput:
     item_id: UUID
     rendering_id: UUID
     placeholder_key: str
-    datasource_id: UUID | None
+    datasource_id: UUID | None = strawberry.UNSET
     order: PlacementOrder
 
 @strawberry.input

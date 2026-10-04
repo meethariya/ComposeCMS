@@ -32,7 +32,7 @@ class NodeRepository(BaseRepository[Node]):
         )
 
     def _to_query_result(self, row: Row[tuple[Node, bool]]) -> NodeQueryResult:
-        node, has_children = row.tuple()
+        node, has_children = row._tuple()
 
         return NodeQueryResult(
             node=node,

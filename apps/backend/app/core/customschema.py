@@ -14,14 +14,14 @@ def parse_literal(node: ValueNode, *args) -> str:
     raise ValidationError("Invalid AST node type for ValidatedName")
 
 
-ValidatedNameScalar = strawberry.scalar(
+ValidatedName = Annotated[
     str,
-    name="ValidatedName",
-    description=f"""
-        A string that must satisfy the regex pattern
-        '{NAME_REGEX_PATTERN}' and be at most {MAX_NAME_LENGTH} characters long.""",
-    serialize=lambda v: str(v),
-    parse_value=validate_node_name,
-    parse_literal=parse_literal,
-)
-ValidatedName = Annotated[str, ValidatedNameScalar]
+    strawberry.scalar(
+        name="ValidatedName",
+        description=f"""A string that must satisfy the regex pattern
+            '{NAME_REGEX_PATTERN}' and be at most {MAX_NAME_LENGTH} characters long.""",
+        serialize=str,
+        parse_value=validate_node_name,
+        parse_literal=parse_literal,
+    ),
+]

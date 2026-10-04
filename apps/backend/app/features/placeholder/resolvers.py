@@ -17,11 +17,11 @@ class PlaceholderQuery:
     @strawberry.field
     async def placeholder(
         self,
-        info: Info[Context],
+        info: Info["Context"],
         node_id: UUID | None = None,
         id: UUID | None = None,
         path: str | None = None,
-    ) -> PlaceholderType | None:
+    ) -> "PlaceholderType | None":
         if node_id is None and path is None and id is None:
             raise ValidationError("Either Node ID or Path or ID must be provided.")
         if node_id is not None and path is not None and id is None:
@@ -48,19 +48,19 @@ class PlaceholderQuery:
 class PlaceholderMutation:
     @strawberry.mutation
     async def create_placeholder(
-        self, info: Info[Context], input: CreatePlaceholderInput
-    ) -> PlaceholderType:
+        self, info: Info["Context"], input: "CreatePlaceholderInput"
+    ) -> "PlaceholderType":
         return await info.context.services.placeholder.create(input)
 
     @strawberry.mutation
     async def update_placeholder(
         self,
-        info: Info[Context],
+        info: Info["Context"],
         placeholder_node_id: UUID,
-        input: UpdatePlaceholderInput,
-    ) -> PlaceholderType | None:
+        input: "UpdatePlaceholderInput",
+    ) -> "PlaceholderType | None":
         return await info.context.services.placeholder.update(placeholder_node_id, input)
 
     @strawberry.mutation
-    async def delete_placeholder(self, info: Info[Context], id: UUID) -> bool:
+    async def delete_placeholder(self, info: Info["Context"], id: UUID) -> bool:
         return await info.context.services.placeholder.delete(id)

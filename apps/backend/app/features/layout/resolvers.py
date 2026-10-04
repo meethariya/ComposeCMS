@@ -17,11 +17,11 @@ class LayoutQuery:
     @strawberry.field
     async def layout(
         self,
-        info: Info[Context],
+        info: Info["Context"],
         node_id: UUID | None = None,
         id: UUID | None = None,
         path: str | None = None,
-    ) -> LayoutType | None:
+    ) -> "LayoutType | None":
         if node_id is None and path is None and id is None:
             raise ValidationError("Either Node ID or Path or ID must be provided.")
         if node_id is not None and path is not None and id is None:
@@ -46,11 +46,11 @@ class LayoutQuery:
     @strawberry.field
     async def layouts(
         self,
-        info: Info[Context],
+        info: Info["Context"],
         node_ids: list[UUID] | None = None,
         ids: list[UUID] | None = None,
         paths: list[str] | None = None,
-    ) -> list[LayoutType]:
+    ) -> list["LayoutType"]:
         if node_ids is None and paths is None and ids is None:
             raise ValidationError("Either Node IDs or Paths or IDs must be provided.")
         if node_ids is not None and paths is not None and ids is None:
@@ -76,18 +76,20 @@ class LayoutQuery:
 @strawberry.type
 class LayoutMutation:
     @strawberry.mutation
-    async def create_layout(self, info: Info[Context], input: CreateLayoutInput) -> LayoutType:
+    async def create_layout(
+        self, info: Info["Context"], input: "CreateLayoutInput"
+    ) -> "LayoutType":
         return await info.context.services.layout.create(input)
 
     @strawberry.mutation
     async def update_layout(
         self,
-        info: Info[Context],
+        info: Info["Context"],
         layout_node_id: UUID,
-        input: UpdateLayoutInput,
-    ) -> LayoutType | None:
+        input: "UpdateLayoutInput",
+    ) -> "LayoutType | None":
         return await info.context.services.layout.update(layout_node_id, input)
 
     @strawberry.mutation
-    async def delete_layout(self, info: Info[Context], id: UUID) -> bool:
+    async def delete_layout(self, info: Info["Context"], id: UUID) -> bool:
         return await info.context.services.layout.delete(id)

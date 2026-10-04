@@ -128,7 +128,7 @@ class RenderingService(CopyableService):
             return None
         return rendering_model_to_type(rendering)
 
-    async def get_placeholders(self, rendering_id: UUID) -> "list[PlaceholderType]":
+    async def get_placeholders(self, rendering_id: UUID) -> list[PlaceholderType]:
         rendering = await self.rendering_repository.get_by_id(
             rendering_id, selectinload(Rendering.placeholders)
         )

@@ -16,8 +16,8 @@ if TYPE_CHECKING:
 class ItemQuery:
     @strawberry.field
     async def item(
-        self, info: Info[Context], node_id: UUID | None = None, path: str | None = None
-    ) -> ItemType | None:
+        self, info: Info["Context"], node_id: UUID | None = None, path: str | None = None
+    ) -> "ItemType | None":
         if node_id is None and path is None:
             raise ValidationError("Either ID or Path must be provided.", field="NodeId/Path")
         if node_id is not None and path is not None:
@@ -34,41 +34,43 @@ class ItemQuery:
 @strawberry.type
 class ItemMutation:
     @strawberry.mutation
-    async def create_item(self, info: Info[Context], input: ItemInput) -> ItemType:
+    async def create_item(self, info: Info["Context"], input: "ItemInput") -> "ItemType":
         return await info.context.services.items.create(input)
 
     @strawberry.mutation
     async def update_item(
         self,
-        info: Info[Context],
+        info: Info["Context"],
         item_node_id: UUID,
-        input: UpdateItemInput,
-    ) -> ItemType | None:
+        input: "UpdateItemInput",
+    ) -> "ItemType | None":
         return await info.context.services.items.update(item_node_id, input)
 
     @strawberry.mutation
-    async def delete_item(self, info: Info[Context], id: UUID) -> bool:
+    async def delete_item(self, info: Info["Context"], id: UUID) -> bool:
         return await info.context.services.items.delete(id)
 
 
 @strawberry.type
 class ItemFieldQuery:
     @strawberry.field
-    async def item_field(self, info: Info[Context], id: UUID) -> ItemFieldType | None:
+    async def item_field(self, info: Info["Context"], id: UUID) -> "ItemFieldType | None":
         return await info.context.services.item_fields.get(id)
 
 
 @strawberry.type
 class ItemFieldMutation:
     @strawberry.mutation
-    async def create_item_field(self, info: Info[Context], input: ItemFieldInput) -> ItemFieldType:
+    async def create_item_field(
+        self, info: Info["Context"], input: "ItemFieldInput"
+    ) -> "ItemFieldType":
         return await info.context.services.item_fields.create(input)
 
     @strawberry.mutation
     async def update_item_field(
         self,
-        info: Info[Context],
+        info: Info["Context"],
         id: UUID,
-        input: ItemFieldInput,
-    ) -> ItemFieldType | None:
+        input: "ItemFieldInput",
+    ) -> "ItemFieldType | None":
         return await info.context.services.item_fields.update(id, input)

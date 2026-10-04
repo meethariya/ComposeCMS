@@ -26,7 +26,7 @@ class RenderingType:
     datasource_template_id: UUID | None
 
     @strawberry.field
-    async def datasource_template(self, info: Info[Context]) -> TemplateType | None:
+    async def datasource_template(self, info: Info["Context"]) -> "TemplateType | None":
         if self.datasource_template_id is None:
             return None
 
@@ -38,7 +38,7 @@ class RenderingType:
     parameters_template_id: UUID | None
 
     @strawberry.field
-    async def parameters_template(self, info: Info[Context]) -> TemplateType | None:
+    async def parameters_template(self, info: Info["Context"]) -> "TemplateType | None":
         if self.parameters_template_id is None:
             return None
 
@@ -50,8 +50,8 @@ class RenderingType:
     @strawberry.field
     async def placeholders(
         self,
-        info: Info[Context],
-    ) -> list[Annotated[PlaceholderType, strawberry.lazy("app.features.placeholder.graphql")]]:
+        info: Info["Context"],
+    ) -> list[Annotated["PlaceholderType", strawberry.lazy("app.features.placeholder.graphql")]]:
         return await info.context.services.rendering.get_placeholders(self.id)
 
     created_at: datetime
@@ -60,7 +60,7 @@ class RenderingType:
 
 @strawberry.input
 class CreateRenderingInput:
-    node: CreateNodeInput
+    node: "CreateNodeInput"
     component_name: str
     datasource_template_id: UUID | None = strawberry.UNSET
     parameters_template_id: UUID | None = strawberry.UNSET
@@ -68,7 +68,7 @@ class CreateRenderingInput:
 
 @strawberry.input
 class UpdateRenderingInput:
-    node: UpdateNodeInput | None = strawberry.UNSET
+    node: "UpdateNodeInput | None" = strawberry.UNSET
     component_name: str | None = strawberry.UNSET
     datasource_template_id: UUID | None = strawberry.UNSET
     parameters_template_id: UUID | None = strawberry.UNSET

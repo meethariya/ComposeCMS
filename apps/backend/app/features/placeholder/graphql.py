@@ -17,12 +17,12 @@ class PlaceholderType:
     id: UUID
 
     node_id: UUID
-    node: NodeTypeType
+    node: "NodeTypeType"
 
     key: str
 
     @strawberry.field
-    async def allowed_renderings(self, info: Info[Context]) -> list[RenderingType]:
+    async def allowed_renderings(self, info: Info["Context"]) -> list["RenderingType"]:
         return await info.context.services.placeholder.get_allowed_renderings(self.id)
 
     created_at: datetime
@@ -31,12 +31,12 @@ class PlaceholderType:
 
 @strawberry.input
 class CreatePlaceholderInput:
-    node: CreateNodeInput
+    node: "CreateNodeInput"
     key: str
 
 
 @strawberry.input
 class UpdatePlaceholderInput:
-    node: UpdateNodeInput | None = strawberry.UNSET
+    node: "UpdateNodeInput | None" = strawberry.UNSET
     key: str | None = strawberry.UNSET
     allowed_rendering_ids: list[UUID] | None = strawberry.UNSET

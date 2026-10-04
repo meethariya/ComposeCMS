@@ -15,10 +15,10 @@ class LayoutType:
     id: UUID
 
     node_id: UUID
-    node: NodeTypeType
+    node: "NodeTypeType"
 
     placeholders: list[
-        Annotated[PlaceholderType, strawberry.lazy("app.features.placeholder.graphql")]
+        Annotated["PlaceholderType", strawberry.lazy("app.features.placeholder.graphql")]
     ]
 
     created_at: datetime
@@ -27,10 +27,10 @@ class LayoutType:
 
 @strawberry.input
 class CreateLayoutInput:
-    node: CreateNodeInput
+    node: "CreateNodeInput"
 
 
 @strawberry.input
 class UpdateLayoutInput:
-    node: UpdateNodeInput | None = strawberry.UNSET
+    node: "UpdateNodeInput | None" = strawberry.UNSET
     placeholder_ids: list[UUID] | None = strawberry.UNSET

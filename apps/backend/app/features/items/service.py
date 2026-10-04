@@ -1,4 +1,3 @@
-from collections import defaultdict
 from typing import TYPE_CHECKING, Any, override
 from uuid import UUID
 
@@ -10,7 +9,7 @@ from app.core.CopyableService import CopyableService, CopyContext
 from app.core.exceptions import NotFoundError
 from app.core.field_types.base import NodeType, ValidationConfig
 from app.features.layout.mapper import layout_model_to_type
-from app.features.nodes.mapper import create_input_to_model, model_to_schema
+from app.features.nodes.mapper import create_input_to_model
 from app.features.templates.repository import TemplateFieldRepository
 
 from .graphql import (
@@ -22,7 +21,6 @@ from .graphql import (
     UpdateItemInput,
 )
 from .mapper import (
-    effective_item_field_to_schema,
     item_field_input_to_model,
     item_field_to_schema,
     item_input_to_model,
@@ -32,11 +30,12 @@ from .models import Item, ItemField
 from .repository import ItemFieldRepository, ItemRepository
 
 if TYPE_CHECKING:
-    from .util import ItemUtil
     from app.features.layout.graphql import LayoutType
     from app.features.nodes import NodeUtil
     from app.features.templates import TemplateField
     from app.features.templates.util import TemplateUtil
+
+    from .util import ItemUtil
 
 
 async def _validated_value(template_field: TemplateField, field_value: Any):
@@ -59,12 +58,13 @@ class ItemService(CopyableService):
     node_types = frozenset({NodeType.ITEM})
 
     def __init__(
-            self,
-            item_repository: ItemRepository,
-            item_field_repository: ItemFieldRepository,
-            template_util: "TemplateUtil",
-            item_util: "ItemUtil",
-            node_util: "NodeUtil"):
+        self,
+        item_repository: ItemRepository,
+        item_field_repository: ItemFieldRepository,
+        template_util: TemplateUtil,
+        item_util: ItemUtil,
+        node_util: NodeUtil,
+    ):
         self.item_repository = item_repository
         self.item_field_repository = item_field_repository
         self.node_util = node_util
@@ -248,7 +248,7 @@ class ItemService(CopyableService):
         # copy all the item fields
         await self._copy_item_fields(item.id, new_item.id)
 
-    async def get_effective_layout(self, template_id: UUID) -> "LayoutType | None":
+    async def get_effective_layout(self, template_id: UUID) -> LayoutType | None:
         layout = await self.item_util.get_effective_layout(template_id)
         if layout is None:
             return None

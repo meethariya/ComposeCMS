@@ -17,11 +17,11 @@ class MediaQuery:
     @strawberry.field
     async def media(
         self,
-        info: Info[Context],
+        info: Info["Context"],
         node_id: UUID | None = None,
         id: UUID | None = None,
         path: str | None = None,
-    ) -> MediaType | None:
+    ) -> "MediaType | None":
         if node_id is None and path is None and id is None:
             raise ValidationError("Either Node ID or Path or ID must be provided.")
         if node_id is not None and path is not None and id is None:
@@ -47,13 +47,13 @@ class MediaQuery:
 @strawberry.type
 class MediaMutation:
     @strawberry.mutation
-    async def create_media_upload_signature(self, info: Info[Context]) -> UploadSignature:
+    async def create_media_upload_signature(self, info: Info["Context"]) -> "UploadSignature":
         return await info.context.services.media.create_upload_signature()
 
     @strawberry.mutation
     async def update_media_upload_signature(
-        self, info: Info[Context], id: UUID | None = None, node_id: UUID | None = None
-    ) -> UploadSignature:
+        self, info: Info["Context"], id: UUID | None = None, node_id: UUID | None = None
+    ) -> "UploadSignature":
         if id is None and node_id is None:
             raise ValidationError("Either Node ID or ID must be provided.")
         if id is not None and node_id is not None:
@@ -67,13 +67,13 @@ class MediaMutation:
             raise ValidationError("Invalid input")
 
     @strawberry.mutation
-    async def create_media(self, info: Info[Context], input: CreateMediaInput) -> MediaType:
+    async def create_media(self, info: Info["Context"], input: "CreateMediaInput") -> "MediaType":
         return await info.context.services.media.create_media(input)
 
     @strawberry.mutation
-    async def update_media(self, info: Info[Context], input: UpdateMediaInput) -> MediaType:
+    async def update_media(self, info: Info["Context"], input: "UpdateMediaInput") -> "MediaType":
         return await info.context.services.media.update_media(input)
 
     @strawberry.mutation
-    async def delete_media(self, info: Info[Context], id: UUID) -> bool:
+    async def delete_media(self, info: Info["Context"], id: UUID) -> bool:
         return await info.context.services.media.delete(id)

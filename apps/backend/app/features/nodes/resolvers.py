@@ -16,8 +16,8 @@ if TYPE_CHECKING:
 class NodeQuery:
     @strawberry.field
     async def node(
-        self, info: Info[Context], id: UUID | None = None, path: str | None = None
-    ) -> NodeTypeType | None:
+        self, info: Info["Context"], id: UUID | None = None, path: str | None = None
+    ) -> "NodeTypeType | None":
         if id is None and path is None:
             raise ValidationError("Either ID or Path must be provided.")
         if id is not None and path is not None:
@@ -32,8 +32,8 @@ class NodeQuery:
 
     @strawberry.field
     async def nodes(
-        self, info: Info[Context], ids: list[UUID] | None = None, paths: list[str] | None = None
-    ) -> list[NodeTypeType]:
+        self, info: Info["Context"], ids: list[UUID] | None = None, paths: list[str] | None = None
+    ) -> list["NodeTypeType"]:
         if ids is None and paths is None:
             raise ValidationError("Either ID or Path must be provided.")
         if ids is not None and paths is not None:
@@ -50,26 +50,30 @@ class NodeQuery:
 @strawberry.type
 class NodeMutation:
     @strawberry.mutation
-    async def create_node(self, info: Info[Context], input: CreateNodeInput) -> NodeTypeType:
+    async def create_node(self, info: Info["Context"], input: "CreateNodeInput") -> "NodeTypeType":
         return await info.context.services.nodes.create(input)
 
     @strawberry.mutation
     async def update_node(
         self,
-        info: Info[Context],
+        info: Info["Context"],
         id: UUID,
-        input: UpdateNodeInput,
-    ) -> NodeTypeType | None:
+        input: "UpdateNodeInput",
+    ) -> "NodeTypeType | None":
         return await info.context.services.nodes.update(id, input)
 
     @strawberry.mutation
-    async def delete_node(self, info: Info[Context], id: UUID) -> bool:
+    async def delete_node(self, info: Info["Context"], id: UUID) -> bool:
         return await info.context.services.nodes.delete(id)
 
     @strawberry.mutation
-    async def move_node(self, info: Info[Context], node_id: UUID, parent_id: UUID) -> NodeTypeType:
+    async def move_node(
+        self, info: Info["Context"], node_id: UUID, parent_id: UUID
+    ) -> "NodeTypeType":
         return await info.context.services.nodes.move(node_id, parent_id)
 
     @strawberry.mutation
-    async def copy_node(self, info: Info[Context], node_id: UUID, parent_id: UUID) -> NodeTypeType:
+    async def copy_node(
+        self, info: Info["Context"], node_id: UUID, parent_id: UUID
+    ) -> "NodeTypeType":
         return await info.context.services.copy.copy(node_id, parent_id)

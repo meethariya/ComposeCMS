@@ -9,8 +9,8 @@ from strawberry.types import Info
 from app.core.exceptions import NotFoundError
 from app.features.layout.graphql import LayoutType
 from app.features.nodes.graphql import CreateNodeInput, NodeTypeType, UpdateNodeInput
-from app.features.templates.graphql import TemplateFieldType, TemplateType
 from app.features.presentation.graphql import Presentation
+from app.features.templates.graphql import TemplateFieldType, TemplateType
 
 if TYPE_CHECKING:
     from app.graphql import Context
@@ -21,12 +21,12 @@ class ItemType:
     """Represents an item."""
 
     id: UUID
-    node: NodeTypeType
+    node: "NodeTypeType"
 
     template_id: UUID
 
     @strawberry.field
-    async def template(self, info: Info[Context]) -> TemplateType:
+    async def template(self, info: Info["Context"]) -> "TemplateType":
         """Returns the template associated with this item."""
         template = await info.context.services.templates.get_by_id(self.template_id)
         if not template:
@@ -34,13 +34,13 @@ class ItemType:
         return template
 
     @strawberry.field
-    async def groups(self, info: Info[Context]) -> list[ItemFieldGroup]:
+    async def groups(self, info: Info["Context"]) -> list["ItemFieldGroup"]:
         """Returns the fields associated with this item."""
 
         return await info.context.services.items.get_effective_field_groups(self.id)
 
     @strawberry.field
-    async def layout(self, info: Info[Context]) -> LayoutType | None:
+    async def layout(self, info: Info["Context"]) -> "LayoutType | None":
         return await info.context.services.items.get_effective_layout(self.template_id)
 
     @strawberry.field
@@ -60,7 +60,7 @@ class ItemFieldType:
     item_id: UUID
 
     template_field_id: UUID
-    template_field: TemplateFieldType
+    template_field: "TemplateFieldType"
 
     value: JSON | None
     created_at: datetime | None
@@ -71,16 +71,16 @@ class ItemFieldType:
 class ItemFieldGroup:
     """Represents a node/group containing set of fields"""
 
-    node: NodeTypeType
+    node: "NodeTypeType"
 
-    fields: list[ItemFieldType]
+    fields: list["ItemFieldType"]
 
 
 @strawberry.input(name="ItemInput")
 class ItemInput:
     """Input type for creating an item."""
 
-    node: CreateNodeInput
+    node: "CreateNodeInput"
     template_id: UUID
 
 
@@ -105,6 +105,6 @@ class UpdateItemFieldInput:
 class UpdateItemInput:
     """Input type for updating an item along with its fields."""
 
-    node: UpdateNodeInput | None = strawberry.UNSET
+    node: "UpdateNodeInput | None" = strawberry.UNSET
 
-    fields: list[UpdateItemFieldInput] | None = strawberry.UNSET
+    fields: list["UpdateItemFieldInput"] | None = strawberry.UNSET

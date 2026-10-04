@@ -22,19 +22,19 @@ class NodeTypeType:
     description: str | None
     path: str
     sort_order: int
-    node_type: NodeType
+    node_type: "NodeType"
 
     parent_id: UUID | None
 
     @strawberry.field
-    async def parent(self, info: Info[Context]) -> NodeTypeType | None:
+    async def parent(self, info: Info["Context"]) -> "NodeTypeType | None":
         """Returns the parent of this item, if it exists."""
         if self.parent_id is None:
             return None
         return await info.context.services.nodes.get_by_id(self.parent_id)
 
     @strawberry.field
-    async def children(self, info: Info[Context]) -> list[NodeTypeType]:
+    async def children(self, info: Info["Context"]) -> "list[NodeTypeType]":
         """Returns the children of this item."""
         return await info.context.services.nodes.get_children(self.id)
 

@@ -2,24 +2,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.field_types.repository import FieldTypeRepository
 from app.features.field_types.service import FieldTypeService
-
-from app.features.templates.repository import TemplateRepository, TemplateFieldRepository
-from app.features.templates.service import TemplateFieldGroupService, TemplateService, TemplateFieldService
-from app.features.templates.util import TemplateUtil
-
-from app.features.items.repository import ItemRepository, ItemFieldRepository
-from app.features.items.service import ItemService, ItemFieldService
+from app.features.items.repository import ItemFieldRepository, ItemRepository
+from app.features.items.service import ItemFieldService, ItemService
 from app.features.items.util import ItemUtil
-
-from app.features.media.repository import MediaRepository
-from app.features.media.service import MediaService
-
-from app.features.rendering.repository import RenderingRepository
-from app.features.rendering.service import RenderingService
-
-from app.features.placeholder.repository import PlaceholderRepository
-from app.features.placeholder.service import PlaceholderService
-
 from app.features.layout.repository import LayoutRepository
 from app.features.layout.service import LayoutService
 from app.features.media.repository import MediaRepository
@@ -33,6 +18,7 @@ from app.features.placeholder.service import PlaceholderService
 from app.features.placement.repository import PlacementRepository
 from app.features.placement.service import PlacementService
 from app.features.placement.util import PlacementUtil
+from app.features.presentation.service import PresentationService
 from app.features.rendering.repository import RenderingRepository
 from app.features.rendering.service import RenderingService
 from app.features.templates.repository import TemplateFieldRepository, TemplateRepository
@@ -43,8 +29,6 @@ from app.features.templates.service import (
 )
 from app.features.templates.util import TemplateUtil
 
-
-from app.features.presentation.service import PresentationService
 
 class ServiceFactory:
     def __init__(self, db: AsyncSession):
@@ -125,11 +109,7 @@ class ServiceFactory:
     @property
     def item_util(self) -> ItemUtil:
         if self._item_util is None:
-            self._item_util = ItemUtil(
-                self._item_repo,
-                self._item_field_repo,
-                self.template_util
-            )
+            self._item_util = ItemUtil(self._item_repo, self._item_field_repo, self.template_util)
 
         return self._item_util
 
@@ -343,9 +323,6 @@ class ServiceFactory:
     @property
     def presentation(self) -> PresentationService:
         if self._presentation is None:
-            self._presentation = PresentationService(
-                self.item_util,
-                self._placement_repository
-            )
+            self._presentation = PresentationService(self.item_util, self._placement_repository)
 
         return self._presentation

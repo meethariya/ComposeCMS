@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 from uuid import UUID
 
 import strawberry
@@ -7,10 +7,10 @@ from strawberry.scalars import JSON
 from strawberry.types import Info
 
 from app.features.field_types.graphql import FieldTypeType
-from app.features.layout.graphql import LayoutType
 from app.features.nodes.graphql import CreateNodeInput, NodeTypeType, UpdateNodeInput
 
 if TYPE_CHECKING:
+    from app.features.layout.graphql import LayoutType
     from app.graphql import Context
 
 
@@ -89,7 +89,7 @@ class TemplateFieldGroupType:
     node: NodeTypeType
 
     @strawberry.field
-    async def fields(self, info: Info[Context]) -> list[TemplateFieldType]:
+    async def fields(self, info: Info["Context"]) -> list["TemplateFieldType"]:
         return await info.context.services.templates.get_fields(self.node.id)
 
 
@@ -101,22 +101,24 @@ class TemplateType:
     node: NodeTypeType
 
     @strawberry.field
-    async def groups(self, info: Info[Context]) -> list[TemplateFieldGroupType]:
+    async def groups(self, info: Info["Context"]) -> list["TemplateFieldGroupType"]:
         return await info.context.services.templates.get_groups(self.node.id)
 
     @strawberry.field
-    async def effective_groups(self, info: Info[Context]) -> list[TemplateFieldGroupType]:
+    async def effective_groups(self, info: Info["Context"]) -> list["TemplateFieldGroupType"]:
         return await info.context.services.templates.get_effective_groups(self.id)
 
     @strawberry.field
-    async def base_templates(self, info: Info[Context]) -> list[TemplateType]:
+    async def base_templates(self, info: Info["Context"]) -> list["TemplateType"]:
         """Returns the base templates associated with this Template."""
         return await info.context.services.templates.get_base_templates(self.id)
 
     layout_id: UUID | None
 
     @strawberry.field
-    async def layout(self, info: Info[Context]) -> LayoutType | None:
+    async def layout(
+        self, info: Info["Context"]
+    ) -> Annotated["LayoutType", strawberry.lazy("app.features.layout.graphql")] | None:
         if self.layout_id is None:
             return None
         return await info.context.services.layout.get_by_id(self.layout_id)
@@ -152,7 +154,7 @@ class TemplateDesignerGroupInput:
 
     id: UUID | None = None
     name: str
-    fields: list[TemplateDesignerFieldInput]
+    fields: list["TemplateDesignerFieldInput"]
 
 
 @strawberry.input
@@ -161,4 +163,4 @@ class TemplateDesignerInput:
 
     template_id: UUID
 
-    groups: list[TemplateDesignerGroupInput]
+    groups: list["TemplateDesignerGroupInput"]

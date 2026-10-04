@@ -28,6 +28,11 @@ than silently assuming either one is correct.
 - Effective field output combines inherited template definitions with any
   authored item value. Preserve current behavior for unset values and defaults;
   verify mapping and resolver behavior before changing it.
+- The item GraphQL type exposes effective `groups`, `layout`, and `presentation`.
+  Presentation context reuses the item's effective groups, while its
+  placeholders come from the effective layout; preserve the distinction that
+  presentation is `None` when no effective layout exists. See the `presentation`
+  skill before changing this composition or its GraphQL contract.
 - Item copying creates a new node/item and copies authored item-field records.
   Preserve transaction handling and do not mutate the source item.
 
@@ -37,4 +42,5 @@ than silently assuming either one is correct.
 - Create/update/effective fields/copy: `service.py`
 - GraphQL contract and mapping: `graphql.py`, `resolvers.py`, `mapper.py`
 - Template inheritance and value rules: `templates` and `field_types` skills
-- Placement datasource and presentation use: `placement` skill
+- Presentation field groups and effective layout use: `presentation` skill
+- Placement datasource and validation rules: `placement` skill

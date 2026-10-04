@@ -21,7 +21,9 @@ class RenderingRepository(BaseRepository[Rendering]):
         result = await self.db.execute(stmt)
         return result.scalars().first()
 
-    async def get_by_component_name(self, component_name: str, *options: ExecutableOption) -> Rendering | None:
+    async def get_by_component_name(
+        self, component_name: str, *options: ExecutableOption
+    ) -> Rendering | None:
         stmt = select(self.model).where(self.model.component_name == component_name)
         if options:
             stmt = stmt.options(*options)

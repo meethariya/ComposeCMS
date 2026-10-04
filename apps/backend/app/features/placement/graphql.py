@@ -21,7 +21,7 @@ class PlacementType:
     item_id: UUID
 
     @strawberry.field
-    async def item(self, info: strawberry.Info[Context]) -> ItemType:
+    async def item(self, info: strawberry.Info["Context"]) -> "ItemType":
         item = await info.context.services.items.get_by_id(self.item_id)
         if item is None:
             raise NotFoundError("Item not found", field="item")
@@ -30,7 +30,7 @@ class PlacementType:
     rendering_id: UUID
 
     @strawberry.field
-    async def rendering(self, info: strawberry.Info[Context]) -> RenderingType:
+    async def rendering(self, info: strawberry.Info["Context"]) -> "RenderingType":
         rendering = await info.context.services.rendering.get_by_id(self.rendering_id)
         if rendering is None:
             raise NotFoundError("Rendering not found", field="rendering")
@@ -41,7 +41,7 @@ class PlacementType:
     datasource_id: UUID | None
 
     @strawberry.field
-    async def datasource(self, info: strawberry.Info[Context]) -> ItemType | None:
+    async def datasource(self, info: strawberry.Info["Context"]) -> "ItemType | None":
         if self.datasource_id is None:
             return None
         return await info.context.services.items.get_by_id(self.datasource_id)
@@ -63,7 +63,7 @@ class PlacementPosition(Enum):
 
 @strawberry.input
 class PlacementOrder:
-    position: PlacementPosition
+    position: "PlacementPosition"
     anchor_placement: UUID | None = strawberry.UNSET
 
 
@@ -73,7 +73,7 @@ class CreatePlacementInput:
     rendering_id: UUID
     placeholder_key: str
     datasource_id: UUID | None = strawberry.UNSET
-    order: PlacementOrder
+    order: "PlacementOrder"
 
 
 @strawberry.input
@@ -82,11 +82,11 @@ class UpdatePlacementInput:
     rendering_id: UUID | None = strawberry.UNSET
     placeholder_key: str | None = strawberry.UNSET
     datasource_id: UUID | None = strawberry.UNSET
-    order: PlacementOrder | None = strawberry.UNSET
+    order: "PlacementOrder | None" = strawberry.UNSET
 
 
 @strawberry.input
 class CopyPlacementInput:
     item_id: UUID
     placeholder_key: str
-    order: PlacementOrder
+    order: "PlacementOrder"

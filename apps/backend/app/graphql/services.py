@@ -14,6 +14,7 @@ from app.features.templates.util import TemplateUtil
 
 from app.features.items.repository import ItemRepository, ItemFieldRepository
 from app.features.items.service import ItemService, ItemFieldService
+from app.features.items.util import ItemUtil
 
 from app.features.media.repository import MediaRepository
 from app.features.media.service import MediaService
@@ -30,6 +31,8 @@ from app.features.layout.service import LayoutService
 from app.features.placement.repository import PlacementRepository
 from app.features.placement.service import PlacementService
 from app.features.placement.util import PlacementUtil
+
+from app.features.presentation.service import PresentationService
 
 class ServiceFactory:
 
@@ -51,6 +54,7 @@ class ServiceFactory:
 
         # Utilities
         self._node_util: NodeUtil | None = None
+        self._item_util: ItemUtil | None = None
         self._template_util: TemplateUtil | None = None
         self._placement_util: PlacementUtil | None = None
 
@@ -75,6 +79,8 @@ class ServiceFactory:
         self._layout: LayoutService | None = None
 
         self._placement: PlacementService | None = None
+
+        self._presentation: PresentationService | None = None
 
     # -------------------------------------------------------------------------
     # Utilities
@@ -104,6 +110,17 @@ class ServiceFactory:
             )
 
         return self._template_util
+
+    @property
+    def item_util(self) -> ItemUtil:
+        if self._item_util is None:
+            self._item_util = ItemUtil(
+                self._item_repo,
+                self._item_field_repo,
+                self.template_util
+            )
+
+        return self._item_util
 
     @property
     def placement_util(self) -> PlacementUtil:
@@ -200,6 +217,7 @@ class ServiceFactory:
                 self._item_repo,
                 self._item_field_repo,
                 self.template_util,
+                self.item_util,
                 self.node_util,
             )
 
@@ -317,3 +335,17 @@ class ServiceFactory:
             )
 
         return self._placement
+
+    # -------------------------------------------------------------------------
+    # Layout
+    # -------------------------------------------------------------------------
+
+    @property
+    def presentation(self) -> PresentationService:
+        if self._presentation is None:
+            self._presentation = PresentationService(
+                self.item_util,
+                self._placement_repository
+            )
+
+        return self._presentation

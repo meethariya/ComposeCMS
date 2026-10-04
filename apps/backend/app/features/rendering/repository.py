@@ -18,6 +18,13 @@ class RenderingRepository(BaseRepository[Rendering]):
         result = await self.db.execute(stmt)
         return result.scalars().first()
 
+    async def get_by_component_name(self, component_name: str, *options: ExecutableOption) -> Rendering | None:
+        stmt = select(self.model).where(self.model.component_name == component_name)
+        if options:
+            stmt = stmt.options(*options)
+        result = await self.db.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def is_component_name_available(self, name: str) -> bool:
         stmt = select(exists().where(self.model.component_name == name))
         return not (await self.db.scalar(stmt))

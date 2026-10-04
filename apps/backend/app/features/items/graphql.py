@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, List
 from app.features.templates.graphql import TemplateType, TemplateFieldType
 from app.features.nodes.graphql import CreateNodeInput, NodeTypeType, UpdateNodeInput
 from app.features.layout.graphql import LayoutType
+from app.features.presentation.graphql import Presentation
 from app.core.exceptions import NotFoundError
 
 if TYPE_CHECKING:
@@ -37,6 +38,10 @@ class ItemType:
     @strawberry.field
     async def layout(self, info: Info["Context"]) -> "LayoutType | None":
         return await info.context.services.items.get_effective_layout(self.template_id)
+
+    @strawberry.field
+    async def presentation(self, info: Info["Context"]) -> "Presentation | None":
+        return await info.context.services.presentation.get_by_item_id(self.id)
 
     created_at: datetime
     updated_at: datetime

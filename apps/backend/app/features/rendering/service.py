@@ -117,6 +117,12 @@ class RenderingService(CopyableService):
 
         return [rendering_model_to_type(rendering) for rendering in renderings]
 
+    async def get_by_component_name(self, component_name: str) -> RenderingType | None:
+        rendering = await self.rendering_repository.get_by_component_name(component_name)
+        if rendering is None:
+            return None
+        return rendering_model_to_type(rendering)
+
     async def get_placeholders(self, rendering_id: UUID) -> "list[PlaceholderType]":
         rendering = await self.rendering_repository.get_by_id(
             rendering_id,

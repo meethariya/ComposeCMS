@@ -52,7 +52,7 @@ class PlacementRepository(BaseRepository[Placement]):
         if options:
             stmt = stmt.options(*options)
         result = await self.db.execute(stmt)
-        return list(result.scalars().all())
+        return list(result.scalars().unique().all())
 
     async def rebalance(self, item_id: UUID, placeholder_key: str) -> list[Placement]:
         placements = await self.get_all_by_item_id_and_key(item_id, placeholder_key)

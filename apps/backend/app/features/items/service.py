@@ -19,6 +19,7 @@ from .graphql import ItemFieldGroup, ItemFieldInput, ItemType, ItemFieldType, It
 from .mapper import item_field_input_to_model, item_to_schema, item_field_to_schema, item_input_to_model, effective_item_field_to_schema
 
 if TYPE_CHECKING:
+    from .util import ItemUtil
     from app.features.nodes import NodeUtil
     from app.features.templates.util import TemplateUtil
     from app.features.templates import TemplateField
@@ -50,11 +51,13 @@ class ItemService(CopyableService):
             item_repository: ItemRepository,
             item_field_repository: ItemFieldRepository,
             template_util: "TemplateUtil",
+            item_util: "ItemUtil",
             node_util: "NodeUtil"):
         self.item_repository = item_repository
         self.item_field_repository = item_field_repository
         self.node_util = node_util
         self.template_util = template_util
+        self.item_util = item_util
 
     async def _get_by_node_id_helper(self, node_id: UUID) -> tuple[Item, bool] | None:
         """Gets an item by node id."""
@@ -207,51 +210,7 @@ class ItemService(CopyableService):
         return item_to_schema(item, has_children)
 
     async def get_effective_field_groups(self, item_id: UUID) -> list[ItemFieldGroup]:
-        item = await self.item_repository.get_by_id(item_id)
-
-        if not item:
-            raise NotFoundError(f"Item with ID {item_id} not found", field="Item")
-
-        # get effective groups
-        effective_groups = await self.template_util.get_effective_groups(item.template_id)
-        effective_groups_lookup = {
-            group.id: group
-            for group in effective_groups
-        }
-
-        # get effective fields
-        effective_fields = await self.template_util.get_effective_fields(item.template_id)
-
-        item_fields = await self.item_field_repository.get_by_item_id(item.id, selectinload(ItemField.template_field))
-        item_fields_lookup = {
-            item_field.template_field_id: item_field
-            for item_field in item_fields
-        }
-
-        fields_by_group: dict[UUID, list[ItemFieldType]] = defaultdict(list)
-
-        for template_field in effective_fields:
-            group_id = template_field.node.parent_id
-
-            if not group_id:
-                # ignore since field may never be root item
-                raise ConflictError(f"Template Field {template_field.id} is not assigned to a group")
-
-            if group_id not in effective_groups_lookup:
-                raise ConflictError(f"TemplateField {template_field.id} belongs to unknown effective group {group_id}")
-
-            item_field = item_fields_lookup.get(template_field.id)
-            fields_by_group[group_id].append(effective_item_field_to_schema(template_field, item_id, item_field))
-
-        output: list[ItemFieldGroup] = []
-        for group in effective_groups:
-            group_fields = fields_by_group.get(group.id, [])
-            output.append(ItemFieldGroup(
-                node=model_to_schema(group, len(group_fields) > 0),
-                fields=group_fields
-            ))
-
-        return output
+        return await self.item_util.get_effective_field_groups(item_id)
 
     @override
     async def copy(self, context: CopyContext) -> None:
@@ -282,7 +241,7 @@ class ItemService(CopyableService):
         await self._copy_item_fields(item.id, new_item.id)
 
     async def get_effective_layout(self, template_id: UUID) -> "LayoutType | None":
-        layout = await self.template_util.get_effective_layout(template_id)
+        layout = await self.item_util.get_effective_layout(template_id)
         if layout is None:
             return None
         return layout_model_to_type(layout)

@@ -1,11 +1,14 @@
 from uuid import UUID
+
 from sqlalchemy import delete, exists, select
-from sqlalchemy.sql.base import ExecutableOption
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
+from sqlalchemy.sql.base import ExecutableOption
 
 from app.db import BaseRepository
+
 from .models import Rendering, RenderingPlaceholder
+
 
 class RenderingRepository(BaseRepository[Rendering]):
     def __init__(self, db: AsyncSession):
@@ -51,20 +54,22 @@ class RenderingRepository(BaseRepository[Rendering]):
         await self.db.execute(stmt)
 
         # add new ones
-        self.db.add_all([
-            RenderingPlaceholder(
-                rendering_id=rendering_id,
-                placeholder_id=p_id,
-            )
-            for p_id in placeholder_ids
-        ])
+        self.db.add_all(
+            [
+                RenderingPlaceholder(
+                    rendering_id=rendering_id,
+                    placeholder_id=p_id,
+                )
+                for p_id in placeholder_ids
+            ]
+        )
 
     async def placeholder_by_id_and_rendering_id(self, placeholder_id: UUID, rendering_id: UUID):
         stmt = (
             select(RenderingPlaceholder)
             .where(
-                RenderingPlaceholder.placeholder_id==placeholder_id,
-                RenderingPlaceholder.rendering_id==rendering_id
+                RenderingPlaceholder.placeholder_id == placeholder_id,
+                RenderingPlaceholder.rendering_id == rendering_id,
             )
             .options(joinedload(RenderingPlaceholder.placeholder))
         )
@@ -75,4 +80,3 @@ class RenderingRepository(BaseRepository[Rendering]):
 
         rendering_placeholder = result.tuple()[0]
         return rendering_placeholder.placeholder
-

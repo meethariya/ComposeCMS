@@ -4,12 +4,12 @@ from strawberry import UNSET
 
 from app.core.validators import validate_node_name
 
-from .repository import FieldTypeRepository
-from .graphql import FieldTypeType, CreateFieldTypeInput, UpdateFieldTypeInput
+from .graphql import CreateFieldTypeInput, FieldTypeType, UpdateFieldTypeInput
 from .mapper import create_field_type_to_model, field_type_to_schema
+from .repository import FieldTypeRepository
+
 
 class FieldTypeService:
-
     def __init__(self, repository: FieldTypeRepository):
         self.repository = repository
 
@@ -32,7 +32,9 @@ class FieldTypeService:
         field_types = await self.repository.get_all()
         return [field_type_to_schema(field_type) for field_type in field_types]
 
-    async def update(self, field_type_id: UUID, input: UpdateFieldTypeInput) -> FieldTypeType | None:
+    async def update(
+        self, field_type_id: UUID, input: UpdateFieldTypeInput
+    ) -> FieldTypeType | None:
         field_type = await self.repository.get_by_id(field_type_id)
 
         if not field_type:
@@ -63,4 +65,3 @@ class FieldTypeService:
         await self.repository.delete(field_type)
         await self.repository.db.commit()
         return True
-

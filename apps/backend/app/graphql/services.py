@@ -1,10 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.features.nodes.repository import NodeRepository
-from app.features.nodes.service import NodeService
-from app.features.nodes.util import NodeUtil
-from app.features.nodes.copy_service import CopyService
-
 from app.features.field_types.repository import FieldTypeRepository
 from app.features.field_types.service import FieldTypeService
 
@@ -27,15 +22,31 @@ from app.features.placeholder.service import PlaceholderService
 
 from app.features.layout.repository import LayoutRepository
 from app.features.layout.service import LayoutService
-
+from app.features.media.repository import MediaRepository
+from app.features.media.service import MediaService
+from app.features.nodes.copy_service import CopyService
+from app.features.nodes.repository import NodeRepository
+from app.features.nodes.service import NodeService
+from app.features.nodes.util import NodeUtil
+from app.features.placeholder.repository import PlaceholderRepository
+from app.features.placeholder.service import PlaceholderService
 from app.features.placement.repository import PlacementRepository
 from app.features.placement.service import PlacementService
 from app.features.placement.util import PlacementUtil
+from app.features.rendering.repository import RenderingRepository
+from app.features.rendering.service import RenderingService
+from app.features.templates.repository import TemplateFieldRepository, TemplateRepository
+from app.features.templates.service import (
+    TemplateFieldGroupService,
+    TemplateFieldService,
+    TemplateService,
+)
+from app.features.templates.util import TemplateUtil
+
 
 from app.features.presentation.service import PresentationService
 
 class ServiceFactory:
-
     def __init__(self, db: AsyncSession):
         self.db = db
 
@@ -94,7 +105,7 @@ class ServiceFactory:
                 self._field_type_repo,
                 self._media_repository,
                 self._rendering_repository,
-                self._placeholder_repository
+                self._placeholder_repository,
             )
 
         return self._node_util
@@ -131,7 +142,7 @@ class ServiceFactory:
                 self._rendering_repository,
                 self._placeholder_repository,
                 self._layout_repository,
-                self._template_repo
+                self._template_repo,
             )
 
         return self._placement_util
@@ -230,10 +241,7 @@ class ServiceFactory:
     @property
     def item_fields(self) -> ItemFieldService:
         if self._item_fields is None:
-            self._item_fields = ItemFieldService(
-                self._item_field_repo,
-                self._template_field_repo
-            )
+            self._item_fields = ItemFieldService(self._item_field_repo, self._template_field_repo)
 
         return self._item_fields
 
@@ -256,7 +264,7 @@ class ServiceFactory:
                     self.media,
                     self.rendering,
                     self.placeholder,
-                    self.layout
+                    self.layout,
                 ),
             )
 
@@ -269,10 +277,7 @@ class ServiceFactory:
     @property
     def media(self) -> MediaService:
         if self._media is None:
-            self._media = MediaService(
-                self._media_repository,
-                self.node_util
-            )
+            self._media = MediaService(self._media_repository, self.node_util)
 
         return self._media
 
@@ -287,7 +292,7 @@ class ServiceFactory:
                 self.node_util,
                 self.template_util,
                 self._rendering_repository,
-                self._placeholder_repository
+                self._placeholder_repository,
             )
 
         return self._rendering
@@ -315,9 +320,7 @@ class ServiceFactory:
     def layout(self) -> LayoutService:
         if self._layout is None:
             self._layout = LayoutService(
-                self._layout_repository,
-                self._placeholder_repository,
-                self.node_util
+                self._layout_repository, self._placeholder_repository, self.node_util
             )
 
         return self._layout
@@ -329,10 +332,7 @@ class ServiceFactory:
     @property
     def placements(self) -> PlacementService:
         if self._placement is None:
-            self._placement = PlacementService(
-                self._placement_repository,
-                self.placement_util
-            )
+            self._placement = PlacementService(self._placement_repository, self.placement_util)
 
         return self._placement
 

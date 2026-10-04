@@ -1,6 +1,8 @@
 from strawberry import UNSET
-from .graphql import FieldTypeType, CreateFieldTypeInput
+
+from .graphql import CreateFieldTypeInput, FieldTypeType
 from .models import FieldType
+
 
 def field_type_to_schema(field_type_model: FieldType) -> FieldTypeType:
     return FieldTypeType(
@@ -11,10 +13,13 @@ def field_type_to_schema(field_type_model: FieldType) -> FieldTypeType:
         storage_type=field_type_model.storage_type,
     )
 
+
 def create_field_type_to_model(field_type_input: CreateFieldTypeInput) -> FieldType:
     return FieldType(
         name=field_type_input.name,
-        description=field_type_input.description if field_type_input.description is not UNSET else None,
+        description=field_type_input.description
+        if field_type_input.description is not UNSET
+        else None,
         display_name=field_type_input.display_name or field_type_input.name,
         storage_type=field_type_input.storage_type,
     )

@@ -1,3 +1,3 @@
-from .resolvers import FieldTypeQuery, FieldTypeMutation
+from .resolvers import FieldTypeMutation, FieldTypeQuery
 
 __all__ = ["FieldTypeQuery", "FieldTypeMutation"]

@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from app.features.nodes.models import Node
     from app.features.rendering.models import Rendering
 
+
 class PlaceholderAllowedRendering(Base):
     __tablename__ = "placeholder_allowed_renderings"
 
@@ -22,27 +23,31 @@ class PlaceholderAllowedRendering(Base):
     )
 
     placeholder_id: Mapped[UUID] = mapped_column(ForeignKey("placeholders.id", ondelete="CASCADE"))
-    placeholder: Mapped["Placeholder"] = relationship(
+    placeholder: Mapped[Placeholder] = relationship(
         "Placeholder",
         foreign_keys=[placeholder_id],
     )
 
     rendering_id: Mapped[UUID] = mapped_column(ForeignKey("renderings.id", ondelete="CASCADE"))
-    rendering: Mapped["Rendering"] = relationship(
+    rendering: Mapped[Rendering] = relationship(
         "Rendering",
         foreign_keys=[rendering_id],
     )
 
+
 class Placeholder(Base):
     """Placeholder model"""
+
     __tablename__ = "placeholders"
 
-    node_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id", ondelete="CASCADE"), nullable=False, index=True, unique=True)
-    node: Mapped["Node"] = relationship("Node", lazy="joined")
+    node_id: Mapped[UUID] = mapped_column(
+        ForeignKey("nodes.id", ondelete="CASCADE"), nullable=False, index=True, unique=True
+    )
+    node: Mapped[Node] = relationship("Node", lazy="joined")
 
     key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
 
-    allowed_renderings: Mapped[list["Rendering"]] = relationship(
+    allowed_renderings: Mapped[list[Rendering]] = relationship(
         "Rendering",
         secondary=lambda: PlaceholderAllowedRendering.__table__,
         primaryjoin="Placeholder.id == PlaceholderAllowedRendering.placeholder_id",

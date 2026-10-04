@@ -1,12 +1,13 @@
-from enum import Enum
 from abc import ABC, abstractmethod
-from typing import Any
 from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any
 
 import strawberry
 
+
 @strawberry.enum
-class StorageType(str, Enum):
+class StorageType(StrEnum):
     STRING = "string"
     INTEGER = "integer"
     FLOAT = "float"
@@ -15,8 +16,9 @@ class StorageType(str, Enum):
     DATETIME = "datetime"
     UUID = "uuid"
 
+
 @strawberry.enum
-class NodeType(str, Enum):
+class NodeType(StrEnum):
     FOLDER = "folder"
     ITEM = "item"
     TEMPLATE = "template"
@@ -27,6 +29,7 @@ class NodeType(str, Enum):
     PLACEHOLDER = "placeholder"
     LAYOUT = "layout"
 
+
 @dataclass(frozen=True)
 class ValidationConfig:
     required: bool
@@ -36,8 +39,10 @@ class ValidationConfig:
     min_value: float | None
     max_value: float | None
 
+
 class BaseFieldType(ABC):
     """Base abstract class for the field types"""
+
     storage_type: StorageType
 
     @classmethod

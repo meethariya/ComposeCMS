@@ -16,6 +16,7 @@ class ComposeCMSException(GraphQLError):
             },
         )
 
+
 class NotFoundError(ComposeCMSException):
     def __init__(self, message: str, **extensions):
         super().__init__(message, code="NOT_FOUND", **extensions)

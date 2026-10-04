@@ -1,8 +1,10 @@
-from strawberry.fastapi import BaseContext
+from collections.abc import AsyncGenerator
+
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import AsyncGenerator
+from strawberry.fastapi import BaseContext
 
 from app.db import AsyncSessionLocal
+
 from .services import ServiceFactory
 
 
@@ -15,6 +17,7 @@ class Context(BaseContext):
         self.db = db
         self.services = ServiceFactory(db)
 
-async def get_context() -> AsyncGenerator[Context, None]:
+
+async def get_context() -> AsyncGenerator[Context]:
     async with AsyncSessionLocal() as session:
         yield Context(session)

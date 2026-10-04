@@ -1,22 +1,24 @@
 from uuid import UUID
-from sqlalchemy import CTE, exists, literal, select, delete
-from sqlalchemy.sql.base import ExecutableOption
+
+from sqlalchemy import CTE, delete, exists, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, joinedload
+from sqlalchemy.sql.base import ExecutableOption
 
-from app.db import BaseRepository
 from app.core.field_types.base import NodeType
+from app.db import BaseRepository
 from app.features.layout.models import Layout
 from app.features.nodes.models import Node
 
-from .models import Template, TemplateField, TemplateBaseTemplates
+from .models import Template, TemplateBaseTemplates, TemplateField
+
 
 def _template_tree(template_id: UUID) -> CTE:
     template_tree = (
         select(
             Template.id.label("template_id"),
             literal(0).label("depth"),
-            literal(0).label("inheritance_order")
+            literal(0).label("inheritance_order"),
         )
         .where(Template.id == template_id)
         .cte("template_tree", recursive=True)
@@ -26,9 +28,8 @@ def _template_tree(template_id: UUID) -> CTE:
         select(
             TemplateBaseTemplates.base_template_id,
             template_tree.c.depth + 1,
-            TemplateBaseTemplates.sort_order
-        )
-        .join(
+            TemplateBaseTemplates.sort_order,
+        ).join(
             template_tree,
             TemplateBaseTemplates.template_id == template_tree.c.template_id,
         )
@@ -36,16 +37,13 @@ def _template_tree(template_id: UUID) -> CTE:
 
     return template_tree
 
-class TemplateRepository(BaseRepository[Template]):
 
+class TemplateRepository(BaseRepository[Template]):
     def __init__(self, db: AsyncSession):
         super().__init__(db, Template)
 
     async def get_by_node_id(self, node_id: UUID, *options: ExecutableOption) -> Template | None:
-        stmt = (
-            select(Template)
-            .where(self.model.node_id == node_id)
-        )
+        stmt = select(Template).where(self.model.node_id == node_id)
         if options:
             stmt = stmt.options(*options)
         result = await self.db.execute(stmt)
@@ -67,20 +65,22 @@ class TemplateRepository(BaseRepository[Template]):
         )
         return list(result.scalars().unique().all())
 
-    async def replace_base_templates(self, template_id: UUID, base_template_ids: list[UUID]) -> None:
+    async def replace_base_templates(
+        self, template_id: UUID, base_template_ids: list[UUID]
+    ) -> None:
         # remove all base templates
         stmt = delete(TemplateBaseTemplates).where(TemplateBaseTemplates.template_id == template_id)
         await self.db.execute(stmt)
 
         # add new ones
-        self.db.add_all([
-            TemplateBaseTemplates(
-                template_id=template_id,
-                base_template_id=base_id,
-                sort_order = index
-            )
-            for index, base_id in enumerate(base_template_ids)
-        ])
+        self.db.add_all(
+            [
+                TemplateBaseTemplates(
+                    template_id=template_id, base_template_id=base_id, sort_order=index
+                )
+                for index, base_id in enumerate(base_template_ids)
+            ]
+        )
 
     async def has_inheritance_cycle(
         self,
@@ -94,18 +94,13 @@ class TemplateRepository(BaseRepository[Template]):
         )
 
         template_tree = template_tree.union_all(
-            select(TemplateBaseTemplates.base_template_id)
-            .join(
+            select(TemplateBaseTemplates.base_template_id).join(
                 template_tree,
                 TemplateBaseTemplates.template_id == template_tree.c.template_id,
             )
         )
 
-        stmt = select(
-            exists().where(
-                template_tree.c.template_id == template_id
-            )
-        )
+        stmt = select(exists().where(template_tree.c.template_id == template_id))
 
         result = await self.db.scalar(stmt)
 
@@ -117,22 +112,10 @@ class TemplateRepository(BaseRepository[Template]):
 
         stmt = (
             select(Node)
-            .join(
-                Template,
-                Node.parent_id == Template.node_id
-            )
-            .join(
-                template_tree,
-                Template.id == template_tree.c.template_id
-            )
-            .where(
-                Node.node_type == NodeType.TEMPLATE_FIELD_GROUP
-            )
-            .order_by(
-                template_tree.c.depth,
-                template_tree.c.inheritance_order,
-                Node.sort_order
-            )
+            .join(Template, Node.parent_id == Template.node_id)
+            .join(template_tree, Template.id == template_tree.c.template_id)
+            .where(Node.node_type == NodeType.TEMPLATE_FIELD_GROUP)
+            .order_by(template_tree.c.depth, template_tree.c.inheritance_order, Node.sort_order)
         )
 
         result = await self.db.scalars(stmt)
@@ -159,35 +142,30 @@ class TemplateRepository(BaseRepository[Template]):
     async def is_inherited(self, template_id: UUID, parent_id: UUID) -> bool:
         template_tree = _template_tree(template_id)
 
-        stmt = (
-            select(template_tree.c.template_id)
-            .where(template_tree.c.template_id == parent_id)
-        )
+        stmt = select(template_tree.c.template_id).where(template_tree.c.template_id == parent_id)
 
         result = await self.db.scalar(stmt)
 
         return result is not None
 
-class TemplateFieldRepository(BaseRepository[TemplateField]):
 
+class TemplateFieldRepository(BaseRepository[TemplateField]):
     def __init__(self, db: AsyncSession):
         super().__init__(db, TemplateField)
 
-    async def get_by_node_id(self, node_id: UUID, *options: ExecutableOption) -> TemplateField | None:
-        stmt = (
-            select(TemplateField)
-            .where(self.model.node_id == node_id)
-        )
+    async def get_by_node_id(
+        self, node_id: UUID, *options: ExecutableOption
+    ) -> TemplateField | None:
+        stmt = select(TemplateField).where(self.model.node_id == node_id)
         if options:
             stmt = stmt.options(*options)
         result = await self.db.execute(stmt)
         return result.scalars().first()
 
-    async def get_all_by_node_ids(self, node_ids: list[UUID], *options: ExecutableOption) -> list[TemplateField]:
-        stmt = (
-            select(TemplateField)
-            .where(self.model.node_id.in_(node_ids))
-        )
+    async def get_all_by_node_ids(
+        self, node_ids: list[UUID], *options: ExecutableOption
+    ) -> list[TemplateField]:
+        stmt = select(TemplateField).where(self.model.node_id.in_(node_ids))
         if options:
             stmt = stmt.options(*options)
 
@@ -209,10 +187,9 @@ class TemplateFieldRepository(BaseRepository[TemplateField]):
                 template_tree.c.depth,
                 template_tree.c.inheritance_order,
                 group_node.sort_order,
-                Node.sort_order
+                Node.sort_order,
             )
         )
 
         result = await self.db.scalars(stmt)
         return list(result.unique().all())
-

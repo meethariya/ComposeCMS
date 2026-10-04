@@ -1,8 +1,9 @@
+from typing import Any, override
+from uuid import UUID
+
 from app.core.exceptions import ValidationError
 
-from uuid import UUID
-from .base import StorageType, BaseFieldType, ValidationConfig
-from typing import override, Any
+from .base import BaseFieldType, StorageType, ValidationConfig
 
 
 class TreelistField(BaseFieldType):
@@ -18,10 +19,14 @@ class TreelistField(BaseFieldType):
             raise ValidationError("Expected a list of UUIDs for treelist field.")
 
         if config.min_length is not None and len(value) < config.min_length:
-            raise ValidationError(f"List length {len(value)} is shorter than minimum allowed {config.min_length}.")
+            raise ValidationError(
+                f"List length {len(value)} is shorter than minimum allowed {config.min_length}."
+            )
 
         if config.max_length is not None and len(value) > config.max_length:
-            raise ValidationError(f"List length {len(value)} is greater than maximum allowed {config.max_length}.")
+            raise ValidationError(
+                f"List length {len(value)} is greater than maximum allowed {config.max_length}."
+            )
 
         parsed_ids: list[str] = []
         for v in value:
@@ -33,7 +38,7 @@ class TreelistField(BaseFieldType):
             try:
                 parsed = UUID(v)
                 parsed_ids.append(str(parsed))
-            except Exception:
-                raise ValidationError(f"Value {v} is not a valid UUID in treelist.")
+            except Exception as err:
+                raise ValidationError(f"Value {v} is not a valid UUID in treelist.") from err
 
         return parsed_ids

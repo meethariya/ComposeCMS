@@ -5,3 +5,6 @@ __pycache__/
 .env*
 !.env.example
 .venv
+
+# PyInstaller
+*.egg-info/

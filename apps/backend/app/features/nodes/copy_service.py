@@ -1,34 +1,35 @@
 import posixpath
-from uuid import UUID
 from collections.abc import Iterable
+from uuid import UUID
+
 from sqlalchemy.orm import selectinload
 
-from app.core.field_types.base import NodeType
-from app.core.CopyableService import CopyContext, CopyableService
+from app.core.CopyableService import CopyableService, CopyContext
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
+from app.core.field_types.base import NodeType
 
-from .models import Node
 from .graphql import NodeTypeType
+from .mapper import model_to_schema
+from .models import Node
 from .repository import NodeRepository
 from .util import NodeUtil
-from .mapper import model_to_schema
 
 
 class CopyService:
     def __init__(
-            self,
-            node_repository: NodeRepository,
-            node_util: NodeUtil,
-            copyable_services: Iterable[CopyableService],
-        ):
+        self,
+        node_repository: NodeRepository,
+        node_util: NodeUtil,
+        copyable_services: Iterable[CopyableService],
+    ):
         self.node_repository = node_repository
         self.node_util = node_util
         self.copy_handlers = self._build_copy_handlers(copyable_services)
 
     @staticmethod
     def _build_copy_handlers(
-            copyable_services: Iterable[CopyableService],
-        ) -> dict[NodeType, CopyableService]:
+        copyable_services: Iterable[CopyableService],
+    ) -> dict[NodeType, CopyableService]:
         handlers: dict[NodeType, CopyableService] = {}
         for service in copyable_services:
             for node_type in service.node_types:
@@ -44,20 +45,16 @@ class CopyService:
             raise ConflictError(f"{node.node_type} cannot be created under {parent.node_type}")
 
         # get name for new node
-        new_name = await self.node_util.determine_name(node.name, parent.id) if is_root else node.name
+        new_name = (
+            await self.node_util.determine_name(node.name, parent.id) if is_root else node.name
+        )
 
         # determine new path
         new_path = posixpath.join(parent.path, new_name)
 
         # create new Node object
-        new_node = self.node_util.clone_model_instance(node, set([
-            "id",
-            "created_at",
-            "updated_at",
-            "name",
-            "path",
-            "parent_id"
-            ])
+        new_node = self.node_util.clone_model_instance(
+            node, set(["id", "created_at", "updated_at", "name", "path", "parent_id"])
         )
 
         # update props of new fields
@@ -69,11 +66,7 @@ class CopyService:
         new_node = await self.node_repository.create(new_node)
 
         # run logic for copying respective nodeTypes
-        context = CopyContext(
-            original_node_id = node.id,
-            new_node = new_node,
-            parent_node_id=parent.id
-        )
+        context = CopyContext(original_node_id=node.id, new_node=new_node, parent_node_id=parent.id)
         await self.copy_handlers[new_node.node_type].copy(context)
 
         # DFS
@@ -89,7 +82,9 @@ class CopyService:
         if node_id == parent_id:
             raise ValidationError("Invalid copy action.")
 
-        node = await self.node_repository.get_by_id_with_has_children(node_id, selectinload(Node.parent))
+        node = await self.node_repository.get_by_id_with_has_children(
+            node_id, selectinload(Node.parent)
+        )
         parent = await self.node_repository.get_by_id(parent_id)
 
         if node is None:

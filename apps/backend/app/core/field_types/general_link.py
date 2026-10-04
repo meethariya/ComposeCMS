@@ -1,9 +1,12 @@
+from typing import Any, Literal, override
+from uuid import UUID
+
+from pydantic import BaseModel, HttpUrl
+from pydantic import ValidationError as PydanticValidationError
+
 from app.core.exceptions import ValidationError
 
-from uuid import UUID
-from .base import StorageType, BaseFieldType, ValidationConfig
-from typing import override, Any, Literal
-from pydantic import BaseModel, HttpUrl, ValidationError as PydanticValidationError
+from .base import BaseFieldType, StorageType, ValidationConfig
 
 
 class GeneralLinkValue(BaseModel):
@@ -39,7 +42,7 @@ class GeneralLinkField(BaseFieldType):
                 normalized_value, strict=True, extra="forbid", by_name=True
             )
         except PydanticValidationError as e:
-            raise ValidationError(f"Invalid general link value: {e}")
+            raise ValidationError(f"Invalid general link value: {e}") from e
 
         if (gl_value.type == "internal") and (gl_value.reference_id is None):
             raise ValidationError("For internal links reference ID is required")

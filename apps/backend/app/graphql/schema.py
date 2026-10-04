@@ -1,22 +1,20 @@
 import strawberry
 
-from app.features.field_types import FieldTypeQuery, FieldTypeMutation
+from app.features.field_types import FieldTypeMutation, FieldTypeQuery
+from app.features.items import ItemFieldMutation, ItemFieldQuery, ItemMutation, ItemQuery
+from app.features.layout.resolvers import LayoutMutation, LayoutQuery
+from app.features.media import MediaMutation, MediaQuery
+from app.features.nodes import NodeMutation, NodeQuery
+from app.features.placeholder.resolvers import PlaceholderMutation, PlaceholderQuery
+from app.features.placement.resolvers import PlacementMutation, PlacementQuery
+from app.features.rendering.resolvers import RenderingMutation, RenderingQuery
+from app.features.templates import (
+    TemplateFieldMutation,
+    TemplateFieldQuery,
+    TemplateMutation,
+    TemplateQuery,
+)
 
-from app.features.templates import TemplateQuery, TemplateMutation, TemplateFieldQuery, TemplateFieldMutation
-
-from app.features.items import ItemQuery, ItemMutation, ItemFieldQuery, ItemFieldMutation
-
-from app.features.nodes import NodeQuery, NodeMutation
-
-from app.features.media import MediaQuery, MediaMutation
-
-from app.features.rendering.resolvers import RenderingQuery, RenderingMutation
-
-from app.features.placeholder.resolvers import PlaceholderQuery, PlaceholderMutation
-
-from app.features.layout.resolvers import LayoutQuery, LayoutMutation
-
-from app.features.placement.resolvers import PlacementQuery, PlacementMutation
 
 @strawberry.type
 class Query(
@@ -30,7 +28,7 @@ class Query(
     RenderingQuery,
     PlaceholderQuery,
     LayoutQuery,
-    PlacementQuery
+    PlacementQuery,
 ):
     pass
 
@@ -47,7 +45,7 @@ class Mutation(
     RenderingMutation,
     PlaceholderMutation,
     LayoutMutation,
-    PlacementMutation
+    PlacementMutation,
 ):
     pass
 

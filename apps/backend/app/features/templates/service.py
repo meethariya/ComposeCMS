@@ -1,48 +1,48 @@
-from uuid import UUID
 from typing import override
+from uuid import UUID
+
 from sqlalchemy.orm import selectinload
 from strawberry import UNSET
 
 from app.core.CopyableService import CopyableService, CopyContext
-from app.core.field_types.base import NodeType
 from app.core.exceptions import ConflictError, NotFoundError
+from app.core.field_types.base import NodeType
 from app.core.validators import validate_node_name
-
-from app.features.nodes.mapper import create_input_to_model, model_to_schema
-from app.features.nodes.graphql import CreateNodeInput
 from app.features.layout.repository import LayoutRepository
+from app.features.nodes.graphql import CreateNodeInput
+from app.features.nodes.mapper import create_input_to_model, model_to_schema
 
 from .graphql import (
     CreateTemplateFieldInput,
     TemplateDesignerInput,
     TemplateFieldGroupType,
-    UpdateTemplateFieldInput,
     TemplateFieldType,
-    UpdateTemplateInput,
     TemplateType,
+    UpdateTemplateFieldInput,
+    UpdateTemplateInput,
 )
 from .mapper import (
     create_template_field_from_update_schema,
     template_field_to_schema,
     template_to_schema,
 )
+from .models import Template
 from .repository import (
     TemplateFieldRepository,
     TemplateRepository,
 )
 from .util import TemplateUtil
-from .models import Template
+
 
 class TemplateService(CopyableService):
     node_types = frozenset({NodeType.TEMPLATE})
 
-
     def __init__(
-            self,
-            repository: TemplateRepository,
-            layout_repository: LayoutRepository,
-            util:TemplateUtil
-        ):
+        self,
+        repository: TemplateRepository,
+        layout_repository: LayoutRepository,
+        util: TemplateUtil,
+    ):
         self.repository = repository
         self.layout_repository = layout_repository
         self.util = util
@@ -90,8 +90,7 @@ class TemplateService(CopyableService):
 
     async def get_base_templates(self, template_id: UUID) -> list[TemplateType]:
         template = await self.repository.get_by_id(
-            template_id,
-            selectinload(Template.base_templates)
+            template_id, selectinload(Template.base_templates)
         )
 
         if not template:
@@ -100,14 +99,18 @@ class TemplateService(CopyableService):
         return [template_to_schema(base_template) for base_template in template.base_templates]
 
     async def update(self, template_id: UUID, input: UpdateTemplateInput) -> TemplateType | None:
-        template = await self.repository.get_by_id(template_id, selectinload(Template.base_templates))
+        template = await self.repository.get_by_id(
+            template_id, selectinload(Template.base_templates)
+        )
 
         if not template:
             return None
 
         has_children: bool | None = None
         if input.node is not UNSET and input.node is not None:
-            updated_node, has_children = await self.util.node_util.update_node(template.node, input.node, None)
+            updated_node, has_children = await self.util.node_util.update_node(
+                template.node, input.node, None
+            )
             template.node = updated_node
 
         if input.base_templates is not UNSET:
@@ -124,17 +127,31 @@ class TemplateService(CopyableService):
             else:
                 base_templates = await self.repository.get_by_ids(requested_base_template_ids)
                 if len(base_templates) == len(requested_base_template_ids):
-                    resolved_base_template_ids = [base_template.id for base_template in base_templates]
+                    resolved_base_template_ids = [
+                        base_template.id for base_template in base_templates
+                    ]
                 else:
-                    base_templates = await self.repository.get_by_node_ids(requested_base_template_ids)
+                    base_templates = await self.repository.get_by_node_ids(
+                        requested_base_template_ids
+                    )
                     if len(base_templates) != len(requested_base_template_ids):
-                        raise NotFoundError("Invalid base template ID provided.", field="Base template")
-                    resolved_base_template_ids = [base_template.id for base_template in base_templates]
+                        raise NotFoundError(
+                            "Invalid base template ID provided.", field="Base template"
+                        )
+                    resolved_base_template_ids = [
+                        base_template.id for base_template in base_templates
+                    ]
 
-                if await self.repository.has_inheritance_cycle(template.id, resolved_base_template_ids):
-                    raise ConflictError("Adding these base templates would create a circular inheritance.")
+                if await self.repository.has_inheritance_cycle(
+                    template.id, resolved_base_template_ids
+                ):
+                    raise ConflictError(
+                        "Adding these base templates would create a circular inheritance."
+                    )
 
-                await self.repository.replace_base_templates(template_id, resolved_base_template_ids)
+                await self.repository.replace_base_templates(
+                    template_id, resolved_base_template_ids
+                )
 
         if input.layout_id is not UNSET:
             layout_id = input.layout_id
@@ -163,7 +180,9 @@ class TemplateService(CopyableService):
         template = await self.repository.get_by_id(input.template_id)
 
         if not template:
-            raise NotFoundError(f"Template with id: {input.template_id} not found", field="Template")
+            raise NotFoundError(
+                f"Template with id: {input.template_id} not found", field="Template"
+            )
 
         existing_groups = await self.util.node_util.get_children(template.node_id)
         remaining_group_ids = {g[0].id for g in existing_groups}
@@ -174,7 +193,10 @@ class TemplateService(CopyableService):
                 # update group node
                 node = await self.util.node_util.get_by_id(group_id)
                 if not node:
-                    raise NotFoundError(f"Template field group with id: {group_id} not found", field="Template field group")
+                    raise NotFoundError(
+                        f"Template field group with id: {group_id} not found",
+                        field="Template field group",
+                    )
 
                 node = node[0]
 
@@ -188,17 +210,19 @@ class TemplateService(CopyableService):
                 # removing the id from existing_groups
                 remaining_group_ids.discard(group_id)
             else:
-                #create group node
+                # create group node
                 validate_node_name(group.name)
 
-                node = create_input_to_model(CreateNodeInput(
-                    name=group.name,
-                    description=None,
-                    node_type=NodeType.TEMPLATE_FIELD_GROUP,
-                    display_name=group.name,
-                    parent_id=template.node_id,
-                    sort_order=index
-                ))
+                node = create_input_to_model(
+                    CreateNodeInput(
+                        name=group.name,
+                        description=None,
+                        node_type=NodeType.TEMPLATE_FIELD_GROUP,
+                        display_name=group.name,
+                        parent_id=template.node_id,
+                        sort_order=index,
+                    )
+                )
                 node = await self.util.node_util.create_node(node)
 
             # update/create fields
@@ -213,7 +237,9 @@ class TemplateService(CopyableService):
                     # update the field
                     field_model = await self.util.get_template_field_by_id(field_id)
                     if not field_model:
-                        raise NotFoundError(f"Template field with id: {field_id} not found", field="Template field")
+                        raise NotFoundError(
+                            f"Template field with id: {field_id} not found", field="Template field"
+                        )
 
                     field_node = field_model.node
                     if field_node.parent_id != node.id:
@@ -234,16 +260,24 @@ class TemplateService(CopyableService):
                     remaining_field_ids.discard(updated_field.node_id)
                 else:
                     # create the field
-                    create_field = create_template_field_from_update_schema(field, node.id, field_index)
+                    create_field = create_template_field_from_update_schema(
+                        field, node.id, field_index
+                    )
 
                     await self.util.create_template_field_util(create_field)
 
             # removing all the remaining existing fields.
-            existing_fields_to_delete = list(filter(lambda f: f[0].id in remaining_field_ids, existing_fields))
-            await self.util.node_util.delete_all(list(map(lambda n: n[0], existing_fields_to_delete)))
+            existing_fields_to_delete = list(
+                filter(lambda f: f[0].id in remaining_field_ids, existing_fields)
+            )
+            await self.util.node_util.delete_all(
+                list(map(lambda n: n[0], existing_fields_to_delete))
+            )
 
         # remove all the remaining existing groups cascading it's fields as well
-        existing_groups_to_delete = list(filter(lambda g: g[0].id in remaining_group_ids, existing_groups))
+        existing_groups_to_delete = list(
+            filter(lambda g: g[0].id in remaining_group_ids, existing_groups)
+        )
         await self.util.node_util.delete_all(list(map(lambda n: n[0], existing_groups_to_delete)))
 
         await self.repository.db.commit()
@@ -262,7 +296,9 @@ class TemplateService(CopyableService):
 
     async def get_groups(self, node_id: UUID) -> list[TemplateFieldGroupType]:
         groups = await self.util.node_util.get_children(node_id)
-        return [TemplateFieldGroupType(node=model_to_schema(group[0], group[1])) for group in groups]
+        return [
+            TemplateFieldGroupType(node=model_to_schema(group[0], group[1])) for group in groups
+        ]
 
     async def get_effective_groups(self, template_id: UUID) -> list[TemplateFieldGroupType]:
         groups = await self.util.get_effective_groups(template_id)
@@ -270,7 +306,9 @@ class TemplateService(CopyableService):
 
     async def get_fields(self, node_id: UUID) -> list[TemplateFieldType]:
         field_node_ids = await self.util.node_util.get_children(node_id)
-        fields = await self.util.template_field_repository.get_all_by_node_ids([field[0].id for field in field_node_ids])
+        fields = await self.util.template_field_repository.get_all_by_node_ids(
+            [field[0].id for field in field_node_ids]
+        )
         return [template_field_to_schema(field, False) for field in fields]
 
     @override
@@ -285,12 +323,16 @@ class TemplateService(CopyableService):
         template = template[0]
 
         # create new Item object
-        new_template = self.util.node_util.clone_model_instance(template, set([
-            "id",
-            "created_at",
-            "updated_at",
-            "node_id",
-            ])
+        new_template = self.util.node_util.clone_model_instance(
+            template,
+            set(
+                [
+                    "id",
+                    "created_at",
+                    "updated_at",
+                    "node_id",
+                ]
+            ),
         )
 
         # update new node details
@@ -306,7 +348,6 @@ class TemplateService(CopyableService):
 
 class TemplateFieldService(CopyableService):
     node_types = frozenset({NodeType.TEMPLATE_FIELD})
-
 
     def __init__(self, repository: TemplateFieldRepository, util: TemplateUtil):
         self.repository = repository
@@ -381,12 +422,8 @@ class TemplateFieldService(CopyableService):
         template_field = template_field[0]
 
         # create new template field object
-        new_template_field = self.util.node_util.clone_model_instance(template_field, set([
-            "id",
-            "created_at",
-            "updated_at",
-            "node_id"
-            ])
+        new_template_field = self.util.node_util.clone_model_instance(
+            template_field, set(["id", "created_at", "updated_at", "node_id"])
         )
 
         # update new node details
@@ -398,7 +435,7 @@ class TemplateFieldService(CopyableService):
 class TemplateFieldGroupService(CopyableService):
     node_types = frozenset({NodeType.TEMPLATE_FIELD_GROUP})
 
-    def __init__(self, repository: TemplateRepository, util:TemplateUtil):
+    def __init__(self, repository: TemplateRepository, util: TemplateUtil):
         self.repository = repository
         self.util = util
 
@@ -410,4 +447,3 @@ class TemplateFieldGroupService(CopyableService):
         parent_node = await self.util.node_util.get_by_id(context.parent_node_id)
         if not parent_node or parent_node[0].node_type != NodeType.TEMPLATE:
             raise ConflictError("Can copy a template field group inside template only.")
-

@@ -1,10 +1,13 @@
 from uuid import UUID
+
 from sqlalchemy import select
-from sqlalchemy.sql.base import ExecutableOption
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.base import ExecutableOption
 
 from app.db import BaseRepository
+
 from .models import Media
+
 
 class MediaRepository(BaseRepository[Media]):
     def __init__(self, db: AsyncSession):

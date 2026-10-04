@@ -1,7 +1,9 @@
-from app.core.exceptions import ValidationError
 import re
-from .base import StorageType, BaseFieldType, ValidationConfig
-from typing import override, Any
+from typing import Any, override
+
+from app.core.exceptions import ValidationError
+
+from .base import BaseFieldType, StorageType, ValidationConfig
 
 
 class SingleLineTextField(BaseFieldType):
@@ -20,10 +22,14 @@ class SingleLineTextField(BaseFieldType):
             raise ValidationError("Single-line text must not contain newline characters.")
 
         if config.min_length is not None and len(value) < config.min_length:
-            raise ValidationError(f"Text length {len(value)} is shorter than minimum allowed {config.min_length}.")
+            raise ValidationError(
+                f"Text length {len(value)} is shorter than minimum allowed {config.min_length}."
+            )
 
         if config.max_length is not None and len(value) > config.max_length:
-            raise ValidationError(f"Text length {len(value)} is greater than maximum allowed {config.max_length}.")
+            raise ValidationError(
+                f"Text length {len(value)} is greater than maximum allowed {config.max_length}."
+            )
 
         if config.regex is not None:
             if not re.match(config.regex, value):

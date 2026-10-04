@@ -1,18 +1,14 @@
-from typing import Generic, Type, TypeVar
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.sql.base import ExecutableOption
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.base import ExecutableOption
 
 from .base import Base
 
-ModelType = TypeVar("ModelType", bound=Base)
 
-
-class BaseRepository(Generic[ModelType]):
-
-    def __init__(self, db: AsyncSession, model: Type[ModelType]):
+class BaseRepository[ModelType: Base]:
+    def __init__(self, db: AsyncSession, model: type[ModelType]):
         self.db = db
         self.model = model
 
@@ -22,7 +18,9 @@ class BaseRepository(Generic[ModelType]):
         await self.db.refresh(obj)
         return obj
 
-    async def create_all(self, objs: list[ModelType], is_refresh_required: bool = False) -> list[ModelType]:
+    async def create_all(
+        self, objs: list[ModelType], is_refresh_required: bool = False
+    ) -> list[ModelType]:
         self.db.add_all(objs)
         await self.db.flush()
 

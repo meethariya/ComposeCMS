@@ -1,4 +1,4 @@
-from .base import BaseFieldType, StorageType, ValidationConfig, NodeType
+from .base import BaseFieldType, NodeType, StorageType, ValidationConfig
 from .checkbox import CheckboxField
 from .date import DateField
 from .datetime_field import DateTimeField
@@ -8,8 +8,8 @@ from .file import FileField, FileValue
 from .general_link import GeneralLinkField, GeneralLinkValue
 from .image import ImageField, ImageValue
 from .integer import IntegerField
-from .multilist import MultilistField
 from .multi_line_text import MultiLineTextField
+from .multilist import MultilistField
 from .number import NumberField
 from .rich_text import RichTextField
 from .single_line_text import SingleLineTextField

@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -12,6 +11,7 @@ from app.features.rendering.graphql import RenderingType
 if TYPE_CHECKING:
     from app.graphql import Context
 
+
 @strawberry.type(name="Placeholder")
 class PlaceholderType:
     id: UUID
@@ -22,16 +22,18 @@ class PlaceholderType:
     key: str
 
     @strawberry.field
-    async def allowed_renderings(self, info: Info["Context"]) -> list["RenderingType"]:
+    async def allowed_renderings(self, info: Info[Context]) -> list[RenderingType]:
         return await info.context.services.placeholder.get_allowed_renderings(self.id)
 
     created_at: datetime
     updated_at: datetime
 
+
 @strawberry.input
 class CreatePlaceholderInput:
     node: CreateNodeInput
     key: str
+
 
 @strawberry.input
 class UpdatePlaceholderInput:

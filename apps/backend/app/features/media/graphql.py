@@ -5,6 +5,7 @@ import strawberry
 
 from app.features.nodes.graphql import CreateNodeInput, NodeTypeType, UpdateNodeInput
 
+
 @strawberry.type
 class UploadSignature:
     timestamp: int
@@ -13,24 +14,27 @@ class UploadSignature:
     cloud_name: str
     folder: str
 
+
 @strawberry.input
 class CreateMediaInput:
-    node: "CreateNodeInput"
+    node: CreateNodeInput
 
     asset_id: str
     public_id: str
     secure_url: str
     version: int
 
+
 @strawberry.input
 class UpdateMediaInput:
     id: UUID
-    node: "UpdateNodeInput | None" = strawberry.UNSET
+    node: UpdateNodeInput | None = strawberry.UNSET
 
     asset_id: str | None = strawberry.UNSET
     public_id: str | None = strawberry.UNSET
     secure_url: str | None = strawberry.UNSET
     version: int | None = strawberry.UNSET
+
 
 @strawberry.type(name="Media")
 class MediaType:

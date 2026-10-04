@@ -1,32 +1,34 @@
 import re
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
-from typing import Any, TYPE_CHECKING
-from strawberry import UNSET
-from sqlalchemy.sql.base import ExecutableOption
 
-from app.core.field_types.base import NodeType, ValidationConfig
+from sqlalchemy.sql.base import ExecutableOption
+from strawberry import UNSET
+
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
+from app.core.field_types.base import NodeType, ValidationConfig
 from app.core.validators import validate_field_value
 from app.features.nodes.util import NodeUtil
 
 from .graphql import CreateTemplateFieldInput, UpdateTemplateFieldInput
-from .models import Template, TemplateField
-from .repository import TemplateRepository, TemplateFieldRepository
 from .mapper import create_template_field_to_model
+from .models import Template, TemplateField
+from .repository import TemplateFieldRepository, TemplateRepository
 
 if TYPE_CHECKING:
-    from app.features.nodes.models import Node
     from app.features.field_types.repository import FieldTypeRepository
     from app.features.layout.models import Layout
+    from app.features.nodes.models import Node
+
 
 class TemplateUtil:
     def __init__(
-            self,
-            template_repository: TemplateRepository,
-            template_field_repository: TemplateFieldRepository,
-            field_type_repository: FieldTypeRepository,
-            node_util: NodeUtil
-        ) -> None:
+        self,
+        template_repository: TemplateRepository,
+        template_field_repository: TemplateFieldRepository,
+        field_type_repository: FieldTypeRepository,
+        node_util: NodeUtil,
+    ) -> None:
         self.template_repository = template_repository
         self.template_field_repository = template_field_repository
         self.field_type_repository = field_type_repository
@@ -43,7 +45,7 @@ class TemplateUtil:
             max_length=template_field.max_length,
             min_value=template_field.min_value,
             max_value=template_field.max_value,
-            regex=template_field.regex
+            regex=template_field.regex,
         )
         field_value = validate_field_value(field_type.name, value, field_type.storage_type, config)
         return field_value
@@ -56,9 +58,11 @@ class TemplateUtil:
         try:
             re.compile(regex_value)
         except re.error as e:
-            raise ValidationError(f"Invalid regex provided: {e}")
+            raise ValidationError(f"Invalid regex provided: {e}") from e
 
-    async def get_template_by_node_id(self, node_id: UUID, *options: ExecutableOption) -> tuple[Template, bool]:
+    async def get_template_by_node_id(
+        self, node_id: UUID, *options: ExecutableOption
+    ) -> tuple[Template, bool]:
         """Gets an template by node id."""
         node_model = await self.node_util.get_by_id(node_id)
         if not node_model:
@@ -71,7 +75,9 @@ class TemplateUtil:
 
         return (item, has_children)
 
-    async def get_template_field_by_node_id(self, node_id: UUID, *options: ExecutableOption) -> tuple[TemplateField, bool] | None:
+    async def get_template_field_by_node_id(
+        self, node_id: UUID, *options: ExecutableOption
+    ) -> tuple[TemplateField, bool] | None:
         """Gets an template field by node id."""
         node_model = await self.node_util.get_by_id(node_id)
         if not node_model:
@@ -90,7 +96,9 @@ class TemplateUtil:
         template_field = create_template_field_to_model(input)
 
         # validate default value
-        template_field.default_value = await self.validated_default_value(template_field, template_field.default_value)
+        template_field.default_value = await self.validated_default_value(
+            template_field, template_field.default_value
+        )
 
         # create the node
         node = await self.node_util.create_node(template_field.node)
@@ -100,7 +108,9 @@ class TemplateUtil:
         saved_template_field = await self.template_field_repository.create(template_field)
         return saved_template_field
 
-    async def update_template_field_util(self, input: UpdateTemplateFieldInput, parent_node_id: UUID | None = None) -> TemplateField:
+    async def update_template_field_util(
+        self, input: UpdateTemplateFieldInput, parent_node_id: UUID | None = None
+    ) -> TemplateField:
         if not input.id:
             raise ValidationError("ID is required to update the template field")
 
@@ -109,9 +119,15 @@ class TemplateUtil:
             raise NotFoundError("Template field not found", field="Template field")
 
         if parent_node_id is not None and template_field.node.parent_id != parent_node_id:
-            raise ConflictError(f"Template field with id {template_field.id} belongs to a different group")
+            raise ConflictError(
+                f"Template field with id {template_field.id} belongs to a different group"
+            )
 
-        if input.field_type_id is not UNSET and input.field_type_id is not None and template_field.field_type_id!=input.field_type_id:
+        if (
+            input.field_type_id is not UNSET
+            and input.field_type_id is not None
+            and template_field.field_type_id != input.field_type_id
+        ):
             field_type = await self.field_type_repository.get_by_id(input.field_type_id)
             if not field_type:
                 raise NotFoundError("Invalid field type", field="Field type")
@@ -145,9 +161,12 @@ class TemplateUtil:
         if input.max_value is not UNSET:
             template_field.max_value = input.max_value
 
-        # validate new default value, else validate existing one incase new rules don't allow default value
-        if input.default_value is not UNSET and template_field.default_value!=input.default_value:
-            template_field.default_value = await self.validated_default_value(template_field, input.default_value)
+        # Validate the new default, or ensure the existing value still meets
+        # the updated rules.
+        if input.default_value is not UNSET and template_field.default_value != input.default_value:
+            template_field.default_value = await self.validated_default_value(
+                template_field, input.default_value
+            )
         else:
             await self.validated_default_value(template_field, template_field.default_value)
 
@@ -159,7 +178,7 @@ class TemplateUtil:
     async def get_effective_fields(self, template_id: UUID) -> list[TemplateField]:
         return await self.template_field_repository.get_effective_fields(template_id)
 
-    async def get_effective_layout(self, template_id: UUID) -> "Layout | None":
+    async def get_effective_layout(self, template_id: UUID) -> Layout | None:
         return await self.template_repository.get_effective_layout(template_id)
 
     async def get_template_by_id(self, template_id: UUID) -> Template | None:
@@ -170,9 +189,8 @@ class TemplateUtil:
 
 
 class TemplateHierarchyUtil:
-
     @staticmethod
-    def get_template_node(node: "Node") -> "Node | None":
+    def get_template_node(node: Node) -> Node | None:
         if node.node_type == NodeType.TEMPLATE:
             return node
 
@@ -187,7 +205,7 @@ class TemplateHierarchyUtil:
         return None
 
     @staticmethod
-    def get_group_node(node: "Node") -> "Node | None":
+    def get_group_node(node: Node) -> Node | None:
         if node.node_type == NodeType.TEMPLATE_FIELD_GROUP:
             return node
 
@@ -197,14 +215,14 @@ class TemplateHierarchyUtil:
         return None
 
     @staticmethod
-    def get_group_nodes(node: "Node") -> "list[Node]":
+    def get_group_nodes(node: Node) -> list[Node]:
         if node.node_type == NodeType.TEMPLATE:
             return node.children
 
         return []
 
     @staticmethod
-    def get_field_nodes(node: "Node") -> "list[Node]":
+    def get_field_nodes(node: Node) -> list[Node]:
         if node.node_type == NodeType.TEMPLATE:
             return [
                 field

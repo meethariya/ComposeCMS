@@ -1,11 +1,14 @@
 from uuid import UUID
+
 from sqlalchemy import delete, exists, select
-from sqlalchemy.sql.base import ExecutableOption
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
+from sqlalchemy.sql.base import ExecutableOption
 
 from app.db import BaseRepository
+
 from .models import Placeholder, PlaceholderAllowedRendering
+
 
 class PlaceholderRepository(BaseRepository[Placeholder]):
     def __init__(self, db: AsyncSession):
@@ -22,19 +25,25 @@ class PlaceholderRepository(BaseRepository[Placeholder]):
         stmt = select(exists().where(self.model.key == key))
         return not (await self.db.scalar(stmt))
 
-    async def replace_allowed_renderings(self, placeholder_id: UUID, rendering_ids: list[UUID]) -> None:
+    async def replace_allowed_renderings(
+        self, placeholder_id: UUID, rendering_ids: list[UUID]
+    ) -> None:
         # remove all allowed renderings
-        stmt = delete(PlaceholderAllowedRendering).where(PlaceholderAllowedRendering.placeholder_id == placeholder_id)
+        stmt = delete(PlaceholderAllowedRendering).where(
+            PlaceholderAllowedRendering.placeholder_id == placeholder_id
+        )
         await self.db.execute(stmt)
 
         # add new ones
-        self.db.add_all([
-            PlaceholderAllowedRendering(
-                placeholder_id=placeholder_id,
-                rendering_id=r_id,
-            )
-            for r_id in rendering_ids
-        ])
+        self.db.add_all(
+            [
+                PlaceholderAllowedRendering(
+                    placeholder_id=placeholder_id,
+                    rendering_id=r_id,
+                )
+                for r_id in rendering_ids
+            ]
+        )
 
     async def get_by_ids(self, rendering_ids: list[UUID]) -> list[Placeholder]:
         result = await self.db.execute(

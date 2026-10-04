@@ -1,8 +1,9 @@
+from typing import Any, override
+from uuid import UUID
+
 from app.core.exceptions import ValidationError
 
-from uuid import UUID
-from .base import StorageType, BaseFieldType, ValidationConfig
-from typing import override, Any
+from .base import BaseFieldType, StorageType, ValidationConfig
 
 
 class DroptreeField(BaseFieldType):
@@ -22,5 +23,5 @@ class DroptreeField(BaseFieldType):
 
         try:
             return str(UUID(value))
-        except Exception:
-            raise ValidationError("Value is not a valid UUID.")
+        except Exception as err:
+            raise ValidationError("Value is not a valid UUID.") from err

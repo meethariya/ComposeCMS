@@ -1,11 +1,13 @@
+from typing import Any, override
 from uuid import UUID
+
+from pydantic import BaseModel, HttpUrl
+from pydantic import ValidationError as PydanticValidationError
 
 from app.core.exceptions import ValidationError
 
-from .base import StorageType, BaseFieldType, ValidationConfig
-from typing import override, Any
+from .base import BaseFieldType, StorageType, ValidationConfig
 
-from pydantic import BaseModel, HttpUrl, ValidationError as PydanticValidationError
 
 class ImageValue(BaseModel):
     media_id: UUID | None = None
@@ -38,9 +40,11 @@ class ImageField(BaseFieldType):
         image_value = None
 
         try:
-            image_value = ImageValue.model_validate(normalized_value, strict=True, extra="forbid", by_name=True)
+            image_value = ImageValue.model_validate(
+                normalized_value, strict=True, extra="forbid", by_name=True
+            )
         except PydanticValidationError as e:
-            raise ValidationError(f"Invalid image value: {e}")
+            raise ValidationError(f"Invalid image value: {e}") from e
 
         if image_value.media_id is not None and image_value.image_url is not None:
             raise ValidationError("Only one of media_id or image_url should be provided.")

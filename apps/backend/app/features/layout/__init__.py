@@ -1,5 +1,3 @@
 from .models import Layout
 
-__all__ = [
-    "Layout"
-]
+__all__ = ["Layout"]

@@ -1,5 +1,3 @@
 from .models import Placement
 
-__all__ = [
-    "Placement"
-]
+__all__ = ["Placement"]

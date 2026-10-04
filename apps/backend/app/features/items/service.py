@@ -1,56 +1,69 @@
 from collections import defaultdict
+from typing import TYPE_CHECKING, Any, override
 from uuid import UUID
-from typing import Any, TYPE_CHECKING, override
 
 from sqlalchemy.orm import selectinload
 from strawberry import UNSET
 
 from app.core import validate_field_value
-from app.core.field_types.base import NodeType, ValidationConfig
 from app.core.CopyableService import CopyableService, CopyContext
-from app.core.exceptions import NotFoundError, ConflictError
+from app.core.exceptions import ConflictError, NotFoundError
+from app.core.field_types.base import NodeType, ValidationConfig
+from app.features.layout.mapper import layout_model_to_type
 from app.features.nodes.mapper import create_input_to_model, model_to_schema
 from app.features.templates.repository import TemplateFieldRepository
-from app.features.layout.mapper import layout_model_to_type
 
-from .models import ItemField, Item
-from .repository import ItemRepository, ItemFieldRepository
-from .graphql import ItemFieldGroup, ItemFieldInput, ItemType, ItemFieldType, ItemInput, UpdateItemInput
-from .mapper import item_field_input_to_model, item_to_schema, item_field_to_schema, item_input_to_model, effective_item_field_to_schema
+from .graphql import (
+    ItemFieldGroup,
+    ItemFieldInput,
+    ItemFieldType,
+    ItemInput,
+    ItemType,
+    UpdateItemInput,
+)
+from .mapper import (
+    effective_item_field_to_schema,
+    item_field_input_to_model,
+    item_field_to_schema,
+    item_input_to_model,
+    item_to_schema,
+)
+from .models import Item, ItemField
+from .repository import ItemFieldRepository, ItemRepository
 
 if TYPE_CHECKING:
-    from app.features.nodes import NodeUtil
-    from app.features.templates.util import TemplateUtil
-    from app.features.templates import TemplateField
     from app.features.layout.graphql import LayoutType
+    from app.features.nodes import NodeUtil
+    from app.features.templates import TemplateField
+    from app.features.templates.util import TemplateUtil
 
-async def _validated_value(template_field: "TemplateField", field_value: Any):
+
+async def _validated_value(template_field: TemplateField, field_value: Any):
     config = ValidationConfig(
         required=template_field.is_required,
         min_length=template_field.min_length,
         max_length=template_field.max_length,
         min_value=template_field.min_value,
         max_value=template_field.max_value,
-        regex=template_field.regex
+        regex=template_field.regex,
     )
 
     field_value = validate_field_value(
-        template_field.field_type.name,
-        field_value,
-        template_field.field_type.storage_type,
-        config
+        template_field.field_type.name, field_value, template_field.field_type.storage_type, config
     )
     return field_value
+
 
 class ItemService(CopyableService):
     node_types = frozenset({NodeType.ITEM})
 
     def __init__(
-            self,
-            item_repository: ItemRepository,
-            item_field_repository: ItemFieldRepository,
-            template_util: "TemplateUtil",
-            node_util: "NodeUtil"):
+        self,
+        item_repository: ItemRepository,
+        item_field_repository: ItemFieldRepository,
+        template_util: TemplateUtil,
+        node_util: NodeUtil,
+    ):
         self.item_repository = item_repository
         self.item_field_repository = item_field_repository
         self.node_util = node_util
@@ -77,12 +90,9 @@ class ItemService(CopyableService):
 
         new_item_fields = []
         for item_field in item_fields:
-            new_item_field = self.node_util.clone_model_instance(item_field, set([
-                "id",
-                "created_at",
-                "updated_at",
-                "item_id"
-            ]))
+            new_item_field = self.node_util.clone_model_instance(
+                item_field, set(["id", "created_at", "updated_at", "item_id"])
+            )
             new_item_field.item_id = new_item_id
             new_item_fields.append(new_item_field)
 
@@ -159,16 +169,15 @@ class ItemService(CopyableService):
 
     async def update(self, item_node_id: UUID, update_item: UpdateItemInput) -> ItemType | None:
         """Update item's properties along with the fields supplied to it."""
-        item = await self.item_repository.get_by_node_id(item_node_id, selectinload(Item.fields).selectinload(ItemField.template_field))
+        item = await self.item_repository.get_by_node_id(
+            item_node_id, selectinload(Item.fields).selectinload(ItemField.template_field)
+        )
         if not item:
             raise NotFoundError("Item not found", field="Item")
 
-        item_fields_lookup = {
-            field.template_field_id: field
-            for field in item.fields
-        }
+        item_fields_lookup = {field.template_field_id: field for field in item.fields}
 
-        has_children:bool | None = None
+        has_children: bool | None = None
 
         if update_item.node:
             node, has_children = await self.node_util.update_node(item.node, update_item.node)
@@ -188,16 +197,20 @@ class ItemService(CopyableService):
                         await self.item_field_repository.update(item_field)
                 else:
                     # create item field
-                    template_field = await self.template_util.get_template_field_by_id(field.template_field_id)
+                    template_field = await self.template_util.get_template_field_by_id(
+                        field.template_field_id
+                    )
                     if not template_field:
                         raise NotFoundError("Template field not found", field="Template field")
 
                     validated_value = await _validated_value(template_field, field.value)
-                    item_field = item_field_input_to_model(ItemFieldInput(
-                        template_field_id=template_field.id,
-                        item_id=item.id,
-                        value=validated_value
-                    ))
+                    item_field = item_field_input_to_model(
+                        ItemFieldInput(
+                            template_field_id=template_field.id,
+                            item_id=item.id,
+                            value=validated_value,
+                        )
+                    )
                     await self.item_field_repository.create(item_field)
 
         if has_children is None:
@@ -214,18 +227,16 @@ class ItemService(CopyableService):
 
         # get effective groups
         effective_groups = await self.template_util.get_effective_groups(item.template_id)
-        effective_groups_lookup = {
-            group.id: group
-            for group in effective_groups
-        }
+        effective_groups_lookup = {group.id: group for group in effective_groups}
 
         # get effective fields
         effective_fields = await self.template_util.get_effective_fields(item.template_id)
 
-        item_fields = await self.item_field_repository.get_by_item_id(item.id, selectinload(ItemField.template_field))
+        item_fields = await self.item_field_repository.get_by_item_id(
+            item.id, selectinload(ItemField.template_field)
+        )
         item_fields_lookup = {
-            item_field.template_field_id: item_field
-            for item_field in item_fields
+            item_field.template_field_id: item_field for item_field in item_fields
         }
 
         fields_by_group: dict[UUID, list[ItemFieldType]] = defaultdict(list)
@@ -235,21 +246,29 @@ class ItemService(CopyableService):
 
             if not group_id:
                 # ignore since field may never be root item
-                raise ConflictError(f"Template Field {template_field.id} is not assigned to a group")
+                raise ConflictError(
+                    f"Template Field {template_field.id} is not assigned to a group"
+                )
 
             if group_id not in effective_groups_lookup:
-                raise ConflictError(f"TemplateField {template_field.id} belongs to unknown effective group {group_id}")
+                raise ConflictError(
+                    f"TemplateField {template_field.id} belongs to "
+                    f"unknown effective group {group_id}"
+                )
 
             item_field = item_fields_lookup.get(template_field.id)
-            fields_by_group[group_id].append(effective_item_field_to_schema(template_field, item_id, item_field))
+            fields_by_group[group_id].append(
+                effective_item_field_to_schema(template_field, item_id, item_field)
+            )
 
         output: list[ItemFieldGroup] = []
         for group in effective_groups:
             group_fields = fields_by_group.get(group.id, [])
-            output.append(ItemFieldGroup(
-                node=model_to_schema(group, len(group_fields) > 0),
-                fields=group_fields
-            ))
+            output.append(
+                ItemFieldGroup(
+                    node=model_to_schema(group, len(group_fields) > 0), fields=group_fields
+                )
+            )
 
         return output
 
@@ -264,12 +283,8 @@ class ItemService(CopyableService):
         item = item_model[0]
 
         # create new Item object
-        new_item = self.node_util.clone_model_instance(item, set([
-            "id",
-            "created_at",
-            "updated_at",
-            "node_id"
-            ])
+        new_item = self.node_util.clone_model_instance(
+            item, set(["id", "created_at", "updated_at", "node_id"])
         )
 
         # update new node details
@@ -281,23 +296,32 @@ class ItemService(CopyableService):
         # copy all the item fields
         await self._copy_item_fields(item.id, new_item.id)
 
-    async def get_effective_layout(self, template_id: UUID) -> "LayoutType | None":
+    async def get_effective_layout(self, template_id: UUID) -> LayoutType | None:
         layout = await self.template_util.get_effective_layout(template_id)
         if layout is None:
             return None
         return layout_model_to_type(layout)
 
+
 class ItemFieldService:
-    def __init__(self, item_field_repository: ItemFieldRepository, template_field_repository: TemplateFieldRepository):
+    def __init__(
+        self,
+        item_field_repository: ItemFieldRepository,
+        template_field_repository: TemplateFieldRepository,
+    ):
         self.item_field_repository = item_field_repository
         self.template_field_repository = template_field_repository
 
     async def create(self, input: ItemFieldInput) -> ItemFieldType:
         item_field = item_field_input_to_model(input)
 
-        template_field = await self.template_field_repository.get_by_id(item_field.template_field_id)
+        template_field = await self.template_field_repository.get_by_id(
+            item_field.template_field_id
+        )
         if not template_field:
-            template_field = await self.template_field_repository.get_by_node_id(item_field.template_field_id)
+            template_field = await self.template_field_repository.get_by_node_id(
+                item_field.template_field_id
+            )
             if not template_field:
                 raise NotFoundError("Template field not found", field="Template field")
 
@@ -306,7 +330,6 @@ class ItemFieldService:
         item_field = await self.item_field_repository.create(item_field)
         await self.item_field_repository.db.commit()
         return item_field_to_schema(item_field)
-
 
     async def get(self, item_field_id: UUID) -> ItemFieldType | None:
         """Get item field by its ID"""
@@ -327,7 +350,9 @@ class ItemFieldService:
         if not item_field_model:
             return None
 
-        item_field_model.value = await _validated_value(item_field_model.template_field, item_field.value)
+        item_field_model.value = await _validated_value(
+            item_field_model.template_field, item_field.value
+        )
 
         item_field_model = await self.item_field_repository.update(item_field_model)
         await self.item_field_repository.db.commit()

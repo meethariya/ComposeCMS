@@ -1,7 +1,8 @@
+from typing import Any, override
+
 from app.core.exceptions import ValidationError
 
-from .base import StorageType, BaseFieldType, ValidationConfig
-from typing import override, Any
+from .base import BaseFieldType, StorageType, ValidationConfig
 
 
 class CheckboxField(BaseFieldType):

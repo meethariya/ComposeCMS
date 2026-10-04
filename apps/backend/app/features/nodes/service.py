@@ -1,25 +1,25 @@
-from uuid import UUID
 from typing import TYPE_CHECKING, override
+from uuid import UUID
 
 from sqlalchemy.orm import selectinload
 
 from app.core.CopyableService import CopyableService, CopyContext
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.field_types.base import NodeType
-
-from app.features.templates.models import Template, TemplateField
-from app.features.rendering.models import Rendering
-from app.features.placeholder.models import Placeholder
 from app.features.layout.models import Layout
+from app.features.placeholder.models import Placeholder
+from app.features.rendering.models import Rendering
+from app.features.templates.models import Template, TemplateField
 
-from .models import Node
-from .util import NodeUtil
-from .repository import NodeRepository
 from .graphql import CreateNodeInput, NodeTypeType, UpdateNodeInput
-from .mapper import model_to_schema, create_input_to_model
+from .mapper import create_input_to_model, model_to_schema
+from .models import Node
+from .repository import NodeRepository
+from .util import NodeUtil
 
 if TYPE_CHECKING:
     from .models import Node
+
 
 class NodeService(CopyableService):
     node_types = frozenset({NodeType.FOLDER})
@@ -46,7 +46,7 @@ class NodeService(CopyableService):
             default_field_type_id = all_field_types[0].id
             other_obj = TemplateField(
                 field_type_id=default_field_type_id,
-                node = node_model,
+                node=node_model,
                 source=None,
                 default_value=None,
                 is_shared=None,
@@ -56,15 +56,12 @@ class NodeService(CopyableService):
                 max_length=None,
                 min_length=None,
                 max_value=None,
-                min_value=None
+                min_value=None,
             )
         elif node_model.node_type == NodeType.RENDERING:
-            component_name = node_model.name.replace("-","_").strip()
+            component_name = node_model.name.replace("-", "_").strip()
             await self.node_util.validate_rendering_name(component_name)
-            other_obj = Rendering(
-                node=node_model,
-                component_name=component_name
-            )
+            other_obj = Rendering(node=node_model, component_name=component_name)
         elif node_model.node_type == NodeType.PLACEHOLDER:
             await self.node_util.validate_placeholder_key(node_model.name)
             other_obj = Placeholder(
@@ -113,7 +110,9 @@ class NodeService(CopyableService):
         if not model:
             return None
 
-        node_model, has_children = await self.node_util.update_node(model.node, input, model.has_children)
+        node_model, has_children = await self.node_util.update_node(
+            model.node, input, model.has_children
+        )
 
         await self.node_repository.db.commit()
         return model_to_schema(node_model, has_children)

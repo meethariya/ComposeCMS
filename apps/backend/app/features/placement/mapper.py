@@ -1,5 +1,6 @@
-from .models import Placement
 from .graphql import PlacementType
+from .models import Placement
+
 
 def placement_model_to_type(placement: Placement) -> PlacementType:
     return PlacementType(
@@ -11,5 +12,5 @@ def placement_model_to_type(placement: Placement) -> PlacementType:
         sort_order=placement.sort_order,
         params=placement.params,
         created_at=placement.created_at,
-        updated_at=placement.updated_at
+        updated_at=placement.updated_at,
     )

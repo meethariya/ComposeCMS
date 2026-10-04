@@ -1,8 +1,9 @@
+from datetime import date
+from typing import Any, override
+
 from app.core.exceptions import ValidationError
 
-from datetime import date
-from .base import StorageType, BaseFieldType, ValidationConfig
-from typing import override, Any
+from .base import BaseFieldType, StorageType, ValidationConfig
 
 
 class DateField(BaseFieldType):
@@ -17,6 +18,7 @@ class DateField(BaseFieldType):
         if isinstance(value, date) and not isinstance(value, (str, bytes)):
             # datetime.date is acceptable, but ensure it's not a datetime.datetime
             from datetime import datetime
+
             if isinstance(value, datetime):
                 raise ValidationError("Expected a date without time component.")
             return value.isoformat()
@@ -25,7 +27,7 @@ class DateField(BaseFieldType):
             try:
                 parsed = date.fromisoformat(value)
                 return parsed.isoformat()
-            except Exception:
-                raise ValidationError("String is not a valid ISO date (YYYY-MM-DD).")
+            except Exception as err:
+                raise ValidationError("String is not a valid ISO date (YYYY-MM-DD).") from err
 
         raise ValidationError("Expected a date or ISO date string for date field.")

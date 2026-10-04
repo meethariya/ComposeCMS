@@ -1,19 +1,21 @@
 import time
 from typing import override
-import cloudinary
 from uuid import UUID
 
-from app.core.config import settings
-from app.core.field_types.base import NodeType
-from app.core.exceptions import ConflictError, NotFoundError
-from app.core.CopyableService import CopyableService, CopyContext
-from app.features.nodes.util import NodeUtil
-from app.features.nodes.mapper import create_input_to_model
+import cloudinary
 
-from .models import Media
-from .graphql import MediaType, UpdateMediaInput, UploadSignature, CreateMediaInput
-from .repository import MediaRepository
+from app.core.config import settings
+from app.core.CopyableService import CopyableService, CopyContext
+from app.core.exceptions import ConflictError, NotFoundError
+from app.core.field_types.base import NodeType
+from app.features.nodes.mapper import create_input_to_model
+from app.features.nodes.util import NodeUtil
+
+from .graphql import CreateMediaInput, MediaType, UpdateMediaInput, UploadSignature
 from .mapper import media_model_to_type
+from .models import Media
+from .repository import MediaRepository
+
 
 class MediaService(CopyableService):
     node_types = frozenset({NodeType.MEDIA})
@@ -97,11 +99,11 @@ class MediaService(CopyableService):
 
         media_model = Media(
             node=node,
-            node_id = node.id,
+            node_id=node.id,
             asset_id=input.asset_id,
             public_id=input.public_id,
             secure_url=input.secure_url,
-            version=input.version
+            version=input.version,
         )
 
         media_model = await self.media_repository.create(media_model)
@@ -189,12 +191,8 @@ class MediaService(CopyableService):
             raise NotFoundError("Media not found", field="Media")
 
         # create new Media object
-        new_media = self.node_util.clone_model_instance(media_model, set([
-            "id",
-            "created_at",
-            "updated_at",
-            "node_id"
-            ])
+        new_media = self.node_util.clone_model_instance(
+            media_model, set(["id", "created_at", "updated_at", "node_id"])
         )
 
         # update new node details

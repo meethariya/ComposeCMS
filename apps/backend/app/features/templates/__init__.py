@@ -1,10 +1,7 @@
 from .models import Template, TemplateField
-
-from .resolvers import TemplateQuery, TemplateMutation, TemplateFieldQuery, TemplateFieldMutation
-
-from .service import TemplateService, TemplateFieldService, TemplateFieldGroupService
-
-from .repository import TemplateRepository, TemplateFieldRepository
+from .repository import TemplateFieldRepository, TemplateRepository
+from .resolvers import TemplateFieldMutation, TemplateFieldQuery, TemplateMutation, TemplateQuery
+from .service import TemplateFieldGroupService, TemplateFieldService, TemplateService
 
 __all__ = [
     "Template",

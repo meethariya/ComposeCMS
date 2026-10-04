@@ -1,11 +1,14 @@
 from uuid import UUID
-from sqlalchemy import delete, exists, select
-from sqlalchemy.sql.base import ExecutableOption
+
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
+from sqlalchemy.sql.base import ExecutableOption
 
 from app.db import BaseRepository
+
 from .models import Layout, LayoutPlaceholder
+
 
 class LayoutRepository(BaseRepository[Layout]):
     def __init__(self, db: AsyncSession):
@@ -40,11 +43,9 @@ class LayoutRepository(BaseRepository[Layout]):
         await self.db.execute(stmt)
 
         # add new ones
-        self.db.add_all([
-            LayoutPlaceholder(
-                layout_id=layout_id,
-                placeholder_id=p_id,
-                sort_order = index
-            )
-            for index, p_id in enumerate(placeholder_ids)
-        ])
+        self.db.add_all(
+            [
+                LayoutPlaceholder(layout_id=layout_id, placeholder_id=p_id, sort_order=index)
+                for index, p_id in enumerate(placeholder_ids)
+            ]
+        )

@@ -1,6 +1,6 @@
 import asyncio
 import posixpath
-from typing import TYPE_CHECKING, Any, Type, Set, TypeVar, Tuple
+from typing import TYPE_CHECKING, Any, TypeVar
 from uuid import UUID
 
 from cloudinary import uploader
@@ -13,26 +13,27 @@ from app.core.field_types.base import NodeType
 from app.core.validators import validate_rendering_name
 
 from .graphql import UpdateNodeInput
-from .repository import NodeQueryResult, NodeRepository
 from .models import Node
+from .repository import NodeQueryResult, NodeRepository
 
 if TYPE_CHECKING:
     from app.features.field_types.repository import FieldTypeRepository
     from app.features.media.repository import MediaRepository
-    from app.features.rendering.repository import RenderingRepository
     from app.features.placeholder.repository import PlaceholderRepository
+    from app.features.rendering.repository import RenderingRepository
 
 T = TypeVar("T")
 
+
 class NodeUtil:
     def __init__(
-            self,
-            node_repository: NodeRepository,
-            field_type_repository: "FieldTypeRepository",
-            media_repository: "MediaRepository",
-            rendering_repository: "RenderingRepository",
-            placeholder_repository: "PlaceholderRepository"
-        ):
+        self,
+        node_repository: NodeRepository,
+        field_type_repository: FieldTypeRepository,
+        media_repository: MediaRepository,
+        rendering_repository: RenderingRepository,
+        placeholder_repository: PlaceholderRepository,
+    ):
         self.node_repository = node_repository
         self.field_type_repository = field_type_repository
         self.media_repository = media_repository
@@ -46,16 +47,16 @@ class NodeUtil:
             NodeType.MEDIA: {NodeType.FOLDER},
             NodeType.RENDERING: {NodeType.FOLDER},
             NodeType.PLACEHOLDER: {NodeType.FOLDER},
-            NodeType.LAYOUT: {NodeType.FOLDER}
+            NodeType.LAYOUT: {NodeType.FOLDER},
         }
 
     @classmethod
-    def clone_model_instance(cls, instance: T, exclude_fields: Set[str]) -> T:
+    def clone_model_instance(cls, instance: T, exclude_fields: set[str]) -> T:
         """Clones a flat SQLAlchemy 2.0 object, automatically skipping IDs,
 
         internal states, and any nested relationships.
         """
-        model_class: Type[T] = instance.__class__
+        model_class: type[T] = instance.__class__
         mapper = inspect(model_class)
 
         if instance is None or mapper is None:
@@ -114,15 +115,20 @@ class NodeUtil:
         for descendant in descendants:
             descendant.node.path = descendant.node.path.replace(old_path, new_path, 1)
 
-    async def create_node(self, node:Node) -> Node:
+    async def create_node(self, node: Node) -> Node:
 
         # validate node type with parent
         parent_node: Node | None = None
         if node.parent_id:
             parent_node = await self.node_repository.get_by_id(node.parent_id)
 
-        if not self.validate_parent_for_child(node.node_type, parent_node.node_type if parent_node else None):
-            raise ConflictError(f"{node.node_type} cannot be created under {parent_node.node_type if parent_node else 'None'}")
+        if not self.validate_parent_for_child(
+            node.node_type, parent_node.node_type if parent_node else None
+        ):
+            raise ConflictError(
+                f"{node.node_type} cannot be created under "
+                f"{parent_node.node_type if parent_node else 'None'}"
+            )
 
         # validate name
         validate_node_name(node.name)
@@ -135,12 +141,12 @@ class NodeUtil:
 
         return node
 
-    async def get_by_id(self, id: UUID) -> Tuple[Node, bool] | None:
+    async def get_by_id(self, id: UUID) -> tuple[Node, bool] | None:
         """Returns the node and has_children with the given ID, or None if it doesn't exist."""
         model = await self.node_repository.get_by_id_with_has_children(id)
         return (model.node, model.has_children) if model else None
 
-    async def get_by_path(self, path: str) -> Tuple[Node, bool] | None:
+    async def get_by_path(self, path: str) -> tuple[Node, bool] | None:
         """Returns the node and has_children with the given path, or None if it doesn't exist"""
         model = await self.node_repository.get_by_path(path)
         return (model.node, model.has_children) if model else None
@@ -149,12 +155,14 @@ class NodeUtil:
         """Returns the node and has_children with the given path, or None if it doesn't exist"""
         return await self.node_repository.get_by_paths(paths)
 
-    async def get_children(self, id: UUID) -> list[Tuple[Node, bool]]:
+    async def get_children(self, id: UUID) -> list[tuple[Node, bool]]:
         """Returns the children of the given node."""
         models = await self.node_repository.get_children(id)
         return [(model.node, model.has_children) for model in models]
 
-    async def update_node(self, node_model: Node, node_input: UpdateNodeInput, has_children: bool | None = None) -> Tuple[Node, bool]:
+    async def update_node(
+        self, node_model: Node, node_input: UpdateNodeInput, has_children: bool | None = None
+    ) -> tuple[Node, bool]:
         """Updates a node, changes path of the node and it's descendants if required."""
 
         # update name and path if name has changed
@@ -193,7 +201,8 @@ class NodeUtil:
             )
             if result.get("result") not in {"ok", "not found"}:
                 raise ConflictError(
-                    f"Cloudinary asset could not be deleted: {result.get('result', 'unknown error')}"
+                    "Cloudinary asset could not be deleted: "
+                    f"{result.get('result', 'unknown error')}"
                 )
 
         await self.node_repository.delete(node)
@@ -236,17 +245,17 @@ class NodeUtil:
 
     async def determine_name(self, name: str, parent_id: UUID) -> str:
         """
-        Iteratively checks for names. If name is unavailable, prefixes with `copy-of` to the existing name.
+        If a name is unavailable, prefix it with `copy-of`.
         If that's also unavailable then starts adding suffix from 1 to 20, before raising an Error.
-        Example. item_name: author. Iteratively assigns `copy-of-author, copy-of-author-1, copy-of-author-2, ...
-        copy-of-author-20`
+        Example for `author`: `copy-of-author`, then `copy-of-author-1` through
+        `copy-of-author-20`.
         """
         if await self.node_repository.is_name_available(parent_id, name):
             return name
 
         i = 0
-        while(True):
-            if i>=20:
+        while True:
+            if i >= 20:
                 raise ConflictError("Please rename few items under the parent before copying.")
             new_name = f"copy-of-{name}"
             if i != 0:

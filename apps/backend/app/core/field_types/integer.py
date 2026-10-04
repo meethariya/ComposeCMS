@@ -1,8 +1,10 @@
+import re
+from typing import Any, override
+
 from app.core.exceptions import ValidationError
 
-import re
-from .base import StorageType, BaseFieldType, ValidationConfig
-from typing import override, Any
+from .base import BaseFieldType, StorageType, ValidationConfig
+
 
 class IntegerField(BaseFieldType):
     storage_type = StorageType.INTEGER
@@ -17,10 +19,14 @@ class IntegerField(BaseFieldType):
             raise ValidationError("Expected an integer.")
 
         if config.min_value is not None and value < config.min_value:
-            raise ValidationError(f"Value {value} is less than the minimum allowed value {config.min_value}.")
+            raise ValidationError(
+                f"Value {value} is less than the minimum allowed value {config.min_value}."
+            )
 
         if config.max_value is not None and value > config.max_value:
-            raise ValidationError(f"Value {value} is greater than the maximum allowed value {config.max_value}.")
+            raise ValidationError(
+                f"Value {value} is greater than the maximum allowed value {config.max_value}."
+            )
 
         if config.regex is not None:
             if not re.match(config.regex, str(value)):

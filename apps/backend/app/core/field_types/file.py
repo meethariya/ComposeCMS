@@ -1,8 +1,11 @@
+from typing import Any, override
+
+from pydantic import BaseModel, HttpUrl
+from pydantic import ValidationError as PydanticValidationError
+
 from app.core.exceptions import ValidationError
 
-from .base import StorageType, BaseFieldType, ValidationConfig
-from typing import override, Any
-from pydantic import BaseModel, HttpUrl, ValidationError as PydanticValidationError
+from .base import BaseFieldType, StorageType, ValidationConfig
 
 
 class FileValue(BaseModel):
@@ -27,7 +30,7 @@ class FileField(BaseFieldType):
         try:
             file_value = FileValue.model_validate(value, strict=True, extra="forbid", by_name=True)
         except PydanticValidationError as e:
-            raise ValidationError(f"Invalid file value: {e}", field="file")
+            raise ValidationError(f"Invalid file value: {e}", field="file") from e
 
         if not file_value.filename or file_value.filename.strip() == "":
             raise ValidationError("Filename is required for file field.")

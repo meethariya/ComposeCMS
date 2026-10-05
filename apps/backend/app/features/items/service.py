@@ -265,18 +265,21 @@ class ItemFieldService:
         self.template_field_repository = template_field_repository
 
     async def create(self, input: ItemFieldInput) -> ItemFieldType:
-        item_field = item_field_input_to_model(input)
-
-        template_field = await self.template_field_repository.get_by_id(
-            item_field.template_field_id
-        )
+        template_field = await self.template_field_repository.get_by_id(input.template_field_id)
         if not template_field:
             template_field = await self.template_field_repository.get_by_node_id(
-                item_field.template_field_id
+                input.template_field_id
             )
             if not template_field:
                 raise NotFoundError("Template field not found", field="Template field")
 
+        item_field = item_field_input_to_model(
+            ItemFieldInput(
+                item_id=input.item_id,
+                template_field_id=template_field.id,
+                value=input.value,
+            )
+        )
         item_field.value = await _validated_value(template_field, item_field.value)
 
         item_field = await self.item_field_repository.create(item_field)

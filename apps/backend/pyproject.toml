@@ -12,7 +12,7 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "strawberry-graphql[fastapi,cli]",
-    "sqlalchemy",
+    "sqlalchemy[asyncio]",
     "psycopg[binary]",
     "asyncpg",
     "alembic",

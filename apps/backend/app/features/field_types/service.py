@@ -2,6 +2,7 @@ from uuid import UUID
 
 from strawberry import UNSET
 
+from app.core.exceptions import ValidationError
 from app.core.validators import validate_node_name
 
 from .graphql import CreateFieldTypeInput, FieldTypeType, UpdateFieldTypeInput
@@ -16,6 +17,10 @@ class FieldTypeService:
     async def create(self, input: CreateFieldTypeInput) -> FieldTypeType:
 
         field_type = create_field_type_to_model(input)
+        name = field_type.name.strip()
+        if len(name) > 50:
+            raise ValidationError("Name must be 50 characters or fewer.")
+        field_type.name = validate_node_name(name)
         saved_field_type = await self.repository.create(field_type)
         await self.repository.db.commit()
         return field_type_to_schema(saved_field_type)
@@ -41,7 +46,10 @@ class FieldTypeService:
             return None
 
         if input.name is not UNSET and input.name is not None:
-            field_type.name = validate_node_name(input.name)
+            name = input.name.strip()
+            if len(name) > 50:
+                raise ValidationError("Name must be 50 characters or fewer.")
+            field_type.name = validate_node_name(name)
 
         if input.display_name is not UNSET:
             field_type.display_name = input.display_name or field_type.name

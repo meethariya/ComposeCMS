@@ -27,7 +27,8 @@ class LayoutRepository(BaseRepository[Layout]):
             .where(self.model.id.in_(Layout_ids))
             .options(joinedload(self.model.node))
         )
-        return list(result.scalars().unique().all())
+        layouts_by_id = {layout.id: layout for layout in result.scalars().unique().all()}
+        return [layouts_by_id[id] for id in Layout_ids if id in layouts_by_id]
 
     async def get_by_node_ids(self, Layout_node_ids: list[UUID]) -> list[Layout]:
         result = await self.db.execute(
@@ -35,7 +36,12 @@ class LayoutRepository(BaseRepository[Layout]):
             .where(self.model.node_id.in_(Layout_node_ids))
             .options(joinedload(self.model.node))
         )
-        return list(result.scalars().unique().all())
+        layouts_by_node_id = {layout.node_id: layout for layout in result.scalars().unique().all()}
+        return [
+            layouts_by_node_id[node_id]
+            for node_id in Layout_node_ids
+            if node_id in layouts_by_node_id
+        ]
 
     async def replace_placeholders(self, layout_id: UUID, placeholder_ids: list[UUID]) -> None:
         # remove all placeholders

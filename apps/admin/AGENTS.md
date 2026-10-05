@@ -189,6 +189,13 @@ npm run start
 
 Use the command relevant to the change. Do not claim a build or lint passes unless it was actually executed.
 
+## Testing
+
+- There is currently no established frontend automated test suite in the repository.
+- Do not claim frontend tests pass unless actual tests exist and were executed.
+- If a frontend testing framework is introduced later, keep tests close to the affected UI behavior and prefer the project's existing tooling and scripts over ad hoc runner commands.
+- Until an admin test suite exists, validate UI changes by running the app and checking the affected workflow in-browser.
+
 ## Verification
 
 - There is currently no established frontend automated test suite in the repository.

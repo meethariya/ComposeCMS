@@ -49,10 +49,26 @@ When adding or changing a Node type, inspect all existing Node-type registration
 - Do not claim something works merely because the code looks correct.
 - Report what was actually executed and what was only inspected.
 - Before completing work that changes Python files under `apps/backend/app/`, run
-  the backend Ruff sequence documented in `apps/backend/Agents.md` from
+  the backend Ruff sequence documented in `apps/backend/AGENTS.md` from
   `apps/backend/`.
-- The repository currently does not contain a pytest test suite. Do not claim automated backend tests pass unless a test suite has actually been added and executed.
-- Manual GraphQL/Postman verification is currently an accepted verification path for backend behavior.
+- Backend automated tests are currently pytest-based and live under `apps/backend/tests/`.
+  Run the relevant suite before declaring backend behavior complete, for example:
+
+```bash
+cd apps/backend
+pytest tests/features/nodes
+pytest tests/features/templates
+pytest
+```
+
+- For coverage, use:
+
+```bash
+cd apps/backend
+pytest --cov=app --cov-branch --cov-report=term-missing --cov-report=html
+```
+
+- Manual GraphQL/Postman verification remains an accepted fallback when the affected behavior is not yet covered by the automated suite.
 - Check migrations, generated types, lint/build output, and runtime behavior when they are relevant to the change.
 - Before finishing, inspect the resulting diff and identify any unverified behavior.
 

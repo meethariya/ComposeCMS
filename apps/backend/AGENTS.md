@@ -157,9 +157,38 @@ Run from `apps/backend` unless stated otherwise:
 ```bash
 uvicorn app.main:app --reload
 alembic upgrade head
+pytest
+pytest tests/features/nodes
+pytest --cov=app --cov-branch --cov-report=term-missing --cov-report=html
 ```
 
 From the repository root, the development seeder is currently invoked through the backend package/module structure used by the project.
+
+## Testing
+
+The backend test suite uses pytest and lives under:
+
+```text
+apps/backend/tests/
+```
+
+Prefer the smallest relevant test selection for the change, then widen scope as needed:
+
+```bash
+cd apps/backend
+pytest tests/features/nodes
+pytest tests/features/templates
+pytest
+```
+
+For coverage, use:
+
+```bash
+cd apps/backend
+pytest --cov=app --cov-branch --cov-report=term-missing --cov-report=html
+```
+
+When adding or changing behavior, keep tests close to the affected feature and follow the existing `conftest.py` patterns. Do not claim backend tests pass unless the relevant pytest command was actually executed.
 
 ## Verification
 
@@ -178,8 +207,7 @@ Review any changes made by `ruff check --fix` and `ruff format`; do not keep
 unrelated edits. The final `ruff check app` must pass. If Ruff cannot be run,
 report the blocker and do not claim the lint verification is complete.
 
-- There is currently no pytest suite in the repository.
-- Do not invent automated test results.
+- Run the relevant pytest command(s) before concluding backend behavior is correct.
 - For backend behavior without automated coverage, use focused GraphQL/Postman verification.
 - For database changes, verify the migration and resulting schema.
 - For mutations, check success and relevant validation/error paths.

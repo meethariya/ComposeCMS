@@ -103,14 +103,15 @@ class LayoutService(CopyableService):
             placeholder_ids = input.placeholder_ids
             if placeholder_ids is not None and len(placeholder_ids) != 0:
                 placeholders = await self.placeholder_repository.get_by_ids(placeholder_ids)
-                if len(placeholders) == 0:
+                if len(placeholders) != len(placeholder_ids):
                     placeholders = await self.placeholder_repository.get_by_node_ids(
                         placeholder_ids
                     )
+                    if len(placeholders) != len(placeholder_ids):
+                        raise NotFoundError(
+                            "Invalid placeholder IDs provided.", field="Placeholders"
+                        )
                     placeholder_ids = list(map(lambda p: p.id, placeholders))
-
-                if len(placeholder_ids) != len(placeholders):
-                    raise NotFoundError("Invalid placeholder IDs provided.", field="Placeholders")
 
             await self.layout_repository.replace_placeholders(
                 layout.id, placeholder_ids if placeholder_ids is not None else []

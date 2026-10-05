@@ -45,21 +45,35 @@ class PlaceholderRepository(BaseRepository[Placeholder]):
             ]
         )
 
-    async def get_by_ids(self, rendering_ids: list[UUID]) -> list[Placeholder]:
+    async def get_by_ids(self, placeholder_ids: list[UUID]) -> list[Placeholder]:
         result = await self.db.execute(
             select(self.model)
-            .where(self.model.id.in_(rendering_ids))
+            .where(self.model.id.in_(placeholder_ids))
             .options(joinedload(self.model.node))
         )
-        return list(result.scalars().unique().all())
+        placeholders_by_id = {
+            placeholder.id: placeholder for placeholder in result.scalars().unique().all()
+        }
+        return [
+            placeholders_by_id[placeholder_id]
+            for placeholder_id in placeholder_ids
+            if placeholder_id in placeholders_by_id
+        ]
 
-    async def get_by_node_ids(self, rendering_node_ids: list[UUID]) -> list[Placeholder]:
+    async def get_by_node_ids(self, placeholder_node_ids: list[UUID]) -> list[Placeholder]:
         result = await self.db.execute(
             select(self.model)
-            .where(self.model.node_id.in_(rendering_node_ids))
+            .where(self.model.node_id.in_(placeholder_node_ids))
             .options(joinedload(self.model.node))
         )
-        return list(result.scalars().unique().all())
+        placeholders_by_node_id = {
+            placeholder.node_id: placeholder for placeholder in result.scalars().unique().all()
+        }
+        return [
+            placeholders_by_node_id[node_id]
+            for node_id in placeholder_node_ids
+            if node_id in placeholders_by_node_id
+        ]
 
     async def get_by_key(self, key: str, *options: ExecutableOption) -> Placeholder | None:
         stmt = select(self.model).where(self.model.key == key)

@@ -23,9 +23,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest", "pytest-asyncio", "httpx"]
+test = ["pytest", "pytest-asyncio", "pytest-cov", "httpx"]
 
-dev = ["pytest", "pytest-asyncio", "httpx", "ruff"]
+dev = ["pytest", "pytest-asyncio", "pytest-cov", "httpx", "ruff"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]

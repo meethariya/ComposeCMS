@@ -8,3 +8,6 @@ __pycache__/
 
 # PyInstaller
 *.egg-info/
+
+# testing
+.coverage

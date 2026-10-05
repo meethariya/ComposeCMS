@@ -12,6 +12,8 @@ logger = logging.getLogger(__name__)
 
 """
 To export schema: strawberry export-schema app.main:schema --output schema.graphql
+To export coverage:
+python -m pytest --cov=app --cov-branch --cov-report=term-missing --cov-report=html
 
 To add a new nodeType:
 1. app/core/field_types/base.py

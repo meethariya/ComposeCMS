@@ -127,8 +127,12 @@ class TemplateService(CopyableService):
             else:
                 base_templates = await self.repository.get_by_ids(requested_base_template_ids)
                 if len(base_templates) == len(requested_base_template_ids):
+                    templates_by_id = {
+                        base_template.id: base_template for base_template in base_templates
+                    }
                     resolved_base_template_ids = [
-                        base_template.id for base_template in base_templates
+                        templates_by_id[base_template_id].id
+                        for base_template_id in requested_base_template_ids
                     ]
                 else:
                     base_templates = await self.repository.get_by_node_ids(
@@ -138,8 +142,12 @@ class TemplateService(CopyableService):
                         raise NotFoundError(
                             "Invalid base template ID provided.", field="Base template"
                         )
+                    templates_by_node_id = {
+                        base_template.node_id: base_template for base_template in base_templates
+                    }
                     resolved_base_template_ids = [
-                        base_template.id for base_template in base_templates
+                        templates_by_node_id[base_template_node_id].id
+                        for base_template_node_id in requested_base_template_ids
                     ]
 
                 if await self.repository.has_inheritance_cycle(
@@ -309,7 +317,11 @@ class TemplateService(CopyableService):
         fields = await self.util.template_field_repository.get_all_by_node_ids(
             [field[0].id for field in field_node_ids]
         )
-        return [template_field_to_schema(field, False) for field in fields]
+        fields_by_node_id = {field.node_id: field for field in fields}
+        ordered_fields = [
+            fields_by_node_id[node.id] for node, _ in field_node_ids if node.id in fields_by_node_id
+        ]
+        return [template_field_to_schema(field, False) for field in ordered_fields]
 
     @override
     async def copy(self, context: CopyContext) -> None:

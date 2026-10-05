@@ -12,13 +12,40 @@ if (-not (Test-Path ".venv\Scripts\python.exe")) {
 }
 
 & .venv\Scripts\python.exe -m pip install --upgrade pip
-& .venv\Scripts\python.exe -m pip install -e "apps\backend[dev]"
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to upgrade pip."
+}
 
-Copy-Item ".env.test" "apps\backend\.env.test" -Force
+& .venv\Scripts\python.exe -m pip install -e "apps\backend[dev]"
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to install backend dependencies."
+}
+
+$sourceEnv = ".env.test"
+$targetEnv = "apps\backend\.env.test"
+
+if (-not (Test-Path $sourceEnv -PathType Leaf)) {
+    throw "Required file '$sourceEnv' does not exist."
+}
+
+Copy-Item $sourceEnv $targetEnv -Force -ErrorAction Stop
+
+if (-not (Test-Path $targetEnv -PathType Leaf)) {
+    throw "Failed to copy '$sourceEnv' to '$targetEnv'."
+}
+
+Write-Host "Copied .env.test to apps\backend\.env.test"
 
 Push-Location apps\admin
-npm ci
-Pop-Location'''
+try {
+    npm ci
+    if ($LASTEXITCODE -ne 0) {
+        throw "npm ci failed."
+    }
+}
+finally {
+    Pop-Location
+}'''
 
 [[actions]]
 name = "Backend Ruff"

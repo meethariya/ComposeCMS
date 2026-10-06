@@ -82,3 +82,12 @@ export const GET_ITEM_METADATA = gql`
   }
   ${NODE_METADATA}
 `;
+
+export const GET_ITEM_PRESENTATION = gql`
+  query GetItemPresentation($nodeId: UUID!) {
+    item(nodeId: $nodeId) {
+      id
+      presentation
+    }
+  }
+`;

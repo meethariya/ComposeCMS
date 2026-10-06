@@ -95,6 +95,14 @@ export type GetItemMetaDataQuery = {
   } | null;
 };
 
+export type GetItemPresentationQueryVariables = Exact<{
+  nodeId: string;
+}>;
+
+export type GetItemPresentationQuery = {
+  item: { __typename: 'Item'; id: string; presentation: Types.Presentation | null } | null;
+};
+
 export const GetItemByIdDocument = {
   kind: 'Document',
   definitions: [
@@ -368,3 +376,46 @@ export const GetItemMetaDataDocument = {
     },
   ],
 } as unknown as DocumentNode<GetItemMetaDataQuery, GetItemMetaDataQueryVariables>;
+export const GetItemPresentationDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetItemPresentation' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'nodeId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'item' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'nodeId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'nodeId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'presentation' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetItemPresentationQuery, GetItemPresentationQueryVariables>;

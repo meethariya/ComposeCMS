@@ -7,21 +7,23 @@ const config: CodegenConfig = {
 
   schema: graphqlUrl,
 
-  documents: ['src/**/*.{ts,tsx}'],
+  documents: ['src/**/*.{ts,tsx}', '!src/**/*.generated.{ts,tsx}', '!src/types/**'],
 
   ignoreNoDocuments: true,
 
   generates: {
     './src/types/__generated__/graphql.ts': {
-      plugins: ['typescript-operations'],
+      plugins: ['typescript'],
       config: {
         nonOptionalTypename: true,
         skipTypeNameForRoot: true,
         defaultScalarType: 'unknown',
+        enumsAsTypes: true,
         scalars: {
           UUID: 'string',
           DateTime: 'string',
           JSON: 'JSON',
+          PresentationJSON: 'Presentation',
         },
       },
     },
@@ -40,6 +42,7 @@ const config: CodegenConfig = {
           UUID: 'string',
           DateTime: 'string',
           JSON: 'JSON',
+          PresentationJSON: 'Types.Presentation',
         },
       },
     },

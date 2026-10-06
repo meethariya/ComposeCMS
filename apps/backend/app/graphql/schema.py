@@ -1,4 +1,5 @@
 import strawberry
+from strawberry.schema.config import StrawberryConfig
 
 from app.features.field_types import FieldTypeMutation, FieldTypeQuery
 from app.features.items import ItemFieldMutation, ItemFieldQuery, ItemMutation, ItemQuery
@@ -7,6 +8,11 @@ from app.features.media import MediaMutation, MediaQuery
 from app.features.nodes import NodeMutation, NodeQuery
 from app.features.placeholder.resolvers import PlaceholderMutation, PlaceholderQuery
 from app.features.placement.resolvers import PlacementMutation, PlacementQuery
+from app.features.presentation.graphql import (
+    Presentation,
+    PresentationJSON,
+    presentation_json_scalar,
+)
 from app.features.rendering.resolvers import RenderingMutation, RenderingQuery
 from app.features.templates import (
     TemplateFieldMutation,
@@ -50,4 +56,13 @@ class Mutation(
     pass
 
 
-schema = strawberry.Schema(query=Query, mutation=Mutation)
+schema = strawberry.Schema(
+    query=Query,
+    mutation=Mutation,
+    types=[Presentation],
+    config=StrawberryConfig(
+        scalar_map={
+            PresentationJSON: presentation_json_scalar,
+        },
+    ),
+)

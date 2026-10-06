@@ -5,7 +5,6 @@ from uuid import UUID
 import strawberry
 from strawberry.types import Info
 
-from app.core import ValidatedName
 from app.core.field_types import NodeType
 
 if TYPE_CHECKING:
@@ -48,7 +47,7 @@ class NodeTypeType:
 class CreateNodeInput:
     """Input type for creating a Node"""
 
-    name: ValidatedName
+    name: str
     display_name: str | None = strawberry.UNSET
     description: str | None = strawberry.UNSET
     sort_order: int | None = strawberry.UNSET
@@ -60,7 +59,7 @@ class CreateNodeInput:
 class UpdateNodeInput:
     """Input type for updating a Node"""
 
-    name: ValidatedName | None = strawberry.UNSET
+    name: str | None = strawberry.UNSET
     display_name: str | None = strawberry.UNSET
     description: str | None = strawberry.UNSET
     sort_order: int | None = strawberry.UNSET

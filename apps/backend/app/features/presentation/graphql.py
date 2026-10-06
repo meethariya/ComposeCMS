@@ -1,7 +1,8 @@
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, NewType
 from uuid import UUID
 
 import strawberry
+from fastapi.encoders import jsonable_encoder
 from strawberry.scalars import JSON
 
 if TYPE_CHECKING:
@@ -77,3 +78,13 @@ class Presentation:
     context: PresentationContext
     route: PresentationRoute
     placeholders: list["PresentationPlaceholder"]
+
+
+PresentationJSON = NewType("PresentationJSON", Presentation)
+
+presentation_json_scalar = strawberry.scalar(
+    name="PresentationJSON",
+    description="Complete presentation document.",
+    serialize=jsonable_encoder,
+    parse_value=lambda value: value,
+)

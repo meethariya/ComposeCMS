@@ -87,7 +87,7 @@ type Item {
   template: Template!
   groups: [ItemFieldGroup!]!
   layout: Layout
-  presentation: JSON
+  presentation: PresentationJSON
 }
 
 type ItemField {
@@ -244,6 +244,70 @@ enum PlacementPosition {
   FIRST
   LAST
   AFTER
+}
+
+type Presentation {
+  context: PresentationContext!
+  route: PresentationRoute!
+  placeholders: [PresentationPlaceholder!]!
+}
+
+type PresentationContext {
+  id: UUID!
+  groups: [PresentationGroup!]!
+}
+
+type PresentationField {
+  id: UUID!
+  name: String!
+  displayName: String!
+  fieldType: FieldType!
+  value: JSON
+}
+
+type PresentationGroup {
+  id: UUID!
+  name: String!
+  displayName: String!
+  fields: [PresentationField!]!
+}
+
+"""Complete presentation document."""
+scalar PresentationJSON
+
+type PresentationPlaceholder {
+  id: UUID!
+  key: String!
+  placements: [PresentationPlacement!]!
+}
+
+type PresentationPlacement {
+  id: UUID!
+  rendering: PresentationRendering!
+  datasource: PresentationPlacementDatasource
+  params: JSON
+  placeholders: [PresentationPlaceholder!]!
+}
+
+type PresentationPlacementDatasource {
+  id: UUID!
+  nodeId: UUID!
+  groups: [PresentationGroup!]!
+}
+
+type PresentationRendering {
+  id: UUID!
+  nodeId: UUID!
+  componentName: String!
+  datasourceTemplateId: UUID
+  parametersTemplateId: UUID
+}
+
+type PresentationRoute {
+  id: UUID!
+  name: String!
+  path: String!
+  displayName: String!
 }
 
 type Query {

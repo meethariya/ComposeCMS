@@ -1,27 +1,414 @@
-/** Internal type. DO NOT USE DIRECTLY. */
-type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
-/** Internal type. DO NOT USE DIRECTLY. */
-export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
-export type CreateMediaInput = {
-  assetId: string;
+export type Maybe<T> = T | null;
+export type InputMaybe<T> = Maybe<T>;
+/** All built-in and custom scalars, mapped to their actual values */
+export type Scalars = {
+  ID: { input: string; output: string; }
+  String: { input: string; output: string; }
+  Boolean: { input: boolean; output: boolean; }
+  Int: { input: number; output: number; }
+  Float: { input: number; output: number; }
+  DateTime: { input: string; output: string; }
+  JSON: { input: JSON; output: JSON; }
+  PresentationJSON: { input: Presentation; output: Presentation; }
+  UUID: { input: string; output: string; }
+};
+
+export type CopyPlacementInput = {
+  itemId: Scalars['UUID']['input'];
+  order: PlacementOrder;
+  placeholderKey: Scalars['String']['input'];
+};
+
+export type CreateFieldTypeInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  displayName?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  storageType: StorageType;
+};
+
+export type CreateLayoutInput = {
   node: CreateNodeInput;
-  publicId: string;
-  secureUrl: string;
-  version: number;
+};
+
+export type CreateMediaInput = {
+  assetId: Scalars['String']['input'];
+  node: CreateNodeInput;
+  publicId: Scalars['String']['input'];
+  secureUrl: Scalars['String']['input'];
+  version: Scalars['Int']['input'];
 };
 
 export type CreateNodeInput = {
-  description?: string | null | undefined;
-  displayName?: string | null | undefined;
-  name: string;
-  nodeType?: NodeType | null | undefined;
-  parentId?: string | null | undefined;
-  sortOrder?: number | null | undefined;
+  description?: InputMaybe<Scalars['String']['input']>;
+  displayName?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  nodeType?: InputMaybe<NodeType>;
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  sortOrder?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type CreatePlaceholderInput = {
+  key: Scalars['String']['input'];
+  node: CreateNodeInput;
+};
+
+export type CreatePlacementInput = {
+  datasourceId?: InputMaybe<Scalars['UUID']['input']>;
+  itemId: Scalars['UUID']['input'];
+  order: PlacementOrder;
+  placeholderKey: Scalars['String']['input'];
+  renderingId: Scalars['UUID']['input'];
+};
+
+export type CreateRenderingInput = {
+  componentName: Scalars['String']['input'];
+  datasourceTemplateId?: InputMaybe<Scalars['UUID']['input']>;
+  node: CreateNodeInput;
+  parametersTemplateId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+export type CreateTemplateFieldInput = {
+  defaultValue?: InputMaybe<Scalars['JSON']['input']>;
+  fieldTypeId: Scalars['UUID']['input'];
+  isRequired?: InputMaybe<Scalars['Boolean']['input']>;
+  isShared?: InputMaybe<Scalars['Boolean']['input']>;
+  isUnversioned?: InputMaybe<Scalars['Boolean']['input']>;
+  maxLength?: InputMaybe<Scalars['Int']['input']>;
+  maxValue?: InputMaybe<Scalars['Int']['input']>;
+  minLength?: InputMaybe<Scalars['Int']['input']>;
+  minValue?: InputMaybe<Scalars['Int']['input']>;
+  node: CreateNodeInput;
+  regex?: InputMaybe<Scalars['String']['input']>;
+  source?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type FieldType = {
+  __typename: 'FieldType';
+  description?: Maybe<Scalars['String']['output']>;
+  displayName: Scalars['String']['output'];
+  id: Scalars['UUID']['output'];
+  name: Scalars['String']['output'];
+  storageType: StorageType;
+};
+
+export type Item = {
+  __typename: 'Item';
+  createdAt: Scalars['DateTime']['output'];
+  groups: Array<ItemFieldGroup>;
+  id: Scalars['UUID']['output'];
+  layout?: Maybe<Layout>;
+  node: Node;
+  presentation?: Maybe<Scalars['PresentationJSON']['output']>;
+  template: Template;
+  templateId: Scalars['UUID']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type ItemField = {
+  __typename: 'ItemField';
+  createdAt?: Maybe<Scalars['DateTime']['output']>;
+  id?: Maybe<Scalars['UUID']['output']>;
+  itemId: Scalars['UUID']['output'];
+  templateField: TemplateField;
+  templateFieldId: Scalars['UUID']['output'];
+  updatedAt?: Maybe<Scalars['DateTime']['output']>;
+  value?: Maybe<Scalars['JSON']['output']>;
+};
+
+export type ItemFieldGroup = {
+  __typename: 'ItemFieldGroup';
+  fields: Array<ItemField>;
+  node: Node;
+};
+
+export type ItemFieldInput = {
+  itemId: Scalars['UUID']['input'];
+  templateFieldId: Scalars['UUID']['input'];
+  value?: InputMaybe<Scalars['JSON']['input']>;
 };
 
 export type ItemInput = {
   node: CreateNodeInput;
-  templateId: string;
+  templateId: Scalars['UUID']['input'];
+};
+
+export type Layout = {
+  __typename: 'Layout';
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['UUID']['output'];
+  node: Node;
+  nodeId: Scalars['UUID']['output'];
+  placeholders: Array<Placeholder>;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type Media = {
+  __typename: 'Media';
+  assetId: Scalars['String']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['UUID']['output'];
+  node: Node;
+  publicId: Scalars['String']['output'];
+  secureUrl: Scalars['String']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+  version: Scalars['Int']['output'];
+};
+
+export type Mutation = {
+  __typename: 'Mutation';
+  copyNode: Node;
+  copyPlacement: Placement;
+  createFieldType: FieldType;
+  createItem: Item;
+  createItemField: ItemField;
+  createLayout: Layout;
+  createMedia: Media;
+  createMediaUploadSignature: UploadSignature;
+  createNode: Node;
+  createPlaceholder: Placeholder;
+  createPlacement: Placement;
+  createRendering: Rendering;
+  createTemplate: Template;
+  createTemplateField: TemplateField;
+  deleteFieldType: Scalars['Boolean']['output'];
+  deleteItem: Scalars['Boolean']['output'];
+  deleteLayout: Scalars['Boolean']['output'];
+  deleteMedia: Scalars['Boolean']['output'];
+  deleteNode: Scalars['Boolean']['output'];
+  deletePlaceholder: Scalars['Boolean']['output'];
+  deletePlacement: Scalars['Boolean']['output'];
+  deleteRendering: Scalars['Boolean']['output'];
+  deleteTemplate: Scalars['Boolean']['output'];
+  deleteTemplateField: Scalars['Boolean']['output'];
+  moveNode: Node;
+  templateDesigner: Template;
+  updateFieldType?: Maybe<FieldType>;
+  updateItem?: Maybe<Item>;
+  updateItemField?: Maybe<ItemField>;
+  updateLayout?: Maybe<Layout>;
+  updateMedia: Media;
+  updateMediaUploadSignature: UploadSignature;
+  updateNode?: Maybe<Node>;
+  updatePlaceholder?: Maybe<Placeholder>;
+  updatePlacement?: Maybe<Placement>;
+  updateRendering?: Maybe<Rendering>;
+  updateTemplate?: Maybe<Template>;
+  updateTemplateField?: Maybe<TemplateField>;
+};
+
+
+export type MutationCopyNodeArgs = {
+  nodeId: Scalars['UUID']['input'];
+  parentId: Scalars['UUID']['input'];
+};
+
+
+export type MutationCopyPlacementArgs = {
+  id: Scalars['UUID']['input'];
+  input: CopyPlacementInput;
+};
+
+
+export type MutationCreateFieldTypeArgs = {
+  input: CreateFieldTypeInput;
+};
+
+
+export type MutationCreateItemArgs = {
+  input: ItemInput;
+};
+
+
+export type MutationCreateItemFieldArgs = {
+  input: ItemFieldInput;
+};
+
+
+export type MutationCreateLayoutArgs = {
+  input: CreateLayoutInput;
+};
+
+
+export type MutationCreateMediaArgs = {
+  input: CreateMediaInput;
+};
+
+
+export type MutationCreateNodeArgs = {
+  input: CreateNodeInput;
+};
+
+
+export type MutationCreatePlaceholderArgs = {
+  input: CreatePlaceholderInput;
+};
+
+
+export type MutationCreatePlacementArgs = {
+  input: CreatePlacementInput;
+};
+
+
+export type MutationCreateRenderingArgs = {
+  input: CreateRenderingInput;
+};
+
+
+export type MutationCreateTemplateArgs = {
+  input: CreateNodeInput;
+};
+
+
+export type MutationCreateTemplateFieldArgs = {
+  input: CreateTemplateFieldInput;
+};
+
+
+export type MutationDeleteFieldTypeArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeleteItemArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeleteLayoutArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeleteMediaArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeleteNodeArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeletePlaceholderArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeletePlacementArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeleteRenderingArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeleteTemplateArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeleteTemplateFieldArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationMoveNodeArgs = {
+  nodeId: Scalars['UUID']['input'];
+  parentId: Scalars['UUID']['input'];
+};
+
+
+export type MutationTemplateDesignerArgs = {
+  input: TemplateDesignerInput;
+};
+
+
+export type MutationUpdateFieldTypeArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateFieldTypeInput;
+};
+
+
+export type MutationUpdateItemArgs = {
+  input: UpdateItemInput;
+  itemNodeId: Scalars['UUID']['input'];
+};
+
+
+export type MutationUpdateItemFieldArgs = {
+  id: Scalars['UUID']['input'];
+  input: ItemFieldInput;
+};
+
+
+export type MutationUpdateLayoutArgs = {
+  input: UpdateLayoutInput;
+  layoutNodeId: Scalars['UUID']['input'];
+};
+
+
+export type MutationUpdateMediaArgs = {
+  input: UpdateMediaInput;
+};
+
+
+export type MutationUpdateMediaUploadSignatureArgs = {
+  id?: InputMaybe<Scalars['UUID']['input']>;
+  nodeId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+export type MutationUpdateNodeArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateNodeInput;
+};
+
+
+export type MutationUpdatePlaceholderArgs = {
+  input: UpdatePlaceholderInput;
+  placeholderNodeId: Scalars['UUID']['input'];
+};
+
+
+export type MutationUpdatePlacementArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdatePlacementInput;
+};
+
+
+export type MutationUpdateRenderingArgs = {
+  input: UpdateRenderingInput;
+  renderingNodeId: Scalars['UUID']['input'];
+};
+
+
+export type MutationUpdateTemplateArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateTemplateInput;
+};
+
+
+export type MutationUpdateTemplateFieldArgs = {
+  input: UpdateTemplateFieldInput;
+};
+
+export type Node = {
+  __typename: 'Node';
+  children: Array<Node>;
+  createdAt: Scalars['DateTime']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  displayName: Scalars['String']['output'];
+  hasChildren: Scalars['Boolean']['output'];
+  id: Scalars['UUID']['output'];
+  name: Scalars['String']['output'];
+  nodeType: NodeType;
+  parent?: Maybe<Node>;
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  path: Scalars['String']['output'];
+  sortOrder: Scalars['Int']['output'];
+  updatedAt: Scalars['DateTime']['output'];
 };
 
 export type NodeType =
@@ -35,6 +422,249 @@ export type NodeType =
   | 'TEMPLATE_FIELD'
   | 'TEMPLATE_FIELD_GROUP';
 
+export type Placeholder = {
+  __typename: 'Placeholder';
+  allowedRenderings: Array<Rendering>;
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['UUID']['output'];
+  key: Scalars['String']['output'];
+  node: Node;
+  nodeId: Scalars['UUID']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type Placement = {
+  __typename: 'Placement';
+  createdAt: Scalars['DateTime']['output'];
+  datasource?: Maybe<Item>;
+  datasourceId?: Maybe<Scalars['UUID']['output']>;
+  id: Scalars['UUID']['output'];
+  item: Item;
+  itemId: Scalars['UUID']['output'];
+  params?: Maybe<Scalars['JSON']['output']>;
+  placeholderKey: Scalars['String']['output'];
+  rendering: Rendering;
+  renderingId: Scalars['UUID']['output'];
+  sortOrder: Scalars['Int']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type PlacementOrder = {
+  anchorPlacement?: InputMaybe<Scalars['UUID']['input']>;
+  position: PlacementPosition;
+};
+
+export type PlacementPosition =
+  | 'AFTER'
+  | 'FIRST'
+  | 'LAST';
+
+export type Presentation = {
+  __typename: 'Presentation';
+  context: PresentationContext;
+  placeholders: Array<PresentationPlaceholder>;
+  route: PresentationRoute;
+};
+
+export type PresentationContext = {
+  __typename: 'PresentationContext';
+  groups: Array<PresentationGroup>;
+  id: Scalars['UUID']['output'];
+};
+
+export type PresentationField = {
+  __typename: 'PresentationField';
+  displayName: Scalars['String']['output'];
+  fieldType: FieldType;
+  id: Scalars['UUID']['output'];
+  name: Scalars['String']['output'];
+  value?: Maybe<Scalars['JSON']['output']>;
+};
+
+export type PresentationGroup = {
+  __typename: 'PresentationGroup';
+  displayName: Scalars['String']['output'];
+  fields: Array<PresentationField>;
+  id: Scalars['UUID']['output'];
+  name: Scalars['String']['output'];
+};
+
+export type PresentationPlaceholder = {
+  __typename: 'PresentationPlaceholder';
+  id: Scalars['UUID']['output'];
+  key: Scalars['String']['output'];
+  placements: Array<PresentationPlacement>;
+};
+
+export type PresentationPlacement = {
+  __typename: 'PresentationPlacement';
+  datasource?: Maybe<PresentationPlacementDatasource>;
+  id: Scalars['UUID']['output'];
+  params?: Maybe<Scalars['JSON']['output']>;
+  placeholders: Array<PresentationPlaceholder>;
+  rendering: PresentationRendering;
+};
+
+export type PresentationPlacementDatasource = {
+  __typename: 'PresentationPlacementDatasource';
+  groups: Array<PresentationGroup>;
+  id: Scalars['UUID']['output'];
+  nodeId: Scalars['UUID']['output'];
+};
+
+export type PresentationRendering = {
+  __typename: 'PresentationRendering';
+  componentName: Scalars['String']['output'];
+  datasourceTemplateId?: Maybe<Scalars['UUID']['output']>;
+  id: Scalars['UUID']['output'];
+  nodeId: Scalars['UUID']['output'];
+  parametersTemplateId?: Maybe<Scalars['UUID']['output']>;
+};
+
+export type PresentationRoute = {
+  __typename: 'PresentationRoute';
+  displayName: Scalars['String']['output'];
+  id: Scalars['UUID']['output'];
+  name: Scalars['String']['output'];
+  path: Scalars['String']['output'];
+};
+
+export type Query = {
+  __typename: 'Query';
+  fieldType?: Maybe<FieldType>;
+  fieldTypes: Array<FieldType>;
+  item?: Maybe<Item>;
+  itemField?: Maybe<ItemField>;
+  layout?: Maybe<Layout>;
+  layouts: Array<Layout>;
+  media?: Maybe<Media>;
+  node?: Maybe<Node>;
+  nodes: Array<Node>;
+  placeholder?: Maybe<Placeholder>;
+  placement?: Maybe<Placement>;
+  placementsOfItem: Array<Placement>;
+  placementsOfItemAndPlaceholder: Array<Placement>;
+  rendering?: Maybe<Rendering>;
+  renderings: Array<Rendering>;
+  template?: Maybe<Template>;
+  templateField?: Maybe<TemplateField>;
+};
+
+
+export type QueryFieldTypeArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type QueryItemArgs = {
+  nodeId?: InputMaybe<Scalars['UUID']['input']>;
+  path?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryItemFieldArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type QueryLayoutArgs = {
+  id?: InputMaybe<Scalars['UUID']['input']>;
+  nodeId?: InputMaybe<Scalars['UUID']['input']>;
+  path?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryLayoutsArgs = {
+  ids?: InputMaybe<Array<Scalars['UUID']['input']>>;
+  nodeIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
+  paths?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+
+export type QueryMediaArgs = {
+  id?: InputMaybe<Scalars['UUID']['input']>;
+  nodeId?: InputMaybe<Scalars['UUID']['input']>;
+  path?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryNodeArgs = {
+  id?: InputMaybe<Scalars['UUID']['input']>;
+  path?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryNodesArgs = {
+  ids?: InputMaybe<Array<Scalars['UUID']['input']>>;
+  paths?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+
+export type QueryPlaceholderArgs = {
+  id?: InputMaybe<Scalars['UUID']['input']>;
+  nodeId?: InputMaybe<Scalars['UUID']['input']>;
+  path?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryPlacementArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type QueryPlacementsOfItemArgs = {
+  itemId: Scalars['UUID']['input'];
+};
+
+
+export type QueryPlacementsOfItemAndPlaceholderArgs = {
+  itemId: Scalars['UUID']['input'];
+  placeholderKey: Scalars['String']['input'];
+};
+
+
+export type QueryRenderingArgs = {
+  id?: InputMaybe<Scalars['UUID']['input']>;
+  nodeId?: InputMaybe<Scalars['UUID']['input']>;
+  path?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryRenderingsArgs = {
+  ids?: InputMaybe<Array<Scalars['UUID']['input']>>;
+  nodeIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
+  paths?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+
+export type QueryTemplateArgs = {
+  nodeId?: InputMaybe<Scalars['UUID']['input']>;
+  path?: InputMaybe<Scalars['String']['input']>;
+  templateId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+export type QueryTemplateFieldArgs = {
+  nodeId?: InputMaybe<Scalars['UUID']['input']>;
+  path?: InputMaybe<Scalars['String']['input']>;
+  templateFieldId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+export type Rendering = {
+  __typename: 'Rendering';
+  componentName: Scalars['String']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  datasourceTemplate?: Maybe<Template>;
+  datasourceTemplateId?: Maybe<Scalars['UUID']['output']>;
+  id: Scalars['UUID']['output'];
+  node: Node;
+  nodeId: Scalars['UUID']['output'];
+  parametersTemplate?: Maybe<Template>;
+  parametersTemplateId?: Maybe<Scalars['UUID']['output']>;
+  placeholders: Array<Placeholder>;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
 export type StorageType =
   | 'BOOLEAN'
   | 'DATETIME'
@@ -44,368 +674,151 @@ export type StorageType =
   | 'STRING'
   | 'UUID';
 
+export type Template = {
+  __typename: 'Template';
+  baseTemplates: Array<Template>;
+  createdAt: Scalars['DateTime']['output'];
+  effectiveGroups: Array<TemplateFieldGroup>;
+  groups: Array<TemplateFieldGroup>;
+  id: Scalars['UUID']['output'];
+  layout?: Maybe<Layout>;
+  layoutId?: Maybe<Scalars['UUID']['output']>;
+  node: Node;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
 export type TemplateDesignerFieldInput = {
-  fieldTypeId: string;
-  id?: string | null | undefined;
-  isShared: boolean;
-  isUnversioned: boolean;
-  name: string;
-  source?: string | null | undefined;
+  fieldTypeId: Scalars['UUID']['input'];
+  id?: InputMaybe<Scalars['UUID']['input']>;
+  isShared: Scalars['Boolean']['input'];
+  isUnversioned: Scalars['Boolean']['input'];
+  name: Scalars['String']['input'];
+  source?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type TemplateDesignerGroupInput = {
   fields: Array<TemplateDesignerFieldInput>;
-  id?: string | null | undefined;
-  name: string;
+  id?: InputMaybe<Scalars['UUID']['input']>;
+  name: Scalars['String']['input'];
 };
 
 export type TemplateDesignerInput = {
   groups: Array<TemplateDesignerGroupInput>;
-  templateId: string;
+  templateId: Scalars['UUID']['input'];
+};
+
+export type TemplateField = {
+  __typename: 'TemplateField';
+  createdAt: Scalars['DateTime']['output'];
+  defaultValue?: Maybe<Scalars['JSON']['output']>;
+  fieldType: FieldType;
+  id: Scalars['UUID']['output'];
+  isRequired: Scalars['Boolean']['output'];
+  isShared: Scalars['Boolean']['output'];
+  isUnversioned: Scalars['Boolean']['output'];
+  maxLength?: Maybe<Scalars['Int']['output']>;
+  maxValue?: Maybe<Scalars['Int']['output']>;
+  minLength?: Maybe<Scalars['Int']['output']>;
+  minValue?: Maybe<Scalars['Int']['output']>;
+  node: Node;
+  regex?: Maybe<Scalars['String']['output']>;
+  source?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type TemplateFieldGroup = {
+  __typename: 'TemplateFieldGroup';
+  fields: Array<TemplateField>;
+  node: Node;
+};
+
+export type UpdateFieldTypeInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  displayName?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  storageType?: InputMaybe<StorageType>;
 };
 
 export type UpdateItemFieldInput = {
-  templateFieldId: string;
-  value?: JSON | null | undefined;
+  templateFieldId: Scalars['UUID']['input'];
+  value?: InputMaybe<Scalars['JSON']['input']>;
 };
 
 export type UpdateItemInput = {
-  fields?: Array<UpdateItemFieldInput> | null | undefined;
-  node?: UpdateNodeInput | null | undefined;
+  fields?: InputMaybe<Array<UpdateItemFieldInput>>;
+  node?: InputMaybe<UpdateNodeInput>;
 };
 
 export type UpdateLayoutInput = {
-  node?: UpdateNodeInput | null | undefined;
-  placeholderIds?: Array<string> | null | undefined;
+  node?: InputMaybe<UpdateNodeInput>;
+  placeholderIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
 };
 
 export type UpdateMediaInput = {
-  assetId?: string | null | undefined;
-  id: string;
-  node?: UpdateNodeInput | null | undefined;
-  publicId?: string | null | undefined;
-  secureUrl?: string | null | undefined;
-  version?: number | null | undefined;
+  assetId?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['UUID']['input'];
+  node?: InputMaybe<UpdateNodeInput>;
+  publicId?: InputMaybe<Scalars['String']['input']>;
+  secureUrl?: InputMaybe<Scalars['String']['input']>;
+  version?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type UpdateNodeInput = {
-  description?: string | null | undefined;
-  displayName?: string | null | undefined;
-  name?: string | null | undefined;
-  sortOrder?: number | null | undefined;
+  description?: InputMaybe<Scalars['String']['input']>;
+  displayName?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  sortOrder?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type UpdatePlaceholderInput = {
-  allowedRenderingIds?: Array<string> | null | undefined;
-  key?: string | null | undefined;
-  node?: UpdateNodeInput | null | undefined;
+  allowedRenderingIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
+  key?: InputMaybe<Scalars['String']['input']>;
+  node?: InputMaybe<UpdateNodeInput>;
+};
+
+export type UpdatePlacementInput = {
+  datasourceId?: InputMaybe<Scalars['UUID']['input']>;
+  itemId?: InputMaybe<Scalars['UUID']['input']>;
+  order?: InputMaybe<PlacementOrder>;
+  placeholderKey?: InputMaybe<Scalars['String']['input']>;
+  renderingId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
 export type UpdateRenderingInput = {
-  componentName?: string | null | undefined;
-  datasourceTemplateId?: string | null | undefined;
-  node?: UpdateNodeInput | null | undefined;
-  parametersTemplateId?: string | null | undefined;
-  placeholderIds?: Array<string> | null | undefined;
+  componentName?: InputMaybe<Scalars['String']['input']>;
+  datasourceTemplateId?: InputMaybe<Scalars['UUID']['input']>;
+  node?: InputMaybe<UpdateNodeInput>;
+  parametersTemplateId?: InputMaybe<Scalars['UUID']['input']>;
+  placeholderIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
 };
 
 export type UpdateTemplateFieldInput = {
-  defaultValue?: JSON | null | undefined;
-  fieldTypeId?: string | null | undefined;
-  id?: string | null | undefined;
-  isRequired?: boolean | null | undefined;
-  isShared?: boolean | null | undefined;
-  isUnversioned?: boolean | null | undefined;
-  maxLength?: number | null | undefined;
-  maxValue?: number | null | undefined;
-  minLength?: number | null | undefined;
-  minValue?: number | null | undefined;
-  node?: UpdateNodeInput | null | undefined;
-  regex?: string | null | undefined;
-  source?: string | null | undefined;
+  defaultValue?: InputMaybe<Scalars['JSON']['input']>;
+  fieldTypeId?: InputMaybe<Scalars['UUID']['input']>;
+  id?: InputMaybe<Scalars['UUID']['input']>;
+  isRequired?: InputMaybe<Scalars['Boolean']['input']>;
+  isShared?: InputMaybe<Scalars['Boolean']['input']>;
+  isUnversioned?: InputMaybe<Scalars['Boolean']['input']>;
+  maxLength?: InputMaybe<Scalars['Int']['input']>;
+  maxValue?: InputMaybe<Scalars['Int']['input']>;
+  minLength?: InputMaybe<Scalars['Int']['input']>;
+  minValue?: InputMaybe<Scalars['Int']['input']>;
+  node?: InputMaybe<UpdateNodeInput>;
+  regex?: InputMaybe<Scalars['String']['input']>;
+  source?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type UpdateTemplateInput = {
-  baseTemplates?: Array<string> | null | undefined;
-  layoutId?: string | null | undefined;
-  node?: UpdateNodeInput | null | undefined;
+  baseTemplates?: InputMaybe<Array<Scalars['UUID']['input']>>;
+  layoutId?: InputMaybe<Scalars['UUID']['input']>;
+  node?: InputMaybe<UpdateNodeInput>;
 };
 
-export type UpdateItemMutationVariables = Exact<{
-  itemNodeId: string;
-  input: UpdateItemInput;
-}>;
-
-
-export type UpdateItemMutation = { updateItem: { __typename: 'Item', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, nodeType: NodeType, hasChildren: boolean, parentId: string | null, parent: { __typename: 'Node', id: string, displayName: string } | null }, template: { __typename: 'Template', id: string, node: { __typename: 'Node', displayName: string } }, groups: Array<{ __typename: 'ItemFieldGroup', node: { __typename: 'Node', id: string, name: string, displayName: string }, fields: Array<{ __typename: 'ItemField', id: string | null, value: JSON | null, updatedAt: string | null, templateField: { __typename: 'TemplateField', id: string, source: string | null, defaultValue: JSON | null, isShared: boolean, isUnversioned: boolean, isRequired: boolean, regex: string | null, minLength: number | null, maxLength: number | null, minValue: number | null, maxValue: number | null, node: { __typename: 'Node', name: string, displayName: string, description: string | null, sortOrder: number }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } } }> }> } | null };
-
-export type CreateItemMutationVariables = Exact<{
-  input: ItemInput;
-}>;
-
-
-export type CreateItemMutation = { createItem: { __typename: 'Item', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } } };
-
-export type UpdateLayoutMutationVariables = Exact<{
-  nodeId: string;
-  input: UpdateLayoutInput;
-}>;
-
-
-export type UpdateLayoutMutation = { updateLayout: { __typename: 'Layout', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, nodeType: NodeType, hasChildren: boolean, parentId: string | null }, placeholders: Array<{ __typename: 'Placeholder', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } }> } | null };
-
-export type CreateMediaUploadSignatureMutationVariables = Exact<{ [key: string]: never; }>;
-
-
-export type CreateMediaUploadSignatureMutation = { createMediaUploadSignature: { __typename: 'UploadSignature', timestamp: number, signature: string, apiKey: string, cloudName: string, folder: string } };
-
-export type UpdateMediaUploadSignatureMutationVariables = Exact<{
-  id?: string | null | undefined;
-  nodeId?: string | null | undefined;
-}>;
-
-
-export type UpdateMediaUploadSignatureMutation = { updateMediaUploadSignature: { __typename: 'UploadSignature', timestamp: number, signature: string, apiKey: string, cloudName: string } };
-
-export type CreateMediaMutationVariables = Exact<{
-  input: CreateMediaInput;
-}>;
-
-
-export type CreateMediaMutation = { createMedia: { __typename: 'Media', id: string, assetId: string, publicId: string, secureUrl: string, version: number, node: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } } };
-
-export type UpdateMediaMutationVariables = Exact<{
-  input: UpdateMediaInput;
-}>;
-
-
-export type UpdateMediaMutation = { updateMedia: { __typename: 'Media', id: string, assetId: string, publicId: string, secureUrl: string, version: number, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, nodeType: NodeType, hasChildren: boolean, parentId: string | null } } };
-
-export type UpdateNodeMutationVariables = Exact<{
-  id: string;
-  input: UpdateNodeInput;
-}>;
-
-
-export type UpdateNodeMutation = { updateNode: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number, path: string } | null };
-
-export type CopyNodeMutationVariables = Exact<{
-  nodeId: string;
-  parentId: string;
-}>;
-
-
-export type CopyNodeMutation = { copyNode: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } };
-
-export type MoveNodeMutationVariables = Exact<{
-  nodeId: string;
-  parentId: string;
-}>;
-
-
-export type MoveNodeMutation = { moveNode: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } };
-
-export type DeleteNodeMutationVariables = Exact<{
-  id: string;
-}>;
-
-
-export type DeleteNodeMutation = { deleteNode: boolean };
-
-export type CreateNodeMutationVariables = Exact<{
-  input: CreateNodeInput;
-}>;
-
-
-export type CreateNodeMutation = { createNode: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } };
-
-export type UpdatePlaceholderMutationVariables = Exact<{
-  nodeId: string;
-  input: UpdatePlaceholderInput;
-}>;
-
-
-export type UpdatePlaceholderMutation = { updatePlaceholder: { __typename: 'Placeholder', id: string, key: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, nodeType: NodeType, hasChildren: boolean, parentId: string | null }, allowedRenderings: Array<{ __typename: 'Rendering', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } }> } | null };
-
-export type UpdateRenderingMutationVariables = Exact<{
-  nodeId: string;
-  input: UpdateRenderingInput;
-}>;
-
-
-export type UpdateRenderingMutation = { updateRendering: { __typename: 'Rendering', id: string, componentName: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, path: string, sortOrder: number, nodeType: NodeType, hasChildren: boolean, parentId: string | null }, datasourceTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null, parametersTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null, placeholders: Array<{ __typename: 'Placeholder', id: string, node: { __typename: 'Node', id: string, displayName: string } }> } | null };
-
-export type ExtendedNodePropertiesFragment = { __typename: 'Node', name: string, description: string | null, sortOrder: number, id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null };
-
-export type UpdateTemplateMutationVariables = Exact<{
-  id: string;
-  input: UpdateTemplateInput;
-}>;
-
-
-export type UpdateTemplateMutation = { updateTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', name: string, description: string | null, sortOrder: number, id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null }, layout: { __typename: 'Layout', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } } | null, baseTemplates: Array<{ __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } }> } | null };
-
-export type TemplateDesignerMutationVariables = Exact<{
-  input: TemplateDesignerInput;
-}>;
-
-
-export type TemplateDesignerMutation = { templateDesigner: { __typename: 'Template', id: string, groups: Array<{ __typename: 'TemplateFieldGroup', node: { __typename: 'Node', id: string, name: string, displayName: string }, fields: Array<{ __typename: 'TemplateField', id: string, source: string | null, isShared: boolean, isUnversioned: boolean, node: { __typename: 'Node', id: string, name: string, displayName: string }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } }> }> } };
-
-export type UpdateTemplateFieldMutationVariables = Exact<{
-  input: UpdateTemplateFieldInput;
-}>;
-
-
-export type UpdateTemplateFieldMutation = { updateTemplateField: { __typename: 'TemplateField', id: string, source: string | null, defaultValue: JSON | null, isShared: boolean, isUnversioned: boolean, isRequired: boolean, regex: string | null, minLength: number | null, maxLength: number | null, minValue: number | null, maxValue: number | null, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number, path: string }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } } | null };
-
-export type GetFieldTypesQueryVariables = Exact<{ [key: string]: never; }>;
-
-
-export type GetFieldTypesQuery = { fieldTypes: Array<{ __typename: 'FieldType', id: string, name: string, displayName: string, storageType: StorageType }> };
-
-export type GetItemByIdQueryVariables = Exact<{
-  nodeId: string;
-}>;
-
-
-export type GetItemByIdQuery = { item: { __typename: 'Item', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, groups: Array<{ __typename: 'ItemFieldGroup', node: { __typename: 'Node', id: string, name: string, displayName: string }, fields: Array<{ __typename: 'ItemField', id: string | null, value: JSON | null, updatedAt: string | null, templateField: { __typename: 'TemplateField', id: string, source: string | null, defaultValue: JSON | null, isShared: boolean, isUnversioned: boolean, isRequired: boolean, regex: string | null, minLength: number | null, maxLength: number | null, minValue: number | null, maxValue: number | null, node: { __typename: 'Node', name: string, displayName: string, description: string | null }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } } }> }> } | null };
-
-export type GetItemMetaDataQueryVariables = Exact<{
-  nodeId: string;
-}>;
-
-
-export type GetItemMetaDataQuery = { item: { __typename: 'Item', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null }, template: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } }, layout: { __typename: 'Layout', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null } | null };
-
-export type GetLayoutByNodeIdQueryVariables = Exact<{
-  nodeId: string;
-}>;
-
-
-export type GetLayoutByNodeIdQuery = { layout: { __typename: 'Layout', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, placeholders: Array<{ __typename: 'Placeholder', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } }> } | null };
-
-export type GetLayoutMetaDataQueryVariables = Exact<{
-  nodeId: string;
-}>;
-
-
-export type GetLayoutMetaDataQuery = { layout: { __typename: 'Layout', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null } } | null };
-
-export type GetMediaQueryVariables = Exact<{
-  nodeId?: string | null | undefined;
-  id?: string | null | undefined;
-}>;
-
-
-export type GetMediaQuery = { media: { __typename: 'Media', id: string, publicId: string, secureUrl: string, version: number } | null };
-
-export type GetMediaByNodeIdQueryVariables = Exact<{
-  nodeId: string;
-}>;
-
-
-export type GetMediaByNodeIdQuery = { media: { __typename: 'Media', id: string, assetId: string, publicId: string, secureUrl: string, version: number, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number } } | null };
-
-export type GetMediaMetaDataQueryVariables = Exact<{
-  nodeId: string;
-}>;
-
-
-export type GetMediaMetaDataQuery = { media: { __typename: 'Media', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null } } | null };
-
-export type NodeMetadataFragment = { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null };
-
-export type NodePropertiesFragment = { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null };
-
-export type GetNodeQueryVariables = Exact<{
-  path?: string | null | undefined;
-  id?: string | null | undefined;
-}>;
-
-
-export type GetNodeQuery = { node: { __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null } | null };
-
-export type GetNodeChildrenQueryVariables = Exact<{
-  id: string;
-}>;
-
-
-export type GetNodeChildrenQuery = { node: { __typename: 'Node', id: string, children: Array<{ __typename: 'Node', id: string, displayName: string, path: string, nodeType: NodeType, hasChildren: boolean, parentId: string | null }> } | null };
-
-export type GetFolderQueryVariables = Exact<{
-  id?: string | null | undefined;
-}>;
-
-
-export type GetFolderQuery = { node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number } | null };
-
-export type GetFolderMetaDataQueryVariables = Exact<{
-  id?: string | null | undefined;
-}>;
-
-
-export type GetFolderMetaDataQuery = { node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null } | null };
-
-export type GetAllNodesQueryVariables = Exact<{
-  ids?: Array<string> | string | null | undefined;
-}>;
-
-
-export type GetAllNodesQuery = { nodes: Array<{ __typename: 'Node', id: string, displayName: string }> };
-
-export type GetPlaceholderByNodeIdQueryVariables = Exact<{
-  nodeId: string;
-}>;
-
-
-export type GetPlaceholderByNodeIdQuery = { placeholder: { __typename: 'Placeholder', id: string, key: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, allowedRenderings: Array<{ __typename: 'Rendering', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } }> } | null };
-
-export type GetPlaceholderMetaDataQueryVariables = Exact<{
-  nodeId: string;
-}>;
-
-
-export type GetPlaceholderMetaDataQuery = { placeholder: { __typename: 'Placeholder', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null } } | null };
-
-export type GetRenderingByNodeIdQueryVariables = Exact<{
-  nodeId: string;
-}>;
-
-
-export type GetRenderingByNodeIdQuery = { rendering: { __typename: 'Rendering', id: string, componentName: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, datasourceTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null, parametersTemplate: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, displayName: string, path: string } } | null, placeholders: Array<{ __typename: 'Placeholder', id: string, node: { __typename: 'Node', id: string, displayName: string } }> } | null };
-
-export type GetRenderingMetaDataQueryVariables = Exact<{
-  nodeId: string;
-}>;
-
-
-export type GetRenderingMetaDataQuery = { rendering: { __typename: 'Rendering', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null } } | null };
-
-export type GetTemplateByNodeIdQueryVariables = Exact<{
-  nodeId: string;
-}>;
-
-
-export type GetTemplateByNodeIdQuery = { template: { __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, baseTemplates: Array<{ __typename: 'Template', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } }>, layout: { __typename: 'Layout', id: string, node: { __typename: 'Node', id: string, name: string, displayName: string } } | null, groups: Array<{ __typename: 'TemplateFieldGroup', node: { __typename: 'Node', id: string, name: string, displayName: string }, fields: Array<{ __typename: 'TemplateField', id: string, source: string | null, isShared: boolean, isUnversioned: boolean, node: { __typename: 'Node', id: string, name: string, displayName: string }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } }> }> } | null };
-
-export type GetTemplateMetaDataQueryVariables = Exact<{
-  nodeId: string;
-}>;
-
-
-export type GetTemplateMetaDataQuery = { template: { __typename: 'Template', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, createdAt: string, updatedAt: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null } } | null };
-
-export type GetTemplateFieldByNodeIdQueryVariables = Exact<{
-  nodeId: string;
-}>;
-
-
-export type GetTemplateFieldByNodeIdQuery = { templateField: { __typename: 'TemplateField', id: string, source: string | null, defaultValue: JSON | null, isShared: boolean, isUnversioned: boolean, isRequired: boolean, regex: string | null, minLength: number | null, maxLength: number | null, minValue: number | null, maxValue: number | null, node: { __typename: 'Node', id: string, name: string, displayName: string, description: string | null, sortOrder: number }, fieldType: { __typename: 'FieldType', id: string, name: string, displayName: string, description: string | null, storageType: StorageType } } | null };
-
-export type GetTemplateFieldMetaDataQueryVariables = Exact<{
-  nodeId: string;
-}>;
-
-
-export type GetTemplateFieldMetaDataQuery = { templateField: { __typename: 'TemplateField', id: string, createdAt: string, updatedAt: string, node: { __typename: 'Node', id: string, parent: { __typename: 'Node', id: string, displayName: string, path: string, parent: { __typename: 'Node', id: string, displayName: string, path: string } | null } | null } } | null };
+export type UploadSignature = {
+  __typename: 'UploadSignature';
+  apiKey: Scalars['String']['output'];
+  cloudName: Scalars['String']['output'];
+  folder: Scalars['String']['output'];
+  signature: Scalars['String']['output'];
+  timestamp: Scalars['Int']['output'];
+};

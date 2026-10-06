@@ -2,7 +2,6 @@ from uuid import UUID
 
 import strawberry
 
-from app.core.customschema import ValidatedName
 from app.core.field_types.base import StorageType
 
 
@@ -21,7 +20,7 @@ class FieldTypeType:
 class CreateFieldTypeInput:
     """Input type for creating a FieldType."""
 
-    name: ValidatedName
+    name: str
     display_name: str | None = strawberry.UNSET
     description: str | None = strawberry.UNSET
     storage_type: StorageType
@@ -31,7 +30,7 @@ class CreateFieldTypeInput:
 class UpdateFieldTypeInput:
     """Input type for updating a FieldType."""
 
-    name: ValidatedName | None = strawberry.UNSET
+    name: str | None = strawberry.UNSET
     display_name: str | None = strawberry.UNSET
     description: str | None = strawberry.UNSET
     storage_type: StorageType | None = strawberry.UNSET

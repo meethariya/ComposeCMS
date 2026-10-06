@@ -1,9 +1,7 @@
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from fastapi.encoders import jsonable_encoder
 from sqlalchemy.orm import joinedload
-from strawberry.scalars import JSON
 
 from app.core.exceptions import NotFoundError
 from app.features.placeholder.models import Placeholder
@@ -131,7 +129,7 @@ class PresentationService:
 
         return presentation_placeholders
 
-    async def get_by_item_id(self, item_id: UUID) -> JSON | None:
+    async def get_by_item_id(self, item_id: UUID) -> Presentation | None:
         item = await self.item_util.item_repository.get_by_id(item_id)
         if item is None:
             raise NotFoundError("Item not found", field=f"{item_id}")
@@ -157,4 +155,4 @@ class PresentationService:
             context=context,
             placeholders=await self._build_placeholders(item_id, layout.placeholders),
         )
-        return JSON(jsonable_encoder(presentation))
+        return presentation

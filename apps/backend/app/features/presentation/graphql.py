@@ -4,20 +4,31 @@ from uuid import UUID
 import strawberry
 from strawberry.scalars import JSON
 
-from app.core.exceptions import NotFoundError
-
 if TYPE_CHECKING:
-    from app.features.items.graphql import ItemFieldGroup, ItemType
-    from app.features.nodes.graphql import NodeTypeType
-    from app.features.rendering.graphql import RenderingType
-    from app.graphql.context import Context
+    from app.features.field_types.graphql import FieldTypeType
+
+
+@strawberry.type
+class PresentationField:
+    id: UUID
+    name: str
+    display_name: str
+    field_type: Annotated["FieldTypeType", strawberry.lazy("app.features.field_types.graphql")]
+    value: JSON | None
+
+
+@strawberry.type
+class PresentationGroup:
+    id: UUID
+    name: str
+    display_name: str
+    fields: list["PresentationField"]
 
 
 @strawberry.type
 class PresentationContext:
     id: UUID
-    node: Annotated["NodeTypeType", strawberry.lazy("app.features.nodes.graphql")]
-    groups: list[Annotated["ItemFieldGroup", strawberry.lazy("app.features.items.graphql")]]
+    groups: list["PresentationGroup"]
 
 
 @strawberry.type
@@ -31,19 +42,25 @@ class PresentationRoute:
 @strawberry.type
 class PresentationRendering:
     id: UUID
-
+    node_id: UUID
     component_name: str
+    datasource_template_id: UUID | None
+    parameters_template_id: UUID | None
 
-    @strawberry.field
-    async def rendering(
-        self, info: strawberry.Info["Context"]
-    ) -> Annotated["RenderingType", strawberry.lazy("app.features.rendering.graphql")]:
-        rendering = await info.context.services.rendering.get_by_component_name(self.component_name)
-        if rendering is None:
-            raise NotFoundError("Rendering not found", field=self.component_name)
-        return rendering
 
-    datasource: Annotated["ItemType", strawberry.lazy("app.features.items.graphql")] | None
+@strawberry.type
+class PresentationPlacementDatasource:
+    id: UUID
+    node_id: UUID
+    groups: list["PresentationGroup"]
+
+
+@strawberry.type
+class PresentationPlacement:
+    id: UUID
+    rendering: PresentationRendering
+
+    datasource: PresentationPlacementDatasource | None
     params: JSON | None
     placeholders: list["PresentationPlaceholder"]
 
@@ -52,7 +69,7 @@ class PresentationRendering:
 class PresentationPlaceholder:
     id: UUID
     key: str
-    renderings: list["PresentationRendering"]
+    placements: list["PresentationPlacement"]
 
 
 @strawberry.type

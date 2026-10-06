@@ -87,6 +87,7 @@ type Item {
   template: Template!
   groups: [ItemFieldGroup!]!
   layout: Layout
+  presentation: JSON
 }
 
 type ItemField {
@@ -231,6 +232,7 @@ type Placement {
   updatedAt: DateTime!
   item: Item!
   rendering: Rendering!
+  datasource: Item
 }
 
 input PlacementOrder {

@@ -507,9 +507,11 @@ export type PresentationPlacement = {
 
 export type PresentationPlacementDatasource = {
   __typename: 'PresentationPlacementDatasource';
+  displayName: Scalars['String']['output'];
   groups: Array<PresentationGroup>;
   id: Scalars['UUID']['output'];
   nodeId: Scalars['UUID']['output'];
+  path: Scalars['String']['output'];
 };
 
 export type PresentationRendering = {
@@ -602,6 +604,7 @@ export type QueryNodesArgs = {
 
 export type QueryPlaceholderArgs = {
   id?: InputMaybe<Scalars['UUID']['input']>;
+  key?: InputMaybe<Scalars['String']['input']>;
   nodeId?: InputMaybe<Scalars['UUID']['input']>;
   path?: InputMaybe<Scalars['String']['input']>;
 };

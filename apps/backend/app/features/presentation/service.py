@@ -9,16 +9,16 @@ from app.features.placement.models import Placement
 from app.features.placement.util import PlacementUtil
 from app.features.rendering.models import Rendering
 
-from .graphql import (
-    Presentation,
-    PresentationContext,
-    PresentationField,
-    PresentationGroup,
-    PresentationPlaceholder,
-    PresentationPlacement,
-    PresentationPlacementDatasource,
-    PresentationRendering,
-    PresentationRoute,
+from .models import (
+    PresentationContextModel,
+    PresentationFieldModel,
+    PresentationGroupModel,
+    PresentationModel,
+    PresentationPlaceholderModel,
+    PresentationPlacementDatasourceModel,
+    PresentationPlacementModel,
+    PresentationRenderingModel,
+    PresentationRouteModel,
 )
 
 if TYPE_CHECKING:
@@ -31,12 +31,12 @@ class PresentationService:
         self.item_util = item_util
         self.placement_repository = placement_repository
 
-    async def _build_datasource_group(self, item_id: UUID) -> list["PresentationGroup"]:
-        groups: list["PresentationGroup"] = []
+    async def _build_datasource_group(self, item_id: UUID) -> list["PresentationGroupModel"]:
+        groups: list["PresentationGroupModel"] = []
 
         effective_groups = await self.item_util.get_effective_field_groups(item_id)
         for effective_group in effective_groups:
-            group = PresentationGroup(
+            group = PresentationGroupModel(
                 id=effective_group.node.id,
                 name=effective_group.node.name,
                 display_name=effective_group.node.display_name,
@@ -47,7 +47,7 @@ class PresentationService:
                 if effective_field.id is None:
                     continue
                 group.fields.append(
-                    PresentationField(
+                    PresentationFieldModel(
                         id=effective_field.id,
                         value=effective_field.value,
                         display_name=effective_field.template_field.node.display_name,
@@ -61,24 +61,26 @@ class PresentationService:
 
     async def _build_placements(
         self, item_id: UUID, placements: list[Placement]
-    ) -> list[PresentationPlacement]:
-        presentation_placements: list[PresentationPlacement] = []
+    ) -> list[PresentationPlacementModel]:
+        presentation_placements: list[PresentationPlacementModel] = []
 
         for placement in placements:
-            presentation_placement = PresentationPlacement(
+            presentation_placement = PresentationPlacementModel(
                 id=placement.id,
                 params=placement.params,
                 placeholders=[],
-                rendering=PresentationRendering(
+                rendering=PresentationRenderingModel(
                     id=placement.rendering_id,
                     node_id=placement.rendering.node_id,
                     component_name=placement.rendering.component_name,
                     datasource_template_id=placement.rendering.datasource_template_id,
                     parameters_template_id=placement.rendering.parameters_template_id,
                 ),
-                datasource=PresentationPlacementDatasource(
+                datasource=PresentationPlacementDatasourceModel(
                     id=placement.datasource.id,
                     node_id=placement.datasource.node_id,
+                    display_name=placement.datasource.node.display_name,
+                    path=placement.datasource.node.path,
                     groups=await self._build_datasource_group(placement.datasource.id),
                 )
                 if placement.datasource
@@ -96,7 +98,7 @@ class PresentationService:
                     joinedload(Placement.rendering).joinedload(Rendering.placeholders),
                 )
                 presentation_placement.placeholders.append(
-                    PresentationPlaceholder(
+                    PresentationPlaceholderModel(
                         id=child_placeholder.id,
                         key=dynamic_key,
                         placements=await self._build_placements(item_id, dynamic_placements),
@@ -109,8 +111,8 @@ class PresentationService:
 
     async def _build_placeholders(
         self, item_id: UUID, placeholders: list[Placeholder]
-    ) -> list[PresentationPlaceholder]:
-        presentation_placeholders: list[PresentationPlaceholder] = []
+    ) -> list[PresentationPlaceholderModel]:
+        presentation_placeholders: list[PresentationPlaceholderModel] = []
 
         for placeholder in placeholders:
             placements = await self.placement_repository.get_all_by_item_id_and_key(
@@ -119,7 +121,7 @@ class PresentationService:
                 joinedload(Placement.datasource),
                 joinedload(Placement.rendering).joinedload(Rendering.placeholders),
             )
-            presentation_placeholder = PresentationPlaceholder(
+            presentation_placeholder = PresentationPlaceholderModel(
                 id=placeholder.id,
                 key=placeholder.key,
                 placements=await self._build_placements(item_id, placements),
@@ -129,7 +131,7 @@ class PresentationService:
 
         return presentation_placeholders
 
-    async def get_by_item_id(self, item_id: UUID) -> Presentation | None:
+    async def get_by_item_id(self, item_id: UUID) -> PresentationModel | None:
         item = await self.item_util.item_repository.get_by_id(item_id)
         if item is None:
             raise NotFoundError("Item not found", field=f"{item_id}")
@@ -138,19 +140,19 @@ class PresentationService:
         if layout is None:
             return None
 
-        context = PresentationContext(
+        context = PresentationContextModel(
             id=item.id,
             groups=await self._build_datasource_group(item.id),
         )
 
-        route = PresentationRoute(
+        route = PresentationRouteModel(
             id=item.id,
             display_name=item.node.display_name,
             name=item.node.name,
             path=item.node.path,
         )
 
-        presentation = Presentation(
+        presentation = PresentationModel(
             route=route,
             context=context,
             placeholders=await self._build_placeholders(item_id, layout.placeholders),

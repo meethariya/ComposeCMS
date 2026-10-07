@@ -288,11 +288,13 @@ export function NodePickerTree({
   onClick,
   hasHierarchy,
   allowedNodeTypes,
+  allowedNodes,
 }: {
   path: string;
   onClick: NodeClickEvent;
   hasHierarchy: boolean;
   allowedNodeTypes?: Set<NodeType>;
+  allowedNodes?: Set<string>;
 }): JSX.Element {
   const { data, loading, error } = useQuery(GetNodeDocument, {
     variables: { path },
@@ -311,6 +313,7 @@ export function NodePickerTree({
         depth={0}
         path={path}
         allowedNodeTypes={allowedNodeTypes}
+        allowedNodes={allowedNodes}
       />
     );
 
@@ -323,6 +326,7 @@ export function NodePickerTree({
       onClick={onClick}
       parentId={node.id}
       allowedNodeTypes={allowedNodeTypes}
+      allowedNodes={allowedNodes}
     />
   );
 }

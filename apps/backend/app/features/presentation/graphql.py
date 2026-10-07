@@ -1,90 +1,74 @@
-from typing import TYPE_CHECKING, Annotated, NewType
-from uuid import UUID
+from typing import Annotated, NewType
 
 import strawberry
 from fastapi.encoders import jsonable_encoder
 from strawberry.scalars import JSON
 
-if TYPE_CHECKING:
-    from app.features.field_types.graphql import FieldTypeType
+from .models import (
+    PresentationContextModel,
+    PresentationFieldModel,
+    PresentationGroupModel,
+    PresentationModel,
+    PresentationPlaceholderModel,
+    PresentationPlacementDatasourceModel,
+    PresentationPlacementModel,
+    PresentationRenderingModel,
+    PresentationRouteModel,
+)
 
-
-@strawberry.type
-class PresentationField:
-    id: UUID
-    name: str
-    display_name: str
-    field_type: Annotated["FieldTypeType", strawberry.lazy("app.features.field_types.graphql")]
-    value: JSON | None
-
-
-@strawberry.type
-class PresentationGroup:
-    id: UUID
-    name: str
-    display_name: str
-    fields: list["PresentationField"]
-
-
-@strawberry.type
-class PresentationContext:
-    id: UUID
-    groups: list["PresentationGroup"]
-
-
-@strawberry.type
-class PresentationRoute:
-    id: UUID
-    name: str
-    path: str
-    display_name: str
-
-
-@strawberry.type
-class PresentationRendering:
-    id: UUID
-    node_id: UUID
-    component_name: str
-    datasource_template_id: UUID | None
-    parameters_template_id: UUID | None
-
-
-@strawberry.type
-class PresentationPlacementDatasource:
-    id: UUID
-    node_id: UUID
-    groups: list["PresentationGroup"]
-
-
-@strawberry.type
-class PresentationPlacement:
-    id: UUID
-    rendering: PresentationRendering
-
-    datasource: PresentationPlacementDatasource | None
-    params: JSON | None
-    placeholders: list["PresentationPlaceholder"]
-
-
-@strawberry.type
-class PresentationPlaceholder:
-    id: UUID
-    key: str
-    placements: list["PresentationPlacement"]
-
-
-@strawberry.type
-class Presentation:
-    context: PresentationContext
-    route: PresentationRoute
-    placeholders: list["PresentationPlaceholder"]
-
-
-PresentationJSON = NewType("PresentationJSON", Presentation)
+PresentationJSON = NewType("PresentationJSON", PresentationModel)
 
 presentation_json_scalar = strawberry.scalar(
     name="PresentationJSON",
     description="Complete presentation document.",
-    serialize=jsonable_encoder,
+    serialize=lambda value: jsonable_encoder(value, by_alias=True, sqlalchemy_safe=True),
     parse_value=lambda value: value,
 )
+
+
+@strawberry.experimental.pydantic.type(PresentationFieldModel, all_fields=True)
+class PresentationField:
+    value: JSON | None
+
+
+@strawberry.experimental.pydantic.type(PresentationGroupModel, all_fields=True)
+class PresentationGroup:
+    pass
+
+
+@strawberry.experimental.pydantic.type(PresentationContextModel, all_fields=True)
+class PresentationContext:
+    pass
+
+
+@strawberry.experimental.pydantic.type(PresentationRouteModel, all_fields=True)
+class PresentationRoute:
+    pass
+
+
+@strawberry.experimental.pydantic.type(PresentationRenderingModel, all_fields=True)
+class PresentationRendering:
+    pass
+
+
+@strawberry.experimental.pydantic.type(PresentationPlacementDatasourceModel, all_fields=True)
+class PresentationPlacementDatasource:
+    pass
+
+
+@strawberry.experimental.pydantic.type(PresentationPlacementModel, all_fields=True)
+class PresentationPlacement:
+    placeholders: list[
+        Annotated["PresentationPlaceholder", strawberry.lazy("app.features.presentation.graphql")]
+    ]
+    params: JSON | None
+
+
+@strawberry.experimental.pydantic.type(PresentationPlaceholderModel, all_fields=True)
+class PresentationPlaceholder:
+    pass
+
+
+@strawberry.experimental.pydantic.type(PresentationModel, all_fields=True)
+class Presentation:
+    pass

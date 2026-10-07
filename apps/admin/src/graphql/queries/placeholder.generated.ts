@@ -51,6 +51,22 @@ export type GetPlaceholderMetaDataQuery = {
   } | null;
 };
 
+export type GetPlaceholderByKeyQueryVariables = Exact<{
+  key: string;
+}>;
+
+export type GetPlaceholderByKeyQuery = {
+  placeholder: {
+    __typename: 'Placeholder';
+    id: string;
+    allowedRenderings: Array<{
+      __typename: 'Rendering';
+      id: string;
+      node: { __typename: 'Node'; id: string; displayName: string; path: string };
+    }>;
+  } | null;
+};
+
 export const GetPlaceholderByNodeIdDocument = {
   kind: 'Document',
   definitions: [
@@ -209,3 +225,67 @@ export const GetPlaceholderMetaDataDocument = {
     },
   ],
 } as unknown as DocumentNode<GetPlaceholderMetaDataQuery, GetPlaceholderMetaDataQueryVariables>;
+export const GetPlaceholderByKeyDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetPlaceholderByKey' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'key' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'placeholder' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'key' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'key' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'allowedRenderings' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'node' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                            { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+                            { kind: 'Field', name: { kind: 'Name', value: 'path' } },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetPlaceholderByKeyQuery, GetPlaceholderByKeyQueryVariables>;

@@ -1,0 +1,306 @@
+import { NodePickerTree } from '@/components/Forms/Fields/NodePicker/NodePicker';
+import { NodeDataType } from '@/contexts/nodeContext';
+import {
+  CreatePlacementDocument,
+  PlacementOrder,
+} from '@/graphql/mutations/placementMutations.generated';
+import { GetItemPresentationDocument } from '@/graphql/queries/items.generated';
+import { NodeType } from '@/graphql/queries/nodes.generated';
+import { PresentationPlacement } from '@/types/__generated__/graphql';
+import { showError, showSuccess } from '@/utils/snackbar';
+import { useMutation } from '@apollo/client/react';
+import CloseIcon from '@mui/icons-material/Close';
+import ControlPointIcon from '@mui/icons-material/ControlPoint';
+import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
+import { Chip, Divider } from '@mui/material';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import IconButton from '@mui/material/IconButton';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+import { JSX, MouseEvent, useState } from 'react';
+import PresentationPlaceholderEditor from './PresentationPlaceholderEditor';
+
+const RENDERINGS_PATH = `${process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root'}/renderings`;
+const ITEMS_PATH = `${process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root'}/items`;
+
+type Props = {
+  itemId: string;
+  placement: PresentationPlacement;
+};
+
+type InsertPlacementProps = {
+  itemId: string;
+  placeholderKey: string;
+  allowedRenderingIds: Set<string>;
+  order: PlacementOrder;
+};
+
+export default function PresentationPlacementEditor({ placement, itemId }: Props): JSX.Element {
+  return (
+    <Box
+      component="article"
+      sx={{ p: 1, border: 1, borderStyle: 'groove', borderColor: 'divider', bgcolor: 'Background' }}
+    >
+      <Box
+        className="placementHeader"
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 1,
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <DragIndicatorIcon className="dragHandle" sx={{ marginLeft: -0.5 }} />
+          <Typography variant="subtitle1" sx={{ marginBottom: 0 }}>
+            {placement.rendering.componentName}
+          </Typography>
+        </Box>
+        <IconButton
+          sx={{
+            height: 24,
+            width: 24,
+            padding: 1,
+          }}
+        >
+          <MoreHorizIcon className="moreOptions" />
+        </IconButton>
+      </Box>
+
+      <Box className="placementContent">
+        {placement.rendering.datasourceTemplateId && (
+          <Typography variant="body2" sx={{ marginBottom: 1 }}>
+            Datasource: {placement.datasource?.displayName}
+          </Typography>
+        )}
+      </Box>
+
+      <Box
+        className="placementFooter"
+        sx={{ display: 'flex', flexDirection: 'column', gap: '1rem', flexWrap: 'nowrap' }}
+      >
+        {placement.placeholders.map((placeholder) => {
+          return (
+            <PresentationPlaceholderEditor
+              key={placeholder.id}
+              placeholder={placeholder}
+              itemId={itemId}
+            />
+          );
+        })}
+      </Box>
+    </Box>
+  );
+}
+
+export const InsertPlacement = (props: InsertPlacementProps): JSX.Element => {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Tooltip title="Insert Placement" placement="top" arrow>
+        <Box
+          component="button"
+          type="button"
+          aria-label="Insert Placement"
+          onClick={() => setOpen(true)}
+          sx={{
+            border: 2,
+            borderStyle: 'dashed',
+            borderColor: 'divider',
+            borderRadius: 1,
+            p: 0.5,
+            my: -0.25,
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            cursor: 'pointer',
+            color: 'inherit',
+            backgroundColor: 'transparent',
+            width: '100%',
+            '&:hover': {
+              backgroundColor: 'action.hover',
+            },
+          }}
+        >
+          <ControlPointIcon fontSize="small" color="action" />
+        </Box>
+      </Tooltip>
+      <InsertPlacementDialog {...props} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+};
+
+type InsertPlacementDialogProps = InsertPlacementProps & {
+  open: boolean;
+  onClose: () => void;
+};
+
+function InsertPlacementDialog({
+  itemId,
+  placeholderKey,
+  allowedRenderingIds,
+  order,
+  open,
+  onClose,
+}: InsertPlacementDialogProps): JSX.Element {
+  const [rendering, setRendering] = useState<Pick<NodeDataType, 'id' | 'displayName'> | null>(null);
+  const [datasource, setDatasource] = useState<Pick<NodeDataType, 'id' | 'displayName'> | null>(
+    null
+  );
+  const [createPlacement, { loading }] = useMutation(CreatePlacementDocument);
+
+  const closeDialog = () => {
+    if (loading) return;
+
+    setRendering(null);
+    setDatasource(null);
+    onClose();
+  };
+
+  const handleSave = async () => {
+    if (!rendering || loading) return;
+
+    try {
+      const result = await createPlacement({
+        variables: {
+          input: {
+            itemId,
+            placeholderKey,
+            order,
+            renderingId: rendering.id,
+            datasourceId: datasource?.id,
+          },
+        },
+        refetchQueries: [
+          {
+            query: GetItemPresentationDocument,
+            variables: { nodeId: itemId },
+          },
+        ],
+        awaitRefetchQueries: true,
+      });
+
+      if (result.error) {
+        showError(result.error);
+        return;
+      }
+      if (!result.data?.createPlacement) {
+        showError('The placement could not be created.');
+        return;
+      }
+
+      showSuccess('Placement created');
+      setRendering(null);
+      setDatasource(null);
+      onClose();
+    } catch (error) {
+      showError(error);
+    }
+  };
+
+  const handleNodeClick =
+    (setSelected: (node: Pick<NodeDataType, 'id' | 'displayName'>) => void) =>
+    (node: NodeDataType, event: MouseEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setSelected({ id: node.id, displayName: node.displayName });
+    };
+
+  return (
+    <Dialog open={open} onClose={closeDialog} maxWidth="sm" fullWidth>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        Insert Placement
+        <IconButton
+          aria-label="Close"
+          onClick={closeDialog}
+          disabled={loading}
+          edge="end"
+          size="small"
+        >
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
+      <DialogContent dividers sx={{ maxHeight: 280, overflowY: 'auto' }}>
+        <Box
+          sx={{
+            display: 'flex',
+            gap: 1,
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            marginBottom: 1,
+          }}
+        >
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="subtitle2" gutterBottom>
+              Rendering
+            </Typography>
+            <NodePickerTree
+              path={RENDERINGS_PATH}
+              hasHierarchy
+              allowedNodeTypes={new Set<NodeType>(['RENDERING'])}
+              allowedNodes={allowedRenderingIds}
+              onClick={handleNodeClick(setRendering)}
+            />
+          </Box>
+          {rendering && (
+            <Box sx={{ flex: 1 }}>
+              <Typography variant="subtitle2" gutterBottom>
+                Datasource
+              </Typography>
+              <NodePickerTree
+                path={ITEMS_PATH}
+                hasHierarchy
+                allowedNodeTypes={new Set<NodeType>(['ITEM'])}
+                onClick={handleNodeClick(setDatasource)}
+              />
+            </Box>
+          )}
+        </Box>
+        {(rendering || datasource) && <Divider sx={{ my: 1 }} />}
+        <Box
+          sx={{
+            display: 'flex',
+            gap: 1,
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            justifyContent: 'flex-start',
+            marginBottom: 1,
+          }}
+        >
+          {rendering && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
+              <Typography variant="subtitle2" gutterBottom>
+                Selected Rendering:
+              </Typography>
+              <Chip label={rendering.displayName} />
+            </Box>
+          )}
+          {rendering && datasource && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
+              <Typography variant="subtitle2" gutterBottom>
+                Selected Datasource:
+              </Typography>
+              <Chip label={datasource.displayName} />
+            </Box>
+          )}
+        </Box>
+      </DialogContent>
+      <DialogActions sx={{ justifyContent: 'flex-end' }}>
+        <Button onClick={closeDialog} disabled={loading}>
+          Cancel
+        </Button>
+        <Button variant="contained" onClick={handleSave} disabled={!rendering || loading}>
+          {loading ? 'Saving...' : 'Save'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}

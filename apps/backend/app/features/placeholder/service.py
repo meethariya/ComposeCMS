@@ -8,6 +8,7 @@ from app.core.CopyableService import CopyableService, CopyContext
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.field_types.base import NodeType
 from app.features.nodes.mapper import create_input_to_model
+from app.features.placement.util import PlacementUtil
 from app.features.rendering.mapper import rendering_model_to_type
 
 from .mapper import placeholder_model_to_type
@@ -81,6 +82,13 @@ class PlaceholderService(CopyableService):
         if placeholder is None:
             return None
 
+        return placeholder_model_to_type(placeholder)
+
+    async def get_by_key(self, key: str) -> PlaceholderType | None:
+        key = PlacementUtil.base_placeholder_key(key.strip())
+        placeholder = await self.placeholder_repository.get_by_key(key)
+        if placeholder is None:
+            return None
         return placeholder_model_to_type(placeholder)
 
     async def update(

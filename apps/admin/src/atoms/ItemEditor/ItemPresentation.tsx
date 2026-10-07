@@ -6,6 +6,7 @@ import Grid from '@mui/material/Grid';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import PresentationPlaceholderEditor from '../Presentation/PresentationPlaceholderEditor';
 
 export default function ItemPresentation() {
   const { node } = useNodeContext();
@@ -16,19 +17,32 @@ export default function ItemPresentation() {
     },
     skip: !node || node.nodeType !== 'ITEM',
   });
-
   const item = data?.item;
+  const presentation = item?.presentation;
 
   if (loading) return <FormSkeleton />;
 
   if (error) return <Typography>Error loading item: {JSON.stringify(error.message)}</Typography>;
 
-  if (!item) return <></>;
+  if (!presentation) return <Typography>No layout available for this item</Typography>;
 
   return (
-    <>
-      <code>{JSON.stringify(item.presentation, null, 2)}</code>
-    </>
+    <Box component="section" sx={{ p: 1, border: 1, borderColor: 'divider' }}>
+      <Typography sx={{ marginBottom: 1 }} variant="body1">
+        Layout
+      </Typography>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem', flexWrap: 'nowrap' }}>
+        {presentation.placeholders.map((placeholder) => {
+          return (
+            <PresentationPlaceholderEditor
+              key={placeholder.id}
+              placeholder={placeholder}
+              itemId={item.id}
+            />
+          );
+        })}
+      </Box>
+    </Box>
   );
 }
 

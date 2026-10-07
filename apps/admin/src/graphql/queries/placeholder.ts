@@ -38,3 +38,19 @@ export const GET_PLACEHOLDER_METADATA = gql`
   }
   ${NODE_METADATA}
 `;
+
+export const GET_PLACEHOLDER_BY_KEY = gql`
+  query GetPlaceholderByKey($key: String!) {
+    placeholder(key: $key) {
+      id
+      allowedRenderings {
+        id
+        node {
+          id
+          displayName
+          path
+        }
+      }
+    }
+  }
+`;

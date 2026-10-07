@@ -28,6 +28,7 @@ type Props = {
   depth?: number;
   hasHierarchy?: boolean;
   allowedNodeTypes?: Set<NodeType>;
+  allowedNodes?: Set<string>;
 };
 
 export default function ContentNode(props: Props) {
@@ -48,7 +49,11 @@ export default function ContentNode(props: Props) {
     skip: !shouldFetchNode,
   });
   const node = props.node ?? data?.node;
-  const allowedNode = isNodeAllowed(props.allowedNodeTypes, node);
+  const { allowed: allowedNode, message } = isNodeAllowed(
+    props.allowedNodeTypes,
+    props.allowedNodes,
+    node
+  );
 
   function toggleExpanded() {
     setExpanded((prev) => {
@@ -94,7 +99,9 @@ export default function ContentNode(props: Props) {
               props.onContextClick ? props.onContextClick(node, e) : undefined
             }
             disabled={!allowedNode}
-            title={!allowedNode ? `Node type: ${node.nodeType} is not allowed` : node.path}
+            title={
+              !allowedNode ? (message ?? `Node type: ${node.nodeType} is not allowed`) : node.path
+            }
           >
             {node.displayName}
           </button>
@@ -109,6 +116,7 @@ export default function ContentNode(props: Props) {
             onClick={props.onClick}
             hasHierarchy={props.hasHierarchy ?? false}
             allowedNodeTypes={props.allowedNodeTypes}
+            allowedNodes={props.allowedNodes}
             onContextClick={props.onContextClick}
           />
         </ul>
@@ -124,6 +132,7 @@ export const ContentNodeChildren = memo(function ContentNodeChildren({
   onContextClick,
   hasHierarchy,
   allowedNodeTypes,
+  allowedNodes,
 }: {
   parentId: string;
   depth: number;
@@ -131,6 +140,7 @@ export const ContentNodeChildren = memo(function ContentNodeChildren({
   onContextClick?: NodeContextClickEvent;
   hasHierarchy: boolean;
   allowedNodeTypes?: Set<NodeType>;
+  allowedNodes?: Set<string>;
 }) {
   const { data, loading, error } = useQuery(GetNodeChildrenDocument, {
     variables: { id: parentId },
@@ -159,16 +169,29 @@ export const ContentNodeChildren = memo(function ContentNodeChildren({
           onContextClick={onContextClick}
           hasHierarchy={hasHierarchy}
           allowedNodeTypes={allowedNodeTypes}
+          allowedNodes={allowedNodes}
         />
       ))}
     </>
   );
 });
 
-function isNodeAllowed(allowedNodeTypes?: Set<NodeType>, node?: NodeDataType | null): boolean {
-  if (!node) return false;
+function isNodeAllowed(
+  allowedNodeTypes?: Set<NodeType>,
+  allowedNodes?: Set<string>,
+  node?: NodeDataType | null
+): { allowed: boolean; message?: string } {
+  if (!node) return { allowed: false, message: 'Node is undefined' };
 
-  if (!allowedNodeTypes || !allowedNodeTypes.size) return true;
+  if (allowedNodes && allowedNodes.size && !allowedNodes.has(node.id))
+    return { allowed: false, message: `Node ${node.id} is not allowed` };
 
-  return allowedNodeTypes.has(node.nodeType);
+  if (!allowedNodeTypes || !allowedNodeTypes.size) return { allowed: true };
+
+  const isAllowed = allowedNodeTypes.has(node.nodeType);
+  if (!isAllowed) {
+    return { allowed: false, message: `Node type ${node.nodeType} is not allowed` };
+  }
+
+  return { allowed: true };
 }

@@ -61,6 +61,14 @@ export type GetRenderingMetaDataQuery = {
   } | null;
 };
 
+export type GetValidDatasourceItemsQueryVariables = Exact<{
+  nodeId: string;
+}>;
+
+export type GetValidDatasourceItemsQuery = {
+  getValidDatasourceItems: Array<{ __typename: 'Item'; id: string; nodeId: string }> | null;
+};
+
 export const GetRenderingByNodeIdDocument = {
   kind: 'Document',
   definitions: [
@@ -262,3 +270,46 @@ export const GetRenderingMetaDataDocument = {
     },
   ],
 } as unknown as DocumentNode<GetRenderingMetaDataQuery, GetRenderingMetaDataQueryVariables>;
+export const GetValidDatasourceItemsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetValidDatasourceItems' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'nodeId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'getValidDatasourceItems' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'nodeId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'nodeId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'nodeId' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetValidDatasourceItemsQuery, GetValidDatasourceItemsQueryVariables>;

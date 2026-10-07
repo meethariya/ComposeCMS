@@ -31,6 +31,7 @@ def item_to_schema(item: Item, has_children: bool) -> ItemType:
 
     return ItemType(
         id=item.id,
+        node_id=item.node_id,
         node=model_to_schema(item.node, has_children),
         template_id=item.template_id,
         created_at=item.created_at,

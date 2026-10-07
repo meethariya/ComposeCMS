@@ -21,6 +21,7 @@ class ItemType:
     """Represents an item."""
 
     id: UUID
+    node_id: UUID
     node: "NodeTypeType"
 
     template_id: UUID

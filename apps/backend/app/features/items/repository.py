@@ -20,6 +20,14 @@ class ItemRepository(BaseRepository[Item]):
         result = await self.db.execute(stmt)
         return result.scalars().first()
 
+    async def get_by_template_id(self, template_id: UUID, *options: ExecutableOption) -> list[Item]:
+        stmt = select(self.model).where(self.model.template_id == template_id)
+        if options:
+            stmt = stmt.options(*options)
+
+        result = await self.db.execute(stmt)
+        return list(result.scalars().unique().all())
+
 
 class ItemFieldRepository(BaseRepository[ItemField]):
     def __init__(self, db: AsyncSession):

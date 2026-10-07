@@ -98,6 +98,7 @@ export type Item = {
   id: Scalars['UUID']['output'];
   layout?: Maybe<Layout>;
   node: Node;
+  nodeId: Scalars['UUID']['output'];
   presentation?: Maybe<Scalars['PresentationJSON']['output']>;
   template: Template;
   templateId: Scalars['UUID']['output'];
@@ -535,6 +536,7 @@ export type Query = {
   __typename: 'Query';
   fieldType?: Maybe<FieldType>;
   fieldTypes: Array<FieldType>;
+  getValidDatasourceItems?: Maybe<Array<Item>>;
   item?: Maybe<Item>;
   itemField?: Maybe<ItemField>;
   layout?: Maybe<Layout>;
@@ -555,6 +557,11 @@ export type Query = {
 
 export type QueryFieldTypeArgs = {
   id: Scalars['UUID']['input'];
+};
+
+
+export type QueryGetValidDatasourceItemsArgs = {
+  nodeId: Scalars['UUID']['input'];
 };
 
 

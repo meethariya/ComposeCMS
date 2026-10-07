@@ -5,6 +5,7 @@ import strawberry
 from strawberry import Info
 
 from app.core.exceptions import ValidationError
+from app.features.items.graphql import ItemType
 
 from .graphql import CreateRenderingInput, RenderingType, UpdateRenderingInput
 
@@ -71,6 +72,19 @@ class RenderingQuery:
             return await info.context.services.rendering.get_by_paths(paths)
         else:
             return []
+
+    @strawberry.field
+    async def get_valid_datasource_items(
+        self,
+        info: Info["Context"],
+        node_id: UUID,
+    ) -> list["ItemType"] | None:
+        rendering = await info.context.services.rendering.get_by_node_id(node_id)
+        if rendering is None or rendering.datasource_template_id is None:
+            return None
+        return await info.context.services.items.get_by_template_id(
+            rendering.datasource_template_id
+        )
 
 
 @strawberry.type

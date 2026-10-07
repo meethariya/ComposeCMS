@@ -157,6 +157,13 @@ class ItemService(CopyableService):
 
         return item_to_schema(item, has_children)
 
+    async def get_by_template_id(self, template_id: UUID) -> list["ItemType"]:
+        """Get all items of a template."""
+        return [
+            item_to_schema(item, False)
+            for item in await self.item_repository.get_by_template_id(template_id)
+        ]
+
     async def delete(self, item_id: UUID) -> bool:
         """Deletes an node, item and its fields."""
         item_model = await self.item_repository.get_by_id(item_id)

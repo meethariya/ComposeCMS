@@ -4,11 +4,11 @@ import {
   CreatePlacementDocument,
   PlacementOrder,
 } from '@/graphql/mutations/placementMutations.generated';
-import { GetItemPresentationDocument } from '@/graphql/queries/items.generated';
 import { NodeType } from '@/graphql/queries/nodes.generated';
+import { GetValidDatasourceItemsDocument } from '@/graphql/queries/renderings.generated';
 import { PresentationPlacement } from '@/types/__generated__/graphql';
 import { showError, showSuccess } from '@/utils/snackbar';
-import { useMutation } from '@apollo/client/react';
+import { useLazyQuery, useMutation } from '@apollo/client/react';
 import CloseIcon from '@mui/icons-material/Close';
 import ControlPointIcon from '@mui/icons-material/ControlPoint';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
@@ -23,7 +23,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { JSX, MouseEvent, useState } from 'react';
+import { JSX, useState } from 'react';
 import PresentationPlaceholderEditor from './PresentationPlaceholderEditor';
 
 const RENDERINGS_PATH = `${process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root'}/renderings`;
@@ -150,17 +150,46 @@ function InsertPlacementDialog({
   open,
   onClose,
 }: InsertPlacementDialogProps): JSX.Element {
-  const [rendering, setRendering] = useState<Pick<NodeDataType, 'id' | 'displayName'> | null>(null);
-  const [datasource, setDatasource] = useState<Pick<NodeDataType, 'id' | 'displayName'> | null>(
-    null
-  );
+  const [allowedDatasourcesId, setAllowedDatasourcesId] = useState<Set<string> | null>(null);
+  const [rendering, setRendering] = useState<NodeDataType | null>(null);
+  const [datasource, setDatasource] = useState<NodeDataType | null>(null);
   const [createPlacement, { loading }] = useMutation(CreatePlacementDocument);
+  const [getValidDatasources, { loading: datasourceLoading }] = useLazyQuery(
+    GetValidDatasourceItemsDocument
+  );
+
+  const selectRendering = async (node: NodeDataType) => {
+    setRendering(node);
+    try {
+      const result = await getValidDatasources({
+        variables: {
+          nodeId: node.id,
+        },
+      });
+
+      if (result.error) {
+        showError(result.error);
+        return;
+      }
+      const validDatasources = result.data?.getValidDatasourceItems;
+
+      if (!validDatasources) {
+        setAllowedDatasourcesId(null);
+        return;
+      }
+
+      setAllowedDatasourcesId(new Set(validDatasources.map((d) => d.nodeId)));
+    } catch (error) {
+      showError(error);
+    }
+  };
 
   const closeDialog = () => {
     if (loading) return;
 
     setRendering(null);
     setDatasource(null);
+    setAllowedDatasourcesId(null);
     onClose();
   };
 
@@ -178,13 +207,13 @@ function InsertPlacementDialog({
             datasourceId: datasource?.id,
           },
         },
-        refetchQueries: [
-          {
-            query: GetItemPresentationDocument,
-            variables: { nodeId: itemId },
-          },
-        ],
-        awaitRefetchQueries: true,
+        // refetchQueries: [
+        //   {
+        //     query: GetItemPresentationDocument,
+        //     variables: { nodeId: itemId },
+        //   },
+        // ],
+        // awaitRefetchQueries: true,
       });
 
       if (result.error) {
@@ -204,14 +233,6 @@ function InsertPlacementDialog({
       showError(error);
     }
   };
-
-  const handleNodeClick =
-    (setSelected: (node: Pick<NodeDataType, 'id' | 'displayName'>) => void) =>
-    (node: NodeDataType, event: MouseEvent<HTMLButtonElement>) => {
-      event.preventDefault();
-      event.stopPropagation();
-      setSelected({ id: node.id, displayName: node.displayName });
-    };
 
   return (
     <Dialog open={open} onClose={closeDialog} maxWidth="sm" fullWidth>
@@ -247,22 +268,28 @@ function InsertPlacementDialog({
               hasHierarchy
               allowedNodeTypes={new Set<NodeType>(['RENDERING'])}
               allowedNodes={allowedRenderingIds}
-              onClick={handleNodeClick(setRendering)}
+              onClick={selectRendering}
             />
           </Box>
-          {rendering && (
-            <Box sx={{ flex: 1 }}>
-              <Typography variant="subtitle2" gutterBottom>
-                Datasource
-              </Typography>
-              <NodePickerTree
-                path={ITEMS_PATH}
-                hasHierarchy
-                allowedNodeTypes={new Set<NodeType>(['ITEM'])}
-                onClick={handleNodeClick(setDatasource)}
-              />
-            </Box>
-          )}
+          {rendering &&
+            (datasourceLoading ? (
+              <Typography variant="body2">Loading allowed datasources...</Typography>
+            ) : !allowedDatasourcesId ? (
+              <Typography variant="body2">This rendering does not need a datasource</Typography>
+            ) : (
+              <Box sx={{ flex: 1 }}>
+                <Typography variant="subtitle2" gutterBottom>
+                  Datasource
+                </Typography>
+                <NodePickerTree
+                  path={ITEMS_PATH}
+                  hasHierarchy
+                  allowedNodeTypes={new Set<NodeType>(['ITEM'])}
+                  allowedNodes={allowedDatasourcesId.size ? allowedDatasourcesId : undefined}
+                  onClick={setDatasource}
+                />
+              </Box>
+            ))}
         </Box>
         {(rendering || datasource) && <Divider sx={{ my: 1 }} />}
         <Box

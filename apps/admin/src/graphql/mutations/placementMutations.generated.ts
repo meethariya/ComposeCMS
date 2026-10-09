@@ -47,6 +47,12 @@ export type CreatePlacementMutation = {
   };
 };
 
+export type DeletePlacementMutationVariables = Exact<{
+  id: string;
+}>;
+
+export type DeletePlacementMutation = { deletePlacement: boolean };
+
 export const CreatePlacementDocument = {
   kind: 'Document',
   definitions: [
@@ -137,3 +143,39 @@ export const CreatePlacementDocument = {
     },
   ],
 } as unknown as DocumentNode<CreatePlacementMutation, CreatePlacementMutationVariables>;
+export const DeletePlacementDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'DeletePlacement' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'deletePlacement' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<DeletePlacementMutation, DeletePlacementMutationVariables>;

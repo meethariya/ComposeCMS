@@ -27,3 +27,9 @@ export const CREATE_PLACEMENT = gql`
     }
   }
 `;
+
+export const DELETE_PLACEMENT = gql`
+  mutation DeletePlacement($id: UUID!) {
+    deletePlacement(id: $id)
+  }
+`;

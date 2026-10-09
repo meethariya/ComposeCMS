@@ -93,7 +93,10 @@ export default function PresentationPlaceholderEditor({ placeholder }: Props): J
                 key={placement.id}
                 sx={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
               >
-                <PresentationPlacementEditor placement={placement} />
+                <PresentationPlacementEditor
+                  placement={placement}
+                  placeholderKey={placeholder.key}
+                />
                 <InsertPlacement
                   placeholderKey={placeholder.key}
                   allowedRenderingIds={allowedRenderingIds}

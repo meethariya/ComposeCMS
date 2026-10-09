@@ -3,6 +3,7 @@ import { NodeDataType } from '@/contexts/nodeContext';
 import { usePresentationContext } from '@/contexts/presentationContext';
 import {
   CreatePlacementDocument,
+  DeletePlacementDocument,
   PlacementOrder,
 } from '@/graphql/mutations/placementMutations.generated';
 import { NodeType } from '@/graphql/queries/nodes.generated';
@@ -10,11 +11,25 @@ import { GetValidDatasourcesDocument } from '@/graphql/queries/renderings.genera
 import { PresentationPlacement } from '@/types/__generated__/graphql';
 import { showError, showSuccess } from '@/utils/snackbar';
 import { useLazyQuery, useMutation } from '@apollo/client/react';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CloseIcon from '@mui/icons-material/Close';
+import ContentCutIcon from '@mui/icons-material/ContentCut';
+import ContentPasteIcon from '@mui/icons-material/ContentPaste';
 import ControlPointIcon from '@mui/icons-material/ControlPoint';
+import CopyAllIcon from '@mui/icons-material/CopyAll';
+import DeleteIcon from '@mui/icons-material/Delete';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
-import { Chip, Divider } from '@mui/material';
+import UpdateIcon from '@mui/icons-material/Update';
+import {
+  Chip,
+  Divider,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  SvgIconTypeMap,
+} from '@mui/material';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -22,9 +37,10 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import IconButton from '@mui/material/IconButton';
+import { OverridableComponent } from '@mui/material/OverridableComponent';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { JSX, useState } from 'react';
+import { JSX, MouseEvent, useState } from 'react';
 import PresentationPlaceholderEditor from './PresentationPlaceholderEditor';
 
 const RENDERINGS_PATH = `${process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root'}/renderings`;
@@ -32,6 +48,7 @@ const ITEMS_PATH = `${process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root'}/item
 
 type Props = {
   placement: PresentationPlacement;
+  placeholderKey: string;
 };
 
 type InsertPlacementProps = {
@@ -40,7 +57,65 @@ type InsertPlacementProps = {
   order: PlacementOrder;
 };
 
-export default function PresentationPlacementEditor({ placement }: Props): JSX.Element {
+type InsertPlacementDialogProps = InsertPlacementProps & {
+  open: boolean;
+  onClose: () => void;
+};
+
+type MenuItemProps = {
+  cta: (e: MouseEvent<HTMLElement, globalThis.MouseEvent>) => void | Promise<void>;
+  Icon: OverridableComponent<SvgIconTypeMap>;
+  label: string;
+  disabled?: boolean;
+  openSubMenu?: boolean;
+};
+
+export default function PresentationPlacementEditor({
+  placement,
+  placeholderKey,
+}: Props): JSX.Element {
+  const { dispatch } = usePresentationContext();
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const open = Boolean(anchorEl);
+
+  const handleClick = (event: MouseEvent<HTMLElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+  const handleClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleDelete = async () => {
+    try {
+      const result = await deletePlacement({
+        variables: {
+          id: placement.id,
+        },
+      });
+
+      if (result.error) {
+        showError(result.error);
+        return;
+      }
+
+      if (!result.data) {
+        showError('Placement didnt get deleted, reload and try again.');
+        return;
+      }
+      dispatch({
+        type: 'DELETE',
+        placementId: placement.id,
+        placeholderKey,
+      });
+    } catch (error) {
+      showError(error);
+    } finally {
+      handleClose();
+    }
+  };
+
+  const [deletePlacement, { loading: deleteLoading }] = useMutation(DeletePlacementDocument);
+
   return (
     <Box
       component="article"
@@ -67,9 +142,57 @@ export default function PresentationPlacementEditor({ placement }: Props): JSX.E
             width: 24,
             padding: 1,
           }}
+          id={`more-button-${placement.id}`}
+          aria-label="more"
+          aria-controls={open ? `more-menu-${placement.id}` : undefined}
+          aria-expanded={open}
+          aria-haspopup="true"
+          onClick={handleClick}
         >
           <MoreHorizIcon className="moreOptions" />
         </IconButton>
+        <Menu
+          id={`more-menu-${placement.id}`}
+          anchorEl={anchorEl}
+          open={open}
+          onClose={handleClose}
+          slotProps={{
+            paper: { sx: { minWidth: 130 } },
+            list: {
+              dense: true,
+              sx: { py: 0.25 },
+              'aria-labelledby': `more-button-${placement.id}`,
+            },
+          }}
+        >
+          <RenderMenuItem
+            cta={() => {}}
+            Icon={UpdateIcon}
+            label="Update"
+            disabled={deleteLoading}
+          />
+          <Divider sx={{ my: 0.5 }} />
+          <RenderMenuItem cta={() => {}} Icon={CopyAllIcon} label="Copy" disabled={deleteLoading} />
+          <RenderMenuItem
+            cta={() => {}}
+            Icon={ContentCutIcon}
+            label="Cut"
+            disabled={deleteLoading}
+          />
+          <RenderMenuItem
+            cta={() => {}}
+            Icon={ContentPasteIcon}
+            label="Paste"
+            disabled={deleteLoading}
+          />
+          <Divider sx={{ my: 0.5 }} />
+          <RenderMenuItem
+            cta={handleDelete}
+            Icon={DeleteIcon}
+            label="Delete"
+            disabled={deleteLoading}
+          />
+        </Menu>
       </Box>
 
       <Box className="placementContent">
@@ -128,11 +251,6 @@ export const InsertPlacement = (props: InsertPlacementProps): JSX.Element => {
       <InsertPlacementDialog {...props} open={open} onClose={() => setOpen(false)} />
     </>
   );
-};
-
-type InsertPlacementDialogProps = InsertPlacementProps & {
-  open: boolean;
-  onClose: () => void;
 };
 
 function InsertPlacementDialog({
@@ -354,5 +472,21 @@ function InsertPlacementDialog({
         </Button>
       </DialogActions>
     </Dialog>
+  );
+}
+
+function RenderMenuItem({ cta, Icon, label, disabled, openSubMenu }: MenuItemProps): JSX.Element {
+  return (
+    <MenuItem
+      onClick={cta}
+      disabled={disabled}
+      sx={{ minHeight: 26, py: 0, px: 1, fontSize: '0.75rem' }}
+    >
+      <ListItemIcon sx={{ minWidth: 22, '& svg': { fontSize: 14 } }}>
+        <Icon sx={{ fontSize: 14 }} />
+      </ListItemIcon>
+      <ListItemText>{label}</ListItemText>
+      {openSubMenu && <ChevronRightIcon fontSize="small" />}
+    </MenuItem>
   );
 }

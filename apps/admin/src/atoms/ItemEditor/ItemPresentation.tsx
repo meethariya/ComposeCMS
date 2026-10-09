@@ -8,7 +8,6 @@ import {
   PresentationPlacement,
 } from '@/types/__generated__/graphql';
 import PresentationAction from '@/types/PresentationDispatch';
-import { showError, showSuccess } from '@/utils/snackbar';
 import { useQuery } from '@apollo/client/react';
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
@@ -52,7 +51,7 @@ function addPlacement(
   const placeholder = findPlaceholder(nextState.placeholders, placeholderKey);
 
   if (!placeholder) {
-    showError(`Placeholder with key ${placeholderKey} not found`);
+    console.error(`Placeholder with key ${placeholderKey} not found`);
     return nextState;
   }
 
@@ -62,7 +61,7 @@ function addPlacement(
       break;
     case 'AFTER':
       const relativeIndex = placeholder.placements.findIndex((p) => p.id === order.anchorPlacement);
-      if (relativeIndex === -1) showError('Invalid position for the placement');
+      if (relativeIndex === -1) console.error('Invalid position for the placement');
       else if (relativeIndex === placeholder.placements.length - 1)
         placeholder.placements.push(placement);
       else placeholder.placements.splice(relativeIndex + 1, 0, placement);
@@ -72,7 +71,6 @@ function addPlacement(
     default:
       break;
   }
-  showSuccess(`${placement.rendering.componentName} added.`);
   return nextState;
 }
 
@@ -86,19 +84,21 @@ function deletePlacement(
   const placeholder = findPlaceholder(nextState.placeholders, placeholderKey);
 
   if (!placeholder) {
-    showError(`Placeholder with key ${placeholderKey} not found`);
+    console.error(`Placeholder with key ${placeholderKey} not found`);
     return nextState;
   }
 
-  const placementIndex = placeholder.placements.findIndex((placement) => placement.id === placementId);
+  const placementIndex = placeholder.placements.findIndex(
+    (placement) => placement.id === placementId
+  );
 
   if (placementIndex === -1) {
-    showError(`Placement with id ${placementId} not found`);
+    console.error(`Placement with id ${placementId} not found`);
     return nextState;
   }
 
   const [removedPlacement] = placeholder.placements.splice(placementIndex, 1);
-  showSuccess(`${removedPlacement.rendering.componentName} removed.`);
+  console.info(`${removedPlacement.rendering.componentName} removed.`);
 
   return nextState;
 }

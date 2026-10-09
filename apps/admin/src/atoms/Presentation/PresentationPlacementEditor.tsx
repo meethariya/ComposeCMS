@@ -92,6 +92,7 @@ export default function PresentationPlacementEditor({
           id: placement.id,
         },
       });
+      handleClose();
 
       if (result.error) {
         showError(result.error);
@@ -107,10 +108,10 @@ export default function PresentationPlacementEditor({
         placementId: placement.id,
         placeholderKey,
       });
+      showSuccess(`${placement.rendering.componentName} removed.`);
     } catch (error) {
-      showError(error);
-    } finally {
       handleClose();
+      showError(error);
     }
   };
 

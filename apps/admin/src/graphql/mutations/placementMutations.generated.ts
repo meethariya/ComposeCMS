@@ -21,8 +21,6 @@ export type PlacementOrder = {
 
 export type PlacementPosition = 'AFTER' | 'FIRST' | 'LAST';
 
-export type StorageType = 'BOOLEAN' | 'DATETIME' | 'FLOAT' | 'INTEGER' | 'JSON' | 'STRING' | 'UUID';
-
 export type CreatePlacementMutationVariables = Exact<{
   input: Types.CreatePlacementInput;
 }>;
@@ -31,6 +29,7 @@ export type CreatePlacementMutation = {
   createPlacement: {
     __typename: 'Placement';
     id: string;
+    params: JSON | null;
     rendering: {
       __typename: 'Rendering';
       id: string;
@@ -38,51 +37,12 @@ export type CreatePlacementMutation = {
       componentName: string;
       datasourceTemplateId: string | null;
       parametersTemplateId: string | null;
-      placeholders: Array<{ __typename: 'Placeholder'; key: string }>;
+      placeholders: Array<{ __typename: 'Placeholder'; id: string; key: string }>;
     };
     datasource: {
       __typename: 'Item';
       id: string;
       node: { __typename: 'Node'; id: string; displayName: string; path: string };
-      groups: Array<{
-        __typename: 'ItemFieldGroup';
-        node: { __typename: 'Node'; id: string; name: string; displayName: string };
-        fields: Array<{
-          __typename: 'ItemField';
-          id: string | null;
-          value: JSON | null;
-          updatedAt: string | null;
-          templateField: {
-            __typename: 'TemplateField';
-            id: string;
-            source: string | null;
-            defaultValue: JSON | null;
-            isShared: boolean;
-            isUnversioned: boolean;
-            isRequired: boolean;
-            regex: string | null;
-            minLength: number | null;
-            maxLength: number | null;
-            minValue: number | null;
-            maxValue: number | null;
-            node: {
-              __typename: 'Node';
-              name: string;
-              displayName: string;
-              description: string | null;
-              sortOrder: number;
-            };
-            fieldType: {
-              __typename: 'FieldType';
-              id: string;
-              name: string;
-              displayName: string;
-              description: string | null;
-              storageType: Types.StorageType;
-            };
-          };
-        }>;
-      }>;
     } | null;
   };
 };
@@ -137,7 +97,10 @@ export const CreatePlacementDocument = {
                         name: { kind: 'Name', value: 'placeholders' },
                         selectionSet: {
                           kind: 'SelectionSet',
-                          selections: [{ kind: 'Field', name: { kind: 'Name', value: 'key' } }],
+                          selections: [
+                            { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                            { kind: 'Field', name: { kind: 'Name', value: 'key' } },
+                          ],
                         },
                       },
                     ],
@@ -162,140 +125,10 @@ export const CreatePlacementDocument = {
                           ],
                         },
                       },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'groups' },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'node' },
-                              selectionSet: {
-                                kind: 'SelectionSet',
-                                selections: [
-                                  { kind: 'Field', name: { kind: 'Name', value: 'id' } },
-                                  { kind: 'Field', name: { kind: 'Name', value: 'name' } },
-                                  { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
-                                ],
-                              },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'fields' },
-                              selectionSet: {
-                                kind: 'SelectionSet',
-                                selections: [
-                                  { kind: 'Field', name: { kind: 'Name', value: 'id' } },
-                                  {
-                                    kind: 'Field',
-                                    name: { kind: 'Name', value: 'templateField' },
-                                    selectionSet: {
-                                      kind: 'SelectionSet',
-                                      selections: [
-                                        { kind: 'Field', name: { kind: 'Name', value: 'id' } },
-                                        {
-                                          kind: 'Field',
-                                          name: { kind: 'Name', value: 'node' },
-                                          selectionSet: {
-                                            kind: 'SelectionSet',
-                                            selections: [
-                                              {
-                                                kind: 'Field',
-                                                name: { kind: 'Name', value: 'name' },
-                                              },
-                                              {
-                                                kind: 'Field',
-                                                name: { kind: 'Name', value: 'displayName' },
-                                              },
-                                              {
-                                                kind: 'Field',
-                                                name: { kind: 'Name', value: 'description' },
-                                              },
-                                              {
-                                                kind: 'Field',
-                                                name: { kind: 'Name', value: 'sortOrder' },
-                                              },
-                                            ],
-                                          },
-                                        },
-                                        {
-                                          kind: 'Field',
-                                          name: { kind: 'Name', value: 'fieldType' },
-                                          selectionSet: {
-                                            kind: 'SelectionSet',
-                                            selections: [
-                                              {
-                                                kind: 'Field',
-                                                name: { kind: 'Name', value: 'id' },
-                                              },
-                                              {
-                                                kind: 'Field',
-                                                name: { kind: 'Name', value: 'name' },
-                                              },
-                                              {
-                                                kind: 'Field',
-                                                name: { kind: 'Name', value: 'displayName' },
-                                              },
-                                              {
-                                                kind: 'Field',
-                                                name: { kind: 'Name', value: 'description' },
-                                              },
-                                              {
-                                                kind: 'Field',
-                                                name: { kind: 'Name', value: 'storageType' },
-                                              },
-                                            ],
-                                          },
-                                        },
-                                        { kind: 'Field', name: { kind: 'Name', value: 'source' } },
-                                        {
-                                          kind: 'Field',
-                                          name: { kind: 'Name', value: 'defaultValue' },
-                                        },
-                                        {
-                                          kind: 'Field',
-                                          name: { kind: 'Name', value: 'isShared' },
-                                        },
-                                        {
-                                          kind: 'Field',
-                                          name: { kind: 'Name', value: 'isUnversioned' },
-                                        },
-                                        {
-                                          kind: 'Field',
-                                          name: { kind: 'Name', value: 'isRequired' },
-                                        },
-                                        { kind: 'Field', name: { kind: 'Name', value: 'regex' } },
-                                        {
-                                          kind: 'Field',
-                                          name: { kind: 'Name', value: 'minLength' },
-                                        },
-                                        {
-                                          kind: 'Field',
-                                          name: { kind: 'Name', value: 'maxLength' },
-                                        },
-                                        {
-                                          kind: 'Field',
-                                          name: { kind: 'Name', value: 'minValue' },
-                                        },
-                                        {
-                                          kind: 'Field',
-                                          name: { kind: 'Name', value: 'maxValue' },
-                                        },
-                                      ],
-                                    },
-                                  },
-                                  { kind: 'Field', name: { kind: 'Name', value: 'value' } },
-                                  { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
-                                ],
-                              },
-                            },
-                          ],
-                        },
-                      },
                     ],
                   },
                 },
+                { kind: 'Field', name: { kind: 'Name', value: 'params' } },
               ],
             },
           },

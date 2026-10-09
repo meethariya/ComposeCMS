@@ -53,3 +53,12 @@ export const GET_RENDERING_METADATA = gql`
   }
   ${NODE_METADATA}
 `;
+
+export const GET_VALID_DATASOURCES = gql`
+  query GetValidDatasources($nodeId: UUID!) {
+    getValidDatasourceItems(nodeId: $nodeId) {
+      id
+      nodeId
+    }
+  }
+`;

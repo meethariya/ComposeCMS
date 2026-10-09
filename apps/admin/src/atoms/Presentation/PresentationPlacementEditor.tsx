@@ -1,11 +1,12 @@
 import { NodePickerTree } from '@/components/Forms/Fields/NodePicker/NodePicker';
 import { NodeDataType } from '@/contexts/nodeContext';
+import { usePresentationContext } from '@/contexts/presentationContext';
 import {
   CreatePlacementDocument,
   PlacementOrder,
 } from '@/graphql/mutations/placementMutations.generated';
 import { NodeType } from '@/graphql/queries/nodes.generated';
-import { GetValidDatasourceItemsDocument } from '@/graphql/queries/renderings.generated';
+import { GetValidDatasourcesDocument } from '@/graphql/queries/renderings.generated';
 import { PresentationPlacement } from '@/types/__generated__/graphql';
 import { showError, showSuccess } from '@/utils/snackbar';
 import { useLazyQuery, useMutation } from '@apollo/client/react';
@@ -30,18 +31,16 @@ const RENDERINGS_PATH = `${process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root'}
 const ITEMS_PATH = `${process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root'}/items`;
 
 type Props = {
-  itemId: string;
   placement: PresentationPlacement;
 };
 
 type InsertPlacementProps = {
-  itemId: string;
   placeholderKey: string;
   allowedRenderingIds: Set<string>;
   order: PlacementOrder;
 };
 
-export default function PresentationPlacementEditor({ placement, itemId }: Props): JSX.Element {
+export default function PresentationPlacementEditor({ placement }: Props): JSX.Element {
   return (
     <Box
       component="article"
@@ -86,13 +85,7 @@ export default function PresentationPlacementEditor({ placement, itemId }: Props
         sx={{ display: 'flex', flexDirection: 'column', gap: '1rem', flexWrap: 'nowrap' }}
       >
         {placement.placeholders.map((placeholder) => {
-          return (
-            <PresentationPlaceholderEditor
-              key={placeholder.id}
-              placeholder={placeholder}
-              itemId={itemId}
-            />
-          );
+          return <PresentationPlaceholderEditor key={placeholder.id} placeholder={placeholder} />;
         })}
       </Box>
     </Box>
@@ -143,23 +136,24 @@ type InsertPlacementDialogProps = InsertPlacementProps & {
 };
 
 function InsertPlacementDialog({
-  itemId,
   placeholderKey,
   allowedRenderingIds,
   order,
   open,
   onClose,
 }: InsertPlacementDialogProps): JSX.Element {
+  const { itemId, dispatch } = usePresentationContext();
   const [allowedDatasourcesId, setAllowedDatasourcesId] = useState<Set<string> | null>(null);
   const [rendering, setRendering] = useState<NodeDataType | null>(null);
   const [datasource, setDatasource] = useState<NodeDataType | null>(null);
   const [createPlacement, { loading }] = useMutation(CreatePlacementDocument);
   const [getValidDatasources, { loading: datasourceLoading }] = useLazyQuery(
-    GetValidDatasourceItemsDocument
+    GetValidDatasourcesDocument
   );
 
   const selectRendering = async (node: NodeDataType) => {
     setRendering(node);
+    setDatasource(null);
     try {
       const result = await getValidDatasources({
         variables: {
@@ -207,13 +201,6 @@ function InsertPlacementDialog({
             datasourceId: datasource?.id,
           },
         },
-        // refetchQueries: [
-        //   {
-        //     query: GetItemPresentationDocument,
-        //     variables: { nodeId: itemId },
-        //   },
-        // ],
-        // awaitRefetchQueries: true,
       });
 
       if (result.error) {
@@ -224,6 +211,44 @@ function InsertPlacementDialog({
         showError('The placement could not be created.');
         return;
       }
+      const placement = result.data.createPlacement;
+      const presentationPlacement: PresentationPlacement = {
+        __typename: 'PresentationPlacement',
+        id: placement.id,
+        rendering: {
+          __typename: 'PresentationRendering',
+          id: placement.rendering.id,
+          componentName: placement.rendering.componentName,
+          nodeId: placement.rendering.nodeId,
+          datasourceTemplateId: placement.rendering.datasourceTemplateId,
+          parametersTemplateId: placement.rendering.parametersTemplateId,
+        },
+        datasource: placement.datasource
+          ? {
+              __typename: 'PresentationPlacementDatasource',
+              id: placement.datasource.id,
+              nodeId: placement.datasource.node.id,
+              displayName: placement.datasource.node.displayName,
+              path: placement.datasource.node.path,
+              groups: [],
+            }
+          : undefined,
+        params: placement.params ?? undefined,
+        placeholders: placement.rendering.placeholders.map((placeholder) => {
+          return {
+            __typename: 'PresentationPlaceholder',
+            id: placeholder.id,
+            key: `${placeholder.key}##${placement.id}`,
+            placements: [],
+          };
+        }),
+      };
+      dispatch({
+        type: 'ADD',
+        placeholderKey,
+        order,
+        placement: presentationPlacement,
+      });
 
       showSuccess('Placement created');
       setRendering(null);

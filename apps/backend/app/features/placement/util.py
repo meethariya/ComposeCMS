@@ -105,7 +105,8 @@ class PlacementUtil:
         if datasource_id is not None and rendering.datasource_template_id is None:
             raise ValidationError(
                 "No datasource template has been set for the rendering: "
-                f"{rendering.component_name}."
+                f"{rendering.component_name}.",
+                field=f"{datasource_id}",
             )
 
         if datasource_id is not None and rendering.datasource_template_id is not None:
@@ -256,7 +257,8 @@ class PlacementUtil:
 
         placeholder_key = await self._validate_placeholder(input.placeholder_key, item, rendering)
 
-        datasource = await self._validate_datasource(input.datasource_id, rendering)
+        datasource_id = input.datasource_id if input.datasource_id is not UNSET else None
+        datasource = await self._validate_datasource(datasource_id, rendering)
         datasource_id = datasource.id if datasource else None
 
         sort_order = await self._calculate_sort_order(input.order, item, placeholder_key)

@@ -61,11 +61,11 @@ export type GetRenderingMetaDataQuery = {
   } | null;
 };
 
-export type GetValidDatasourceItemsQueryVariables = Exact<{
+export type GetValidDatasourcesQueryVariables = Exact<{
   nodeId: string;
 }>;
 
-export type GetValidDatasourceItemsQuery = {
+export type GetValidDatasourcesQuery = {
   getValidDatasourceItems: Array<{ __typename: 'Item'; id: string; nodeId: string }> | null;
 };
 
@@ -270,13 +270,13 @@ export const GetRenderingMetaDataDocument = {
     },
   ],
 } as unknown as DocumentNode<GetRenderingMetaDataQuery, GetRenderingMetaDataQueryVariables>;
-export const GetValidDatasourceItemsDocument = {
+export const GetValidDatasourcesDocument = {
   kind: 'Document',
   definitions: [
     {
       kind: 'OperationDefinition',
       operation: 'query',
-      name: { kind: 'Name', value: 'GetValidDatasourceItems' },
+      name: { kind: 'Name', value: 'GetValidDatasources' },
       variableDefinitions: [
         {
           kind: 'VariableDefinition',
@@ -312,4 +312,4 @@ export const GetValidDatasourceItemsDocument = {
       },
     },
   ],
-} as unknown as DocumentNode<GetValidDatasourceItemsQuery, GetValidDatasourceItemsQueryVariables>;
+} as unknown as DocumentNode<GetValidDatasourcesQuery, GetValidDatasourcesQueryVariables>;

@@ -1,12 +1,94 @@
 import { useNodeContext } from '@/contexts/nodeContext';
+import { PresentationContext } from '@/contexts/presentationContext';
+import { PlacementOrder } from '@/graphql/mutations/placementMutations.generated';
 import { GetItemPresentationDocument } from '@/graphql/queries/items.generated';
+import {
+  Presentation,
+  PresentationPlaceholder,
+  PresentationPlacement,
+} from '@/types/__generated__/graphql';
+import PresentationAction from '@/types/PresentationDispatch';
+import { showError } from '@/utils/snackbar';
 import { useQuery } from '@apollo/client/react';
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { useReducer } from 'react';
 import PresentationPlaceholderEditor from '../Presentation/PresentationPlaceholderEditor';
+
+function findPlaceholder(
+  placeholders: PresentationPlaceholder[],
+  key: string
+): PresentationPlaceholder | undefined {
+  for (const placeholder of placeholders) {
+    if (placeholder.key === key) {
+      return placeholder;
+    }
+
+    for (const placement of placeholder.placements) {
+      if (placement.placeholders.length === 0) continue;
+
+      const found = findPlaceholder(placement.placeholders, key);
+
+      if (found) {
+        return found;
+      }
+    }
+  }
+
+  return undefined;
+}
+
+function addPlacement(
+  state: Presentation,
+  placeholderKey: string,
+  placement: PresentationPlacement,
+  order: PlacementOrder
+): Presentation {
+  const nextState = structuredClone(state);
+
+  const placeholder = findPlaceholder(nextState.placeholders, placeholderKey);
+
+  if (!placeholder) {
+    console.error(`Placeholder with key ${placeholderKey} not found`);
+    return nextState;
+  }
+
+  switch (order.position) {
+    case 'FIRST':
+      placeholder.placements.unshift(placement);
+      break;
+    case 'AFTER':
+      const relativeIndex = placeholder.placements.findIndex((p) => p.id === order.anchorPlacement);
+      if (relativeIndex === -1) showError('Invalid position for the placement');
+      else if (relativeIndex === placeholder.placements.length - 1)
+        placeholder.placements.push(placement);
+      else placeholder.placements.splice(relativeIndex + 1, 0, placement);
+      break;
+    case 'LAST':
+      placeholder.placements.push(placement);
+    default:
+      break;
+  }
+  return nextState;
+}
+
+function presentationReducer(state: Presentation, action: PresentationAction): Presentation {
+  switch (action.type) {
+    case 'ADD':
+      return addPlacement(state, action.placeholderKey, action.placement, action.order);
+    case 'UPDATE':
+    // return updatePlacement(state, action.placeholderKey, action.placementId, action.placement);
+    case 'DELETE':
+    // return deletePlacement(state, action.placeholderKey, action.placementId);
+    case 'MOVE':
+    // return movePlacement(state, action.newIndex, action.placeholderKey, action.placementId);
+    default:
+      return state;
+  }
+}
 
 export default function ItemPresentation() {
   const { node } = useNodeContext();
@@ -18,31 +100,47 @@ export default function ItemPresentation() {
     skip: !node || node.nodeType !== 'ITEM',
   });
   const item = data?.item;
-  const presentation = item?.presentation;
 
   if (loading) return <FormSkeleton />;
 
   if (error) return <Typography>Error loading item: {JSON.stringify(error.message)}</Typography>;
 
-  if (!presentation) return <Typography>No layout available for this item</Typography>;
+  if (!node || !item || !item.presentation)
+    return <Typography>No layout available for this item</Typography>;
 
   return (
-    <Box component="section" sx={{ p: 1, border: 1, borderColor: 'divider' }}>
-      <Typography sx={{ marginBottom: 1 }} variant="body1">
-        Layout
-      </Typography>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem', flexWrap: 'nowrap' }}>
-        {presentation.placeholders.map((placeholder) => {
-          return (
-            <PresentationPlaceholderEditor
-              key={placeholder.id}
-              placeholder={placeholder}
-              itemId={item.id}
-            />
-          );
-        })}
+    <PresentationEditor
+      key={item.id}
+      itemId={item.id}
+      itemNodeId={node.id}
+      fetchedPresentation={structuredClone(item.presentation)}
+    />
+  );
+}
+
+function PresentationEditor({
+  itemId,
+  itemNodeId,
+  fetchedPresentation,
+}: {
+  itemId: string;
+  itemNodeId: string;
+  fetchedPresentation: Presentation;
+}) {
+  const [presentation, dispatch] = useReducer(presentationReducer, fetchedPresentation);
+  return (
+    <PresentationContext.Provider value={{ itemId, dispatch, itemNodeId }}>
+      <Box component="section" sx={{ p: 1, border: 1, borderColor: 'divider' }}>
+        <Typography sx={{ marginBottom: 1 }} variant="body1">
+          Layout
+        </Typography>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem', flexWrap: 'nowrap' }}>
+          {presentation.placeholders.map((placeholder) => {
+            return <PresentationPlaceholderEditor key={placeholder.id} placeholder={placeholder} />;
+          })}
+        </Box>
       </Box>
-    </Box>
+    </PresentationContext.Provider>
   );
 }
 

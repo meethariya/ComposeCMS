@@ -9,11 +9,10 @@ import { JSX, useMemo, useState } from 'react';
 import PresentationPlacementEditor, { InsertPlacement } from './PresentationPlacementEditor';
 
 type Props = {
-  itemId: string;
   placeholder: PresentationPlaceholder;
 };
 
-export default function PresentationPlaceholderEditor({ placeholder, itemId }: Props): JSX.Element {
+export default function PresentationPlaceholderEditor({ placeholder }: Props): JSX.Element {
   const [expanded, setExpanded] = useState(false);
   const { data, loading, error } = useQuery(GetPlaceholderByKeyDocument, {
     variables: { key: placeholder.key },
@@ -81,26 +80,25 @@ export default function PresentationPlaceholderEditor({ placeholder, itemId }: P
           hidden={!expanded}
         >
           <InsertPlacement
-            itemId={itemId}
             placeholderKey={placeholder.key}
             allowedRenderingIds={allowedRenderingIds}
             order={{
               position: 'FIRST',
             }}
           />
-          {placeholder.placements.map((placement) => {
+          {placeholder.placements.map((placement, index) => {
+            const lastIndex = placeholder.placements.length - 1 === index;
             return (
               <Box
                 key={placement.id}
                 sx={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
               >
-                <PresentationPlacementEditor placement={placement} itemId={itemId} />
+                <PresentationPlacementEditor placement={placement} />
                 <InsertPlacement
-                  itemId={itemId}
                   placeholderKey={placeholder.key}
                   allowedRenderingIds={allowedRenderingIds}
                   order={{
-                    position: 'AFTER',
+                    position: lastIndex ? 'LAST' : 'AFTER',
                     anchorPlacement: placement.id,
                   }}
                 />

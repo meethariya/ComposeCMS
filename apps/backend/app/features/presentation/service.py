@@ -81,7 +81,8 @@ class PresentationService:
                     node_id=placement.datasource.node_id,
                     display_name=placement.datasource.node.display_name,
                     path=placement.datasource.node.path,
-                    groups=await self._build_datasource_group(placement.datasource.id),
+                    # groups=await self._build_datasource_group(placement.datasource.id),
+                    groups=[],
                 )
                 if placement.datasource
                 else None,
@@ -142,7 +143,8 @@ class PresentationService:
 
         context = PresentationContextModel(
             id=item.id,
-            groups=await self._build_datasource_group(item.id),
+            # groups=await self._build_datasource_group(item.id),
+            groups=[],
         )
 
         route = PresentationRouteModel(

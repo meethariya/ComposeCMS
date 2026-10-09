@@ -5,12 +5,13 @@ import {
   CreatePlacementDocument,
   DeletePlacementDocument,
   PlacementOrder,
+  UpdatePlacementDocument,
 } from '@/graphql/mutations/placementMutations.generated';
 import { NodeType } from '@/graphql/queries/nodes.generated';
 import { GetValidDatasourcesDocument } from '@/graphql/queries/renderings.generated';
 import { PresentationPlacement } from '@/types/__generated__/graphql';
 import { showError, showSuccess } from '@/utils/snackbar';
-import { useLazyQuery, useMutation } from '@apollo/client/react';
+import { useLazyQuery, useMutation, useQuery } from '@apollo/client/react';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CloseIcon from '@mui/icons-material/Close';
 import ContentCutIcon from '@mui/icons-material/ContentCut';
@@ -62,6 +63,13 @@ type InsertPlacementDialogProps = InsertPlacementProps & {
   onClose: () => void;
 };
 
+type UpdatePlacementDialogProps = {
+  placement: PresentationPlacement;
+  placeholderKey: string;
+  open: boolean;
+  onClose: () => void;
+};
+
 type MenuItemProps = {
   cta: (e: MouseEvent<HTMLElement, globalThis.MouseEvent>) => void | Promise<void>;
   Icon: OverridableComponent<SvgIconTypeMap>;
@@ -76,6 +84,7 @@ export default function PresentationPlacementEditor({
 }: Props): JSX.Element {
   const { dispatch } = usePresentationContext();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
   const open = Boolean(anchorEl);
 
   const handleClick = (event: MouseEvent<HTMLElement>) => {
@@ -167,7 +176,10 @@ export default function PresentationPlacementEditor({
           }}
         >
           <RenderMenuItem
-            cta={() => {}}
+            cta={() => {
+              handleClose();
+              setUpdateDialogOpen(true);
+            }}
             Icon={UpdateIcon}
             label="Update"
             disabled={deleteLoading}
@@ -194,6 +206,12 @@ export default function PresentationPlacementEditor({
             disabled={deleteLoading}
           />
         </Menu>
+        <UpdatePlacementDialog
+          placement={placement}
+          placeholderKey={placeholderKey}
+          open={updateDialogOpen}
+          onClose={() => setUpdateDialogOpen(false)}
+        />
       </Box>
 
       <Box className="placementContent">
@@ -469,6 +487,153 @@ function InsertPlacementDialog({
           Cancel
         </Button>
         <Button variant="contained" onClick={handleSave} disabled={!rendering || loading}>
+          {loading ? 'Saving...' : 'Save'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function UpdatePlacementDialog({
+  placement,
+  placeholderKey,
+  open,
+  onClose,
+}: UpdatePlacementDialogProps): JSX.Element {
+  const { dispatch } = usePresentationContext();
+  const [datasource, setDatasource] = useState<NodeDataType | null>(null);
+  const [updatePlacement, { loading }] = useMutation(UpdatePlacementDocument);
+  const {
+    data,
+    loading: datasourceLoading,
+    error: datasourceError,
+  } = useQuery(GetValidDatasourcesDocument, {
+    variables: { nodeId: placement.rendering.nodeId },
+    skip: !open,
+  });
+  const validDatasources = data?.getValidDatasourceItems;
+  const allowedDatasourceIds = new Set(validDatasources?.map(({ nodeId }) => nodeId) ?? []);
+
+  const closeDialog = () => {
+    if (loading) return;
+
+    setDatasource(null);
+    onClose();
+  };
+
+  const handleSave = async () => {
+    if (!canSave || loading) return;
+
+    try {
+      const result = await updatePlacement({
+        variables: {
+          id: placement.id,
+          input: {
+            datasourceId: datasource?.id ?? null,
+          },
+        },
+      });
+
+      if (result.error) {
+        showError(result.error);
+        return;
+      }
+
+      const updated = result.data?.updatePlacement;
+      if (!updated) {
+        showError('The placement could not be updated.');
+        return;
+      }
+
+      dispatch({
+        type: 'UPDATE',
+        placeholderKey,
+        placementId: placement.id,
+        datasource: updated.datasource
+          ? {
+              __typename: 'PresentationPlacementDatasource',
+              id: updated.datasource.id,
+              nodeId: updated.datasource.node.id,
+              displayName: updated.datasource.node.displayName,
+              path: updated.datasource.node.path,
+              groups: [],
+            }
+          : undefined,
+      });
+
+      showSuccess('Placement updated');
+      setDatasource(null);
+      onClose();
+    } catch (error) {
+      showError(error);
+    }
+  };
+
+  const canSave =
+    !datasourceLoading &&
+    !datasourceError &&
+    validDatasources !== undefined &&
+    (validDatasources === null || (validDatasources.length > 0 && datasource !== null));
+
+  return (
+    <Dialog open={open} onClose={closeDialog} maxWidth="sm" fullWidth>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        Update Placement
+        <IconButton
+          aria-label="Close"
+          onClick={closeDialog}
+          disabled={loading}
+          edge="end"
+          size="small"
+        >
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
+      <DialogContent dividers sx={{ maxHeight: 280, overflowY: 'auto' }}>
+        <Typography variant="body2" sx={{ mb: 1 }}>
+          Rendering: {placement.rendering.componentName}
+        </Typography>
+        <Typography variant="body2" sx={{ mb: 1 }}>
+          Current datasource: {placement.datasource?.displayName ?? 'None'}
+        </Typography>
+        {datasourceLoading ? (
+          <Typography variant="body2">Loading valid datasources...</Typography>
+        ) : datasourceError ? (
+          <Typography color="error" variant="body2">
+            Error loading valid datasources: {datasourceError.message}
+          </Typography>
+        ) : validDatasources === null ? (
+          <Typography variant="body2">This rendering does not use a datasource.</Typography>
+        ) : validDatasources?.length === 0 ? (
+          <Typography color="error" variant="body2">
+            This rendering has no valid datasources.
+          </Typography>
+        ) : validDatasources ? (
+          <>
+            <Typography variant="subtitle2" gutterBottom>
+              Datasource
+            </Typography>
+            <NodePickerTree
+              path={ITEMS_PATH}
+              hasHierarchy
+              allowedNodeTypes={new Set<NodeType>(['ITEM'])}
+              allowedNodes={allowedDatasourceIds}
+              onClick={setDatasource}
+            />
+            {datasource && (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
+                <Typography variant="subtitle2">Selected datasource:</Typography>
+                <Chip label={datasource.displayName} />
+              </Box>
+            )}
+          </>
+        ) : null}
+      </DialogContent>
+      <DialogActions sx={{ justifyContent: 'flex-end' }}>
+        <Button onClick={closeDialog} disabled={loading}>
+          Cancel
+        </Button>
+        <Button variant="contained" onClick={handleSave} disabled={!canSave || loading}>
           {loading ? 'Saving...' : 'Save'}
         </Button>
       </DialogActions>

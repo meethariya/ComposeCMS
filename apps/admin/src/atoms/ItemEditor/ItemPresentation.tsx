@@ -103,12 +103,37 @@ function deletePlacement(
   return nextState;
 }
 
+function updatePlacement(
+  state: Presentation,
+  placeholderKey: string,
+  placementId: string,
+  datasource: PresentationPlacement['datasource']
+): Presentation {
+  const nextState = structuredClone(state);
+  const placeholder = findPlaceholder(nextState.placeholders, placeholderKey);
+
+  if (!placeholder) {
+    console.error(`Placeholder with key ${placeholderKey} not found`);
+    return nextState;
+  }
+
+  const existingPlacement = placeholder.placements.find((item) => item.id === placementId);
+
+  if (!existingPlacement) {
+    console.error(`Placement with id ${placementId} not found`);
+    return nextState;
+  }
+
+  existingPlacement.datasource = datasource;
+  return nextState;
+}
+
 function presentationReducer(state: Presentation, action: PresentationAction): Presentation {
   switch (action.type) {
     case 'ADD':
       return addPlacement(state, action.placeholderKey, action.placement, action.order);
     case 'UPDATE':
-    // return updatePlacement(state, action.placeholderKey, action.placementId, action.placement);
+      return updatePlacement(state, action.placeholderKey, action.placementId, action.datasource);
     case 'DELETE':
       return deletePlacement(state, action.placeholderKey, action.placementId);
     case 'MOVE':

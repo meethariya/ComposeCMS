@@ -12,7 +12,7 @@ type PresentationAction =
       type: 'UPDATE';
       placeholderKey: string;
       placementId: string;
-      placement: Partial<PresentationPlacement>;
+      datasource: PresentationPlacement['datasource'];
     }
   | {
       type: 'DELETE';

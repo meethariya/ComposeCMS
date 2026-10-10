@@ -21,9 +21,10 @@ type PresentationAction =
     }
   | {
       type: 'MOVE';
+      sourcePlaceholderKey: string;
       placeholderKey: string;
       placementId: string;
-      newIndex: number;
+      order: PlacementOrder;
     };
 
 export default PresentationAction;

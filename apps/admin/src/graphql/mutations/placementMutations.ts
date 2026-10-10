@@ -49,3 +49,12 @@ export const UPDATE_PLACEMENT = gql`
   }
   ${PLACEMENT_DATA}
 `;
+
+export const COPY_PLACEMENT = gql`
+  mutation CopyPlacement($id: UUID!, $input: CopyPlacementInput!) {
+    copyPlacement(id: $id, input: $input) {
+      ...PlacementData
+    }
+  }
+  ${PLACEMENT_DATA}
+`;

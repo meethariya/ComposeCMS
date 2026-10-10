@@ -103,6 +103,66 @@ function deletePlacement(
   return nextState;
 }
 
+function movePlacement(
+  state: Presentation,
+  sourcePlaceholderKey: string,
+  targetPlaceholderKey: string,
+  placementId: string,
+  order: PlacementOrder
+): Presentation {
+  const nextState = structuredClone(state);
+  const sourcePlaceholder = findPlaceholder(nextState.placeholders, sourcePlaceholderKey);
+  const targetPlaceholder = findPlaceholder(nextState.placeholders, targetPlaceholderKey);
+
+  if (!sourcePlaceholder) {
+    console.error(`Placeholder with key ${sourcePlaceholderKey} not found`);
+    return nextState;
+  }
+  if (!targetPlaceholder) {
+    console.error(`Placeholder with key ${targetPlaceholderKey} not found`);
+    return nextState;
+  }
+
+  const placementIndex = sourcePlaceholder.placements.findIndex(
+    (placement) => placement.id === placementId
+  );
+  if (placementIndex === -1) {
+    console.error(`Placement with id ${placementId} not found`);
+    return nextState;
+  }
+
+  if (order.position === 'AFTER') {
+    if (order.anchorPlacement === placementId) {
+      console.error('A placement cannot be moved after itself');
+      return nextState;
+    }
+    if (!targetPlaceholder.placements.some((item) => item.id === order.anchorPlacement)) {
+      console.error('Invalid position for the placement');
+      return nextState;
+    }
+  }
+
+  const [placement] = sourcePlaceholder.placements.splice(placementIndex, 1);
+
+  switch (order.position) {
+    case 'FIRST':
+      targetPlaceholder.placements.unshift(placement);
+      break;
+    case 'AFTER': {
+      const anchorIndex = targetPlaceholder.placements.findIndex(
+        (item) => item.id === order.anchorPlacement
+      );
+      targetPlaceholder.placements.splice(anchorIndex + 1, 0, placement);
+      break;
+    }
+    case 'LAST':
+      targetPlaceholder.placements.push(placement);
+      break;
+  }
+
+  return nextState;
+}
+
 function updatePlacement(
   state: Presentation,
   placeholderKey: string,
@@ -137,7 +197,13 @@ function presentationReducer(state: Presentation, action: PresentationAction): P
     case 'DELETE':
       return deletePlacement(state, action.placeholderKey, action.placementId);
     case 'MOVE':
-    // return movePlacement(state, action.newIndex, action.placeholderKey, action.placementId);
+      return movePlacement(
+        state,
+        action.sourcePlaceholderKey,
+        action.placeholderKey,
+        action.placementId,
+        action.order
+      );
     default:
       return state;
   }

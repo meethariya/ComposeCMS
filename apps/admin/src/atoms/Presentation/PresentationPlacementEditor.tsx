@@ -2,13 +2,19 @@ import { NodePickerTree } from '@/components/Forms/Fields/NodePicker/NodePicker'
 import { NodeDataType } from '@/contexts/nodeContext';
 import { usePresentationContext } from '@/contexts/presentationContext';
 import {
+  CopyPlacementDocument,
   CreatePlacementDocument,
   DeletePlacementDocument,
   PlacementOrder,
   UpdatePlacementDocument,
+  type PlacementDataFragment,
 } from '@/graphql/mutations/placementMutations.generated';
 import { NodeType } from '@/graphql/queries/nodes.generated';
 import { GetValidDatasourcesDocument } from '@/graphql/queries/renderings.generated';
+import {
+  readPresentationPlacementClipboard,
+  usePresentationPlacementClipboard,
+} from '@/hooks/usePresentationPlacementClipboard';
 import { PresentationPlacement } from '@/types/__generated__/graphql';
 import { showError, showSuccess } from '@/utils/snackbar';
 import { useLazyQuery, useMutation, useQuery } from '@apollo/client/react';
@@ -47,6 +53,38 @@ import PresentationPlaceholderEditor from './PresentationPlaceholderEditor';
 const RENDERINGS_PATH = `${process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root'}/renderings`;
 const ITEMS_PATH = `${process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root'}/items`;
 
+function toPresentationPlacement(placement: PlacementDataFragment): PresentationPlacement {
+  return {
+    __typename: 'PresentationPlacement',
+    id: placement.id,
+    rendering: {
+      __typename: 'PresentationRendering',
+      id: placement.rendering.id,
+      componentName: placement.rendering.componentName,
+      nodeId: placement.rendering.nodeId,
+      datasourceTemplateId: placement.rendering.datasourceTemplateId,
+      parametersTemplateId: placement.rendering.parametersTemplateId,
+    },
+    datasource: placement.datasource
+      ? {
+          __typename: 'PresentationPlacementDatasource',
+          id: placement.datasource.id,
+          nodeId: placement.datasource.node.id,
+          displayName: placement.datasource.node.displayName,
+          path: placement.datasource.node.path,
+          groups: [],
+        }
+      : undefined,
+    params: placement.params ?? undefined,
+    placeholders: placement.rendering.placeholders.map((placeholder) => ({
+      __typename: 'PresentationPlaceholder',
+      id: placeholder.id,
+      key: `${placeholder.key}##${placement.id}`,
+      placements: [],
+    })),
+  };
+}
+
 type Props = {
   placement: PresentationPlacement;
   placeholderKey: string;
@@ -61,6 +99,8 @@ type InsertPlacementProps = {
 type InsertPlacementDialogProps = InsertPlacementProps & {
   open: boolean;
   onClose: () => void;
+  canPastePlacement: boolean;
+  onClipboardUnavailable: () => void;
 };
 
 type UpdatePlacementDialogProps = {
@@ -82,16 +122,39 @@ export default function PresentationPlacementEditor({
   placement,
   placeholderKey,
 }: Props): JSX.Element {
-  const { dispatch } = usePresentationContext();
+  const { dispatch, itemId } = usePresentationContext();
+  const { handleCopy: copyPlacement, handleCut: cutPlacement } = usePresentationPlacementClipboard(
+    placement.id,
+    placeholderKey,
+    itemId
+  );
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
   const open = Boolean(anchorEl);
 
-  const handleClick = (event: MouseEvent<HTMLElement>) => {
+  const handleClick = async (event: MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
   };
   const handleClose = () => {
     setAnchorEl(null);
+  };
+
+  const handleCopy = async () => {
+    try {
+      await copyPlacement();
+      handleClose();
+    } catch (error) {
+      showError(error);
+    }
+  };
+
+  const handleCut = async () => {
+    try {
+      await cutPlacement();
+      handleClose();
+    } catch (error) {
+      showError(error);
+    }
   };
 
   const handleDelete = async () => {
@@ -185,17 +248,16 @@ export default function PresentationPlacementEditor({
             disabled={deleteLoading}
           />
           <Divider sx={{ my: 0.5 }} />
-          <RenderMenuItem cta={() => {}} Icon={CopyAllIcon} label="Copy" disabled={deleteLoading} />
           <RenderMenuItem
-            cta={() => {}}
-            Icon={ContentCutIcon}
-            label="Cut"
+            cta={handleCopy}
+            Icon={CopyAllIcon}
+            label="Copy"
             disabled={deleteLoading}
           />
           <RenderMenuItem
-            cta={() => {}}
-            Icon={ContentPasteIcon}
-            label="Paste"
+            cta={handleCut}
+            Icon={ContentCutIcon}
+            label="Cut"
             disabled={deleteLoading}
           />
           <Divider sx={{ my: 0.5 }} />
@@ -236,6 +298,19 @@ export default function PresentationPlacementEditor({
 
 export const InsertPlacement = (props: InsertPlacementProps): JSX.Element => {
   const [open, setOpen] = useState(false);
+  const [canPastePlacement, setCanPastePlacement] = useState(false);
+
+  const handleOpen = async () => {
+    setOpen(true);
+
+    try {
+      const clipboardPlacement = await readPresentationPlacementClipboard();
+      setCanPastePlacement(clipboardPlacement !== null);
+    } catch (error) {
+      setCanPastePlacement(false);
+      showError(error);
+    }
+  };
 
   return (
     <>
@@ -244,7 +319,7 @@ export const InsertPlacement = (props: InsertPlacementProps): JSX.Element => {
           component="button"
           type="button"
           aria-label="Insert Placement"
-          onClick={() => setOpen(true)}
+          onClick={handleOpen}
           sx={{
             border: 2,
             borderStyle: 'dashed',
@@ -267,7 +342,13 @@ export const InsertPlacement = (props: InsertPlacementProps): JSX.Element => {
           <ControlPointIcon fontSize="small" color="action" />
         </Box>
       </Tooltip>
-      <InsertPlacementDialog {...props} open={open} onClose={() => setOpen(false)} />
+      <InsertPlacementDialog
+        {...props}
+        open={open}
+        onClose={() => setOpen(false)}
+        canPastePlacement={canPastePlacement}
+        onClipboardUnavailable={() => setCanPastePlacement(false)}
+      />
     </>
   );
 };
@@ -278,15 +359,20 @@ function InsertPlacementDialog({
   order,
   open,
   onClose,
+  canPastePlacement,
+  onClipboardUnavailable,
 }: InsertPlacementDialogProps): JSX.Element {
   const { itemId, dispatch } = usePresentationContext();
   const [allowedDatasourcesId, setAllowedDatasourcesId] = useState<Set<string> | null>(null);
   const [rendering, setRendering] = useState<NodeDataType | null>(null);
   const [datasource, setDatasource] = useState<NodeDataType | null>(null);
   const [createPlacement, { loading }] = useMutation(CreatePlacementDocument);
+  const [copyPlacement, { loading: copyLoading }] = useMutation(CopyPlacementDocument);
+  const [movePlacement, { loading: moveLoading }] = useMutation(UpdatePlacementDocument);
   const [getValidDatasources, { loading: datasourceLoading }] = useLazyQuery(
     GetValidDatasourcesDocument
   );
+  const isSaving = loading || copyLoading || moveLoading;
 
   const selectRendering = async (node: NodeDataType) => {
     setRendering(node);
@@ -316,7 +402,7 @@ function InsertPlacementDialog({
   };
 
   const closeDialog = () => {
-    if (loading) return;
+    if (isSaving) return;
 
     setRendering(null);
     setDatasource(null);
@@ -325,7 +411,7 @@ function InsertPlacementDialog({
   };
 
   const handleSave = async () => {
-    if (!rendering || loading) return;
+    if (!rendering || isSaving) return;
 
     try {
       const result = await createPlacement({
@@ -348,38 +434,7 @@ function InsertPlacementDialog({
         showError('The placement could not be created.');
         return;
       }
-      const placement = result.data.createPlacement;
-      const presentationPlacement: PresentationPlacement = {
-        __typename: 'PresentationPlacement',
-        id: placement.id,
-        rendering: {
-          __typename: 'PresentationRendering',
-          id: placement.rendering.id,
-          componentName: placement.rendering.componentName,
-          nodeId: placement.rendering.nodeId,
-          datasourceTemplateId: placement.rendering.datasourceTemplateId,
-          parametersTemplateId: placement.rendering.parametersTemplateId,
-        },
-        datasource: placement.datasource
-          ? {
-              __typename: 'PresentationPlacementDatasource',
-              id: placement.datasource.id,
-              nodeId: placement.datasource.node.id,
-              displayName: placement.datasource.node.displayName,
-              path: placement.datasource.node.path,
-              groups: [],
-            }
-          : undefined,
-        params: placement.params ?? undefined,
-        placeholders: placement.rendering.placeholders.map((placeholder) => {
-          return {
-            __typename: 'PresentationPlaceholder',
-            id: placeholder.id,
-            key: `${placeholder.key}##${placement.id}`,
-            placements: [],
-          };
-        }),
-      };
+      const presentationPlacement = toPresentationPlacement(result.data.createPlacement);
       dispatch({
         type: 'ADD',
         placeholderKey,
@@ -396,6 +451,102 @@ function InsertPlacementDialog({
     }
   };
 
+  const handlePaste = async () => {
+    if (isSaving) return;
+
+    try {
+      const clipboardPlacement = await readPresentationPlacementClipboard();
+      if (!clipboardPlacement) {
+        onClipboardUnavailable();
+        showError('The clipboard does not contain a placement to paste.');
+        return;
+      }
+
+      const isAlreadyAtInsertionPoint =
+        clipboardPlacement.operation === 'cut' &&
+        clipboardPlacement.itemId === itemId &&
+        clipboardPlacement.placeholderKey === placeholderKey &&
+        order.position === 'AFTER' &&
+        order.anchorPlacement === clipboardPlacement.placementId;
+
+      if (isAlreadyAtInsertionPoint) {
+        setRendering(null);
+        setDatasource(null);
+        setAllowedDatasourcesId(null);
+        showSuccess('Placement is already at this position');
+        onClose();
+        return;
+      }
+
+      let placement: PlacementDataFragment | null | undefined;
+      if (clipboardPlacement.operation === 'copy') {
+        const result = await copyPlacement({
+          variables: {
+            id: clipboardPlacement.placementId,
+            input: {
+              itemId,
+              placeholderKey,
+              order,
+            },
+          },
+        });
+
+        if (result.error) {
+          showError(result.error);
+          return;
+        }
+        placement = result.data?.copyPlacement;
+      } else {
+        const result = await movePlacement({
+          variables: {
+            id: clipboardPlacement.placementId,
+            input: {
+              itemId,
+              placeholderKey,
+              order,
+            },
+          },
+        });
+
+        if (result.error) {
+          showError(result.error);
+          return;
+        }
+        placement = result.data?.updatePlacement;
+      }
+
+      if (!placement) {
+        showError('The placement could not be pasted.');
+        return;
+      }
+
+      if (clipboardPlacement.operation === 'cut' && clipboardPlacement.itemId === itemId) {
+        dispatch({
+          type: 'MOVE',
+          sourcePlaceholderKey: clipboardPlacement.placeholderKey,
+          placeholderKey,
+          placementId: clipboardPlacement.placementId,
+          order,
+        });
+      } else {
+        dispatch({
+          type: 'ADD',
+          placeholderKey,
+          order,
+          placement: toPresentationPlacement(placement),
+        });
+      }
+
+      showSuccess('Placement pasted');
+      setRendering(null);
+      setDatasource(null);
+      setAllowedDatasourcesId(null);
+      onClose();
+    } catch (error) {
+      showError(error);
+    }
+  };
+
   return (
     <Dialog open={open} onClose={closeDialog} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -403,7 +554,7 @@ function InsertPlacementDialog({
         <IconButton
           aria-label="Close"
           onClick={closeDialog}
-          disabled={loading}
+          disabled={isSaving}
           edge="end"
           size="small"
         >
@@ -483,10 +634,18 @@ function InsertPlacementDialog({
         </Box>
       </DialogContent>
       <DialogActions sx={{ justifyContent: 'flex-end' }}>
-        <Button onClick={closeDialog} disabled={loading}>
+        <Button
+          onClick={handlePaste}
+          disabled={!canPastePlacement || isSaving}
+          startIcon={<ContentPasteIcon />}
+          sx={{ mr: 'auto' }}
+        >
+          Paste placement
+        </Button>
+        <Button onClick={closeDialog} disabled={isSaving}>
           Cancel
         </Button>
-        <Button variant="contained" onClick={handleSave} disabled={!rendering || loading}>
+        <Button variant="contained" onClick={handleSave} disabled={!rendering || isSaving}>
           {loading ? 'Saving...' : 'Save'}
         </Button>
       </DialogActions>

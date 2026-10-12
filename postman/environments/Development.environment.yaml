@@ -1,6 +1,0 @@
-name: Development
-values:
-  - key: 'GRAPHQL_URL'
-    value: 'http://localhost:8000/graphql'
-    type: 'default'
-    enabled: true

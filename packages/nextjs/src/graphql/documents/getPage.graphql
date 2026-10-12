@@ -1,0 +1,6 @@
+query GetPage($path: String!) {
+  item(path: $path) {
+    id
+    presentation
+  }
+}

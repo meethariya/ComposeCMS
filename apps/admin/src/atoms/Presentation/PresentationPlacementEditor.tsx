@@ -47,7 +47,7 @@ import IconButton from '@mui/material/IconButton';
 import { OverridableComponent } from '@mui/material/OverridableComponent';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { JSX, MouseEvent, useState } from 'react';
+import { JSX, MouseEvent, Ref, useState } from 'react';
 import PresentationPlaceholderEditor from './PresentationPlaceholderEditor';
 
 const RENDERINGS_PATH = `${process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root'}/renderings`;
@@ -88,6 +88,8 @@ function toPresentationPlacement(placement: PlacementDataFragment): Presentation
 type Props = {
   placement: PresentationPlacement;
   placeholderKey: string;
+  dragHandleRef: Ref<SVGSVGElement>;
+  closeChildPlaceholders: boolean;
 };
 
 type InsertPlacementProps = {
@@ -121,6 +123,8 @@ type MenuItemProps = {
 export default function PresentationPlacementEditor({
   placement,
   placeholderKey,
+  dragHandleRef,
+  closeChildPlaceholders,
 }: Props): JSX.Element {
   const { dispatch, itemId } = usePresentationContext();
   const { handleCopy: copyPlacement, handleCut: cutPlacement } = usePresentationPlacementClipboard(
@@ -204,7 +208,11 @@ export default function PresentationPlacementEditor({
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <DragIndicatorIcon className="dragHandle" sx={{ marginLeft: -0.5 }} />
+          <DragIndicatorIcon
+            ref={dragHandleRef}
+            className="dragHandle"
+            sx={{ marginLeft: -0.5, cursor: 'grab', touchAction: 'none' }}
+          />
           <Typography variant="subtitle1" sx={{ marginBottom: 0 }}>
             {placement.rendering.componentName}
           </Typography>
@@ -289,7 +297,12 @@ export default function PresentationPlacementEditor({
         sx={{ display: 'flex', flexDirection: 'column', gap: '1rem', flexWrap: 'nowrap' }}
       >
         {placement.placeholders.map((placeholder) => {
-          return <PresentationPlaceholderEditor key={placeholder.id} placeholder={placeholder} />;
+          return (
+            <PresentationPlaceholderEditor
+              key={`${placeholder.id}-${closeChildPlaceholders}`}
+              placeholder={placeholder}
+            />
+          );
         })}
       </Box>
     </Box>

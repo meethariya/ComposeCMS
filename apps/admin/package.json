@@ -14,6 +14,7 @@
     "@apollo/client": "^4.2.10",
     "@apollo/client-integration-nextjs": "^0.14.5",
     "@ckeditor/ckeditor5-react": "^11.2.0",
+    "@dnd-kit/dom": "^0.5.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^9.3.1",

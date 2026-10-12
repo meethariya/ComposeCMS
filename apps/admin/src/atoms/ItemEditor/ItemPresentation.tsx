@@ -188,12 +188,40 @@ function updatePlacement(
   return nextState;
 }
 
+function reorderPlacement(
+  state: Presentation,
+  placeholderKey: string,
+  placementId: string,
+  index: number
+): Presentation {
+  const nextState = structuredClone(state);
+  const placeholder = findPlaceholder(nextState.placeholders, placeholderKey);
+
+  if (!placeholder) {
+    console.error(`Placeholder with key ${placeholderKey} not found`);
+    return nextState;
+  }
+
+  const placementIndex = placeholder.placements.findIndex((item) => item.id === placementId);
+  if (placementIndex === -1) {
+    console.error(`Placement with id ${placementId} not found`);
+    return nextState;
+  }
+
+  const [placement] = placeholder.placements.splice(placementIndex, 1);
+  const targetIndex = Math.max(0, Math.min(index, placeholder.placements.length));
+  placeholder.placements.splice(targetIndex, 0, placement);
+  return nextState;
+}
+
 function presentationReducer(state: Presentation, action: PresentationAction): Presentation {
   switch (action.type) {
     case 'ADD':
       return addPlacement(state, action.placeholderKey, action.placement, action.order);
     case 'UPDATE':
       return updatePlacement(state, action.placeholderKey, action.placementId, action.datasource);
+    case 'REORDER':
+      return reorderPlacement(state, action.placeholderKey, action.placementId, action.index);
     case 'DELETE':
       return deletePlacement(state, action.placeholderKey, action.placementId);
     case 'MOVE':

@@ -15,6 +15,12 @@ type PresentationAction =
       datasource: PresentationPlacement['datasource'];
     }
   | {
+      type: 'REORDER';
+      placeholderKey: string;
+      placementId: string;
+      index: number;
+    }
+  | {
       type: 'DELETE';
       placeholderKey: string;
       placementId: string;

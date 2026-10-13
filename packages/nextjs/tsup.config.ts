@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/index.ts', 'src/types/index.ts', 'src/cli/index.ts'],
+  entry: ['src/index.ts', 'src/types/index.ts', 'src/cli/index.ts', 'src/client/index.ts'],
   format: ['esm'],
   platform: 'node',
   target: 'esnext',

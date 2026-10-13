@@ -148,7 +148,8 @@ class ItemService(CopyableService):
         """Gets an item by path."""
         node_model = await self.node_util.get_by_path(path)
         if not node_model:
-            raise NotFoundError("Node not found", field="Node")
+            print(path)
+            raise NotFoundError("Node not found", path=path)
         node, has_children = node_model
 
         item = await self.item_repository.get_by_node_id(node.id)

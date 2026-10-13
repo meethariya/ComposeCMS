@@ -1,7 +1,7 @@
+import Layout from '@/Layout';
 import { cmsClient } from '@/lib/cmsClient';
-import { ComposeCMSProvider } from '@composecms/sdk';
+import Providers from '@/Providers';
 import { notFound } from 'next/navigation';
-import Layout from '../layout';
 
 type PageProps = {
   params: Promise<{
@@ -14,7 +14,13 @@ export default async function Page({ params }: PageProps) {
   const urlPath = `/${path?.join('/') ?? ''}`;
 
   // Fetch the page data from Sitecore
-  const page = await cmsClient.getPage(urlPath);
+  let page = undefined;
+  try {
+    page = await cmsClient.getPage(urlPath);
+  } catch (error) {
+    console.error(error);
+    notFound();
+  }
 
   // If the page is not found, return a 404
   if (!page || !page.presentation) {
@@ -22,14 +28,14 @@ export default async function Page({ params }: PageProps) {
   }
 
   return (
-    <ComposeCMSProvider page={page.presentation}>
+    <Providers presentation={page.presentation}>
       <Layout placeholders={page.presentation.placeholders} />
-    </ComposeCMSProvider>
+    </Providers>
   );
 }
 
 // This function gets called at build and export time to determine
 // pages for SSG ("paths", as tokenized array).
-export const generateStaticParams = async () => {
-  return [];
-};
+// export const generateStaticParams = async () => {
+//   return [];
+// };

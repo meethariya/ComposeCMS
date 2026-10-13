@@ -1,3 +1,5 @@
+'use client';
+
 import { createContext, useContext } from 'react';
 import { PresentationContext, PresentationRoute } from '../types/__generated__/graphql';
 

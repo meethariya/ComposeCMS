@@ -18,29 +18,17 @@ const Layout = ({ presentation }: Props): JSX.Element => {
     <>
       {headerPlaceholder && (
         <header>
-          <Placeholder
-            phKey="headless-header"
-            presentation={presentation}
-            registry={renderingRegistry}
-          />
+          <Placeholder placeholder={headerPlaceholder} registry={renderingRegistry} />
         </header>
       )}
       {mainPlaceholder && (
         <main>
-          <Placeholder
-            phKey="headless-main"
-            presentation={presentation}
-            registry={renderingRegistry}
-          />
+          <Placeholder placeholder={mainPlaceholder} registry={renderingRegistry} />
         </main>
       )}
       {footerPlaceholder && (
         <footer>
-          <Placeholder
-            phKey="headless-footer"
-            presentation={presentation}
-            registry={renderingRegistry}
-          />
+          <Placeholder placeholder={footerPlaceholder} registry={renderingRegistry} />
         </footer>
       )}
     </>

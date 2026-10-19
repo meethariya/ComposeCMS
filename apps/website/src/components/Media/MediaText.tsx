@@ -1,4 +1,4 @@
-import { ComponentProps } from '@/types/componentProps';
+import { ComponentProps } from '@composecms/sdk/types';
 import { JSX } from 'react';
 
 export default function MediaText(props: ComponentProps): JSX.Element {

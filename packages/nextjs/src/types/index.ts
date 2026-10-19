@@ -7,4 +7,6 @@ export type {
   PresentationRoute,
 } from './__generated__/graphql';
 
-export type { RenderingRegistry } from '@/rendering/generateRegistry';
+export type { RenderingRegistry } from '../rendering/generateRegistry';
+
+export type { ComponentProps } from '../rendering/componentProps';

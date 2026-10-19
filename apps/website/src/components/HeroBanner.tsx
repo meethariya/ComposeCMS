@@ -1,17 +1,9 @@
 import { renderingRegistry } from '@/composecms/renderingRegistry';
-import { ComponentProps } from '@/types/componentProps';
 import { Placeholder } from '@composecms/sdk/components';
+import type { ComponentProps } from '@composecms/sdk/types';
 import { JSX } from 'react';
 
-type HeroBannerProps = ComponentProps & {
-  fields: {
-    content: {
-      title: string;
-    };
-  };
-};
-
-export default function HeroBanner(props: HeroBannerProps): JSX.Element {
+export default function HeroBanner(props: ComponentProps): JSX.Element {
   return (
     <section>
       <pre>
@@ -22,11 +14,7 @@ export default function HeroBanner(props: HeroBannerProps): JSX.Element {
         {props.placeholders.map((placeholder) => {
           return (
             <li key={placeholder.id}>
-              <Placeholder
-                phKey={placeholder.key}
-                registry={renderingRegistry}
-                placements={placeholder.placements}
-              />
+              <Placeholder placeholder={placeholder} registry={renderingRegistry} />
             </li>
           );
         })}

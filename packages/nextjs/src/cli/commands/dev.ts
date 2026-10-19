@@ -1,4 +1,4 @@
-import { watch } from '../../rendering/generateRegistry';
+import { watch } from '@/rendering/generateRegistry';
 
 export async function dev(): Promise<void> {
   await watch();

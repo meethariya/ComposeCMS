@@ -1,4 +1,4 @@
-import { generateRegistry } from '../../rendering/generateRegistry';
+import { generateRegistry } from '@/rendering/generateRegistry';
 
 export async function generate() {
   await generateRegistry();

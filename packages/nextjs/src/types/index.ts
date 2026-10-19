@@ -6,3 +6,5 @@ export type {
   PresentationRendering,
   PresentationRoute,
 } from './__generated__/graphql';
+
+export type { RenderingRegistry } from '@/rendering/generateRegistry';

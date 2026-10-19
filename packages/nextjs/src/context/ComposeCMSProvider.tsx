@@ -1,7 +1,7 @@
 'use client';
 
+import { Presentation } from '@/types/__generated__/graphql';
 import type { ReactNode } from 'react';
-import { Presentation } from '../types/__generated__/graphql';
 import { ComposeCMSContext } from './ComposeCMSContext';
 
 export interface ComposeCMSProviderProps {

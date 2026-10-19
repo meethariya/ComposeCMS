@@ -8,14 +8,6 @@
     "rootDir": "src",
     "outDir": "./dist"
   },
-  "include": [
-    "src/index.ts",
-    "src/types/index.ts",
-    "src/client/**/*.ts",
-    "src/context/**/*.ts",
-    "src/context/**/*.tsx",
-    "src/rendering/**/*.ts",
-    "src/graphql/**/*.ts"
-  ],
+  "include": ["src/index.ts", "src/**/index.ts"],
   "exclude": ["src/cli/**/*"]
 }

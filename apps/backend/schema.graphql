@@ -80,6 +80,7 @@ type FieldType {
 
 type Item {
   id: UUID!
+  nodeId: UUID!
   node: Node!
   templateId: UUID!
   createdAt: DateTime!
@@ -292,6 +293,8 @@ type PresentationPlacement {
 type PresentationPlacementDatasource {
   id: UUID!
   nodeId: UUID!
+  displayName: String!
+  path: String!
   groups: [PresentationGroup!]!
 }
 
@@ -322,7 +325,8 @@ type Query {
   media(nodeId: UUID = null, id: UUID = null, path: String = null): Media
   rendering(nodeId: UUID = null, id: UUID = null, path: String = null): Rendering
   renderings(nodeIds: [UUID!] = null, ids: [UUID!] = null, paths: [String!] = null): [Rendering!]!
-  placeholder(nodeId: UUID = null, id: UUID = null, path: String = null): Placeholder
+  getValidDatasourceItems(nodeId: UUID!): [Item!]
+  placeholder(nodeId: UUID = null, id: UUID = null, path: String = null, key: String = null): Placeholder
   layout(nodeId: UUID = null, id: UUID = null, path: String = null): Layout
   layouts(nodeIds: [UUID!] = null, ids: [UUID!] = null, paths: [String!] = null): [Layout!]!
   placement(id: UUID!): Placement

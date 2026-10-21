@@ -101,7 +101,7 @@ implementation and migrations.
 
 ## Migrations
 
-- `alembic/env.py` obtains the database URL from application settings.
+- `migrations/env.py` selects the database URL from application settings.
 - `Base.metadata` is the Alembic target metadata.
 - Schema changes require a new Alembic revision.
 - Do not edit an old migration to accommodate a new change.
@@ -113,6 +113,11 @@ implementation and migrations.
 cd apps/backend
 alembic upgrade head
 ```
+
+The default Alembic environment targets `neondb`. Select the independent `edge`
+history with `alembic -n edge <command>` (for example,
+`alembic -n edge upgrade head`). Create revisions for the chosen database with
+`alembic -n <database> revision --autogenerate -m "description"`.
 
 ## GraphQL
 

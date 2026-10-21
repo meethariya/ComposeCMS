@@ -56,6 +56,11 @@ class Mutation(
     pass
 
 
+@strawberry.type
+class EdgeQuery(TemplateQuery):
+    pass
+
+
 schema = strawberry.Schema(
     query=Query,
     mutation=Mutation,
@@ -68,12 +73,5 @@ schema = strawberry.Schema(
 )
 
 edge_schema = strawberry.Schema(
-    query=Query,
-    mutation=Mutation,
-    types=[Presentation],
-    config=StrawberryConfig(
-        scalar_map={
-            PresentationJSON: presentation_json_scalar,
-        },
-    ),
+    query=EdgeQuery,
 )

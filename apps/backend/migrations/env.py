@@ -4,7 +4,6 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from app.core import settings
-from app.db import Base, EdgeBase
 
 config = context.config
 database_urls = {
@@ -24,8 +23,14 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 
-target_metadatas = {"neondb": Base.metadata, "edge": EdgeBase.metadata}
-target_metadata = target_metadatas.get(database_name)
+if database_name == "neondb":
+    from app.db import models
+
+    target_metadata = models.Base.metadata
+else:
+    from app.db import edge_models
+
+    target_metadata = edge_models.EdgeBase.metadata
 
 
 def run_migrations_offline() -> None:

@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import (
-    ForeignKey,
-    UniqueConstraint,
-)
+from sqlalchemy import DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -35,6 +33,8 @@ class Item(Base):
     fields: Mapped[list[ItemField]] = relationship(
         back_populates="item", cascade="all, delete-orphan", passive_deletes=True
     )
+
+    published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class ItemField(Base):

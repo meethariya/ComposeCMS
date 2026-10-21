@@ -462,32 +462,7 @@ export type PlacementPosition =
 
 export type Presentation = {
   __typename: 'Presentation';
-  context: PresentationContext;
   placeholders: Array<PresentationPlaceholder>;
-  route: PresentationRoute;
-};
-
-export type PresentationContext = {
-  __typename: 'PresentationContext';
-  groups: Array<PresentationGroup>;
-  id: Scalars['UUID']['output'];
-};
-
-export type PresentationField = {
-  __typename: 'PresentationField';
-  displayName: Scalars['String']['output'];
-  fieldType: FieldType;
-  id: Scalars['UUID']['output'];
-  name: Scalars['String']['output'];
-  value?: Maybe<Scalars['JSON']['output']>;
-};
-
-export type PresentationGroup = {
-  __typename: 'PresentationGroup';
-  displayName: Scalars['String']['output'];
-  fields: Array<PresentationField>;
-  id: Scalars['UUID']['output'];
-  name: Scalars['String']['output'];
 };
 
 export type PresentationPlaceholder = {
@@ -509,7 +484,6 @@ export type PresentationPlacement = {
 export type PresentationPlacementDatasource = {
   __typename: 'PresentationPlacementDatasource';
   displayName: Scalars['String']['output'];
-  groups: Array<PresentationGroup>;
   id: Scalars['UUID']['output'];
   nodeId: Scalars['UUID']['output'];
   path: Scalars['String']['output'];
@@ -522,14 +496,6 @@ export type PresentationRendering = {
   id: Scalars['UUID']['output'];
   nodeId: Scalars['UUID']['output'];
   parametersTemplateId?: Maybe<Scalars['UUID']['output']>;
-};
-
-export type PresentationRoute = {
-  __typename: 'PresentationRoute';
-  displayName: Scalars['String']['output'];
-  id: Scalars['UUID']['output'];
-  name: Scalars['String']['output'];
-  path: Scalars['String']['output'];
 };
 
 export type Query = {

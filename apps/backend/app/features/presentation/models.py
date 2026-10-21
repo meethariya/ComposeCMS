@@ -4,41 +4,12 @@ from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 from strawberry.scalars import JSON
 
-from app.features.field_types.graphql import FieldTypeType
-
 
 class PresentationBaseModel(BaseModel):
     model_config = ConfigDict(
         alias_generator=to_camel,
         populate_by_name=True,
     )
-
-
-class PresentationFieldModel(PresentationBaseModel):
-    id: UUID
-    name: str
-    display_name: str
-    field_type: FieldTypeType
-    value: JSON | None
-
-
-class PresentationGroupModel(PresentationBaseModel):
-    id: UUID
-    name: str
-    display_name: str
-    fields: list["PresentationFieldModel"]
-
-
-class PresentationContextModel(PresentationBaseModel):
-    id: UUID
-    groups: list["PresentationGroupModel"]
-
-
-class PresentationRouteModel(PresentationBaseModel):
-    id: UUID
-    name: str
-    path: str
-    display_name: str
 
 
 class PresentationRenderingModel(PresentationBaseModel):
@@ -54,7 +25,6 @@ class PresentationPlacementDatasourceModel(PresentationBaseModel):
     node_id: UUID
     display_name: str
     path: str
-    groups: list["PresentationGroupModel"]
 
 
 class PresentationPlacementModel(PresentationBaseModel):
@@ -72,6 +42,4 @@ class PresentationPlaceholderModel(PresentationBaseModel):
 
 
 class PresentationModel(PresentationBaseModel):
-    context: PresentationContextModel
-    route: PresentationRouteModel
     placeholders: list["PresentationPlaceholderModel"]

@@ -10,15 +10,11 @@ from app.features.placement.util import PlacementUtil
 from app.features.rendering.models import Rendering
 
 from .models import (
-    PresentationContextModel,
-    PresentationFieldModel,
-    PresentationGroupModel,
     PresentationModel,
     PresentationPlaceholderModel,
     PresentationPlacementDatasourceModel,
     PresentationPlacementModel,
     PresentationRenderingModel,
-    PresentationRouteModel,
 )
 
 if TYPE_CHECKING:
@@ -30,34 +26,6 @@ class PresentationService:
     def __init__(self, item_util: ItemUtil, placement_repository: PlacementRepository) -> None:
         self.item_util = item_util
         self.placement_repository = placement_repository
-
-    async def _build_datasource_group(self, item_id: UUID) -> list["PresentationGroupModel"]:
-        groups: list["PresentationGroupModel"] = []
-
-        effective_groups = await self.item_util.get_effective_field_groups(item_id)
-        for effective_group in effective_groups:
-            group = PresentationGroupModel(
-                id=effective_group.node.id,
-                name=effective_group.node.name,
-                display_name=effective_group.node.display_name,
-                fields=[],
-            )
-
-            for effective_field in effective_group.fields:
-                if effective_field.id is None:
-                    continue
-                group.fields.append(
-                    PresentationFieldModel(
-                        id=effective_field.id,
-                        value=effective_field.value,
-                        display_name=effective_field.template_field.node.display_name,
-                        name=effective_field.template_field.node.name,
-                        field_type=effective_field.template_field.field_type,
-                    )
-                )
-            groups.append(group)
-
-        return groups
 
     async def _build_placements(
         self, item_id: UUID, placements: list[Placement]
@@ -81,8 +49,6 @@ class PresentationService:
                     node_id=placement.datasource.node_id,
                     display_name=placement.datasource.node.display_name,
                     path=placement.datasource.node.path,
-                    # groups=await self._build_datasource_group(placement.datasource.id),
-                    groups=[],
                 )
                 if placement.datasource
                 else None,
@@ -141,22 +107,7 @@ class PresentationService:
         if layout is None:
             return None
 
-        context = PresentationContextModel(
-            id=item.id,
-            # groups=await self._build_datasource_group(item.id),
-            groups=[],
-        )
-
-        route = PresentationRouteModel(
-            id=item.id,
-            display_name=item.node.display_name,
-            name=item.node.name,
-            path=item.node.path,
-        )
-
         presentation = PresentationModel(
-            route=route,
-            context=context,
             placeholders=await self._build_placeholders(item_id, layout.placeholders),
         )
         return presentation

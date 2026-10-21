@@ -248,29 +248,7 @@ enum PlacementPosition {
 }
 
 type Presentation {
-  context: PresentationContext!
-  route: PresentationRoute!
   placeholders: [PresentationPlaceholder!]!
-}
-
-type PresentationContext {
-  id: UUID!
-  groups: [PresentationGroup!]!
-}
-
-type PresentationField {
-  id: UUID!
-  name: String!
-  displayName: String!
-  fieldType: FieldType!
-  value: JSON
-}
-
-type PresentationGroup {
-  id: UUID!
-  name: String!
-  displayName: String!
-  fields: [PresentationField!]!
 }
 
 """Complete presentation document."""
@@ -295,7 +273,6 @@ type PresentationPlacementDatasource {
   nodeId: UUID!
   displayName: String!
   path: String!
-  groups: [PresentationGroup!]!
 }
 
 type PresentationRendering {
@@ -304,13 +281,6 @@ type PresentationRendering {
   componentName: String!
   datasourceTemplateId: UUID
   parametersTemplateId: UUID
-}
-
-type PresentationRoute {
-  id: UUID!
-  name: String!
-  path: String!
-  displayName: String!
 }
 
 type Query {

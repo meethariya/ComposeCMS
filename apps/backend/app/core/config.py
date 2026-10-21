@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     environment: Environment = Field(default_factory=_environment_from_env_file)
 
     database_url: PostgresDsn
+    edge_database_url: PostgresDsn
 
     cloudinary_url: str
     cloudinary_cloud_name: str

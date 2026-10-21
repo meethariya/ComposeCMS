@@ -1,14 +1,25 @@
 import logging
+from asyncio import gather
 from contextlib import asynccontextmanager
+from pathlib import Path
 
+import cloudinary.api
+from cloudinary.exceptions import Error as CloudinaryError
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from starlette.concurrency import run_in_threadpool
 from strawberry.fastapi import GraphQLRouter
 
-from app.graphql import get_context, schema
+from app.core import settings
+from app.db import AsyncSessionLocal, EdgeAsyncSessionLocal
+from app.graphql import edge_schema, get_context, get_edge_context, schema
 
 logger = logging.getLogger(__name__)
+FAVICON_PATH = Path(__file__).parent / "static" / "favicon.ico"
 
 """
 To export schema: strawberry export-schema app.main:schema --output schema.graphql
@@ -66,15 +77,65 @@ async def root():
     return RedirectResponse(url="/healthz")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return FileResponse(FAVICON_PATH, media_type="image/x-icon")
+
+
 graphql_router = GraphQLRouter(schema, context_getter=get_context, graphql_ide="apollo-sandbox")
 app.include_router(
     graphql_router,
     prefix="/graphql",
-    tags=["GraphQL"],
+    tags=["GraphQL", "authoring"],
 )
+
+edge_router = GraphQLRouter(
+    edge_schema, context_getter=get_edge_context, graphql_ide="apollo-sandbox"
+)
+app.include_router(edge_router, prefix="/edge", tags=["GraphQL", "edge"])
+
+
+async def _check_database(name: str, session_factory: async_sessionmaker[AsyncSession]) -> str:
+    try:
+        async with session_factory() as session:
+            await session.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        logger.exception("%s health check failed", name)
+        return "error"
+    return "ok"
+
+
+def _check_cloudinary() -> str:
+    try:
+        response = cloudinary.api.ping(
+            cloud_name=settings.cloudinary_cloud_name,
+            api_key=settings.cloudinary_api_key,
+            api_secret=settings.cloudinary_api_secret,
+            timeout=3,
+        )
+    except CloudinaryError:
+        logger.exception("Cloudinary health check failed")
+        return "error"
+
+    if response.get("status") != "ok":
+        logger.error("Cloudinary health check returned an unexpected response")
+        return "error"
+    return "ok"
 
 
 @app.get("/healthz", tags=["Health Check"])
-def healthz():
-    """Health check endpoint to verify that the application is running."""
-    return {"status": "ok"}
+async def healthz():
+    """Check connectivity to all services required by the application."""
+    names = ("authoring_database", "edge_database", "cloudinary")
+    results = await gather(
+        _check_database(names[0], AsyncSessionLocal),
+        _check_database(names[1], EdgeAsyncSessionLocal),
+        run_in_threadpool(_check_cloudinary),
+    )
+    checks = dict(zip(names, results, strict=True))
+    healthy = all(status == "ok" for status in checks.values())
+
+    return JSONResponse(
+        status_code=200 if healthy else 503,
+        content={"status": "ok" if healthy else "error", "checks": checks},
+    )

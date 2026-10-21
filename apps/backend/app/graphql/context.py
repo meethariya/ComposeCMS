@@ -3,9 +3,9 @@ from collections.abc import AsyncGenerator
 from sqlalchemy.ext.asyncio import AsyncSession
 from strawberry.fastapi import BaseContext
 
-from app.db import AsyncSessionLocal
+from app.db import AsyncSessionLocal, EdgeAsyncSessionLocal
 
-from .services import ServiceFactory
+from .services import EdgeServiceFactory, ServiceFactory
 
 
 class Context(BaseContext):
@@ -18,6 +18,21 @@ class Context(BaseContext):
         self.services = ServiceFactory(db)
 
 
+class EdgeContext(BaseContext):
+    """Context class for edgeresolvers.
+    This class is used to pass the database session to the resolvers."""
+
+    def __init__(self, db: AsyncSession):
+        super().__init__()
+        self.db = db
+        self.services = EdgeServiceFactory(db)
+
+
 async def get_context() -> AsyncGenerator[Context]:
     async with AsyncSessionLocal() as session:
         yield Context(session)
+
+
+async def get_edge_context() -> AsyncGenerator[EdgeContext]:
+    async with EdgeAsyncSessionLocal() as session:
+        yield EdgeContext(session)

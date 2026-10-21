@@ -326,3 +326,8 @@ class ServiceFactory:
             self._presentation = PresentationService(self.item_util, self._placement_repository)
 
         return self._presentation
+
+
+class EdgeServiceFactory:
+    def __init__(self, db: AsyncSession):
+        self.db = db

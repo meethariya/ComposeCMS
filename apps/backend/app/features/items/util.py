@@ -9,10 +9,11 @@ from app.features.items.graphql import ItemFieldGroup, ItemFieldType
 from app.features.nodes.mapper import model_to_schema
 
 from .mapper import effective_item_field_to_schema
-from .models import ItemField
+from .models import Item, ItemField
 
 if TYPE_CHECKING:
     from app.features.layout.models import Layout
+    from app.features.publisher.service import PublishedPageService
     from app.features.templates.util import TemplateUtil
 
     from .repository import ItemFieldRepository, ItemRepository
@@ -84,3 +85,6 @@ class ItemUtil:
 
     async def get_effective_layout(self, template_id: UUID) -> Layout | None:
         return await self.template_util.get_effective_layout(template_id)
+
+    async def publish_item(self, item: Item, publish_page_service: "PublishedPageService") -> bool:
+        return False

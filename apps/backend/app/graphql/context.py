@@ -12,10 +12,11 @@ class Context(BaseContext):
     """Context class for all GraphQL resolvers.
     This class is used to pass the database session to the resolvers."""
 
-    def __init__(self, db: AsyncSession):
+    def __init__(self, db: AsyncSession, edge_db: AsyncSession):
         super().__init__()
         self.db = db
         self.services = ServiceFactory(db)
+        self.edge_services = EdgeServiceFactory(edge_db)
 
 
 class EdgeContext(BaseContext):
@@ -28,9 +29,9 @@ class EdgeContext(BaseContext):
         self.services = EdgeServiceFactory(db)
 
 
-async def get_context() -> AsyncGenerator[Context]:
-    async with AsyncSessionLocal() as session:
-        yield Context(session)
+async def get_context():
+    async with AsyncSessionLocal() as neon_db, EdgeAsyncSessionLocal() as edge_db:
+        yield Context(neon_db, edge_db)
 
 
 async def get_edge_context() -> AsyncGenerator[EdgeContext]:

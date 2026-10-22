@@ -32,6 +32,7 @@ from .repository import ItemFieldRepository, ItemRepository
 if TYPE_CHECKING:
     from app.features.layout.graphql import LayoutType
     from app.features.nodes import NodeUtil
+    from app.features.publisher.service import PublishedPageService
     from app.features.templates import TemplateField
     from app.features.templates.util import TemplateUtil
 
@@ -260,6 +261,38 @@ class ItemService(CopyableService):
         if layout is None:
             return None
         return layout_model_to_type(layout)
+
+    async def publish_by_node_id(
+        self, node_id: UUID, publish_page_service: "PublishedPageService"
+    ) -> bool:
+        item = await self.item_repository.get_by_node_id(node_id)
+
+        if not item:
+            return False
+
+        return await self.item_util.publish_item(item, publish_page_service)
+
+    async def publish_by_item_id(
+        self, item_id: UUID, publish_page_service: "PublishedPageService"
+    ) -> bool:
+        item = await self.item_repository.get_by_id(item_id)
+
+        if item is None:
+            return False
+        return await self.item_util.publish_item(item, publish_page_service)
+
+    async def publish_by_path(
+        self, path: str, publish_page_service: "PublishedPageService"
+    ) -> bool:
+        node_model = await self.node_util.get_by_path(path)
+        if not node_model:
+            return False
+
+        item = await self.item_repository.get_by_node_id(node_model[0].id)
+        if not item:
+            return False
+
+        return await self.item_util.publish_item(item, publish_page_service)
 
 
 class ItemFieldService:

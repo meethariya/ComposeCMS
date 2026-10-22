@@ -1,7 +1,13 @@
+from collections.abc import Iterator
 from uuid import UUID
 
-from .graphql import ItemDatasource, Page, PageContext, PageRoute, PageTemplate
-from .models import PublishedPage
+from .graphql import Component, ItemDatasource, Page, PagePlaceholder
+from .models import PublishedItem, PublishedPage
+from .pydantic_models import (
+    ComponentModel,
+    ItemDatasourceModel,
+    PagePlaceholderModel,
+)
 from .repository import PublishedItemRepository, PublishedPageRepository
 
 
@@ -14,28 +20,86 @@ class PublishedPageService:
         self.published_page_repo = published_page_repo
         self.published_item_repo = published_item_repo
 
-    async def _generate_page_data(self, page_model: PublishedPage) -> Page:
-        page = Page(
-            context=PageContext(
-                id=page_model.item_id,
-                description=page_model.description,
-                display_name=page_model.display_name,
-                name=page_model.name,
-                layout=page_model.layout_name,
-                template=PageTemplate(
-                    id=page_model.template_id,
-                    name=page_model.template_name,
-                    display_name=page_model.display_name,
-                    path=page_model.template_path,
-                ),
-                fields=None,
-                published_at=page_model.published_at,
-            ),
-            route=PageRoute(path=page_model.path),
-            placeholders=page_model.presentation,
+    @classmethod
+    def _iter_components(cls, placeholders: list[PagePlaceholderModel]) -> Iterator[ComponentModel]:
+        for placeholder in placeholders:
+            for component in placeholder.components:
+                yield component
+                yield from cls._iter_components(component.placeholders)
+
+    @classmethod
+    def _component_graphql_type(
+        cls, component: ComponentModel, published_items_by_id: dict[UUID, PublishedItem]
+    ) -> Component:
+        item = (
+            published_items_by_id.get(component.datasource_id)
+            if component.datasource_id is not None
+            else None
+        )
+        datasource: ItemDatasource | None = None
+        if item is not None:
+            datasource_model = ItemDatasourceModel(
+                id=item.item_id,
+                name=item.name,
+                fields=item.fields or [],
+            )
+            datasource = ItemDatasource.from_pydantic(
+                datasource_model,
+                extra={"published_at": item.published_at},
+            )
+
+        return Component.from_pydantic(
+            component,
+            extra={
+                "datasource": datasource,
+                "placeholders": [
+                    cls._placeholder_graphql_type(placeholder, published_items_by_id)
+                    for placeholder in component.placeholders
+                ],
+            },
         )
 
-        return page
+    @classmethod
+    def _placeholder_graphql_type(
+        cls,
+        placeholder: PagePlaceholderModel,
+        published_items_by_id: dict[UUID, PublishedItem],
+    ) -> PagePlaceholder:
+        return PagePlaceholder.from_pydantic(
+            placeholder,
+            extra={
+                "components": [
+                    cls._component_graphql_type(component, published_items_by_id)
+                    for component in placeholder.components
+                ]
+            },
+        )
+
+    async def _generate_page_data(self, page_model: PublishedPage) -> Page:
+        datasource_ids = list(
+            dict.fromkeys(
+                component.datasource_id
+                for component in self._iter_components(page_model.presentation.placeholders)
+                if component.datasource_id is not None
+            )
+        )
+        published_items = (
+            await self.published_item_repo.get_all_by_item_ids(datasource_ids)
+            if datasource_ids
+            else []
+        )
+        published_items_by_id = {item.item_id: item for item in published_items if item is not None}
+
+        return Page.from_pydantic(
+            page_model.presentation,
+            extra={
+                "published_at": page_model.published_at,
+                "placeholders": [
+                    self._placeholder_graphql_type(placeholder, published_items_by_id)
+                    for placeholder in page_model.presentation.placeholders
+                ],
+            },
+        )
 
     async def get_by_id(self, id: UUID) -> Page | None:
         page_model = await self.published_page_repo.get_by_id(id)
@@ -57,27 +121,3 @@ class PublishedPageService:
 class PublishedItemService:
     def __init__(self, published_item_repo: PublishedItemRepository):
         self.published_item_repo = published_item_repo
-
-    async def get_by_id(self, id: UUID) -> ItemDatasource | None:
-        item = await self.published_item_repo.get_by_id(id)
-
-        if item is None:
-            return None
-
-        datasource = ItemDatasource(
-            id=item.item_id, name=item.name, fields=item.fields, published_at=item.published_at
-        )
-
-        return datasource
-
-    async def get_by_path(self, path: str) -> ItemDatasource | None:
-        item = await self.published_item_repo.get_by_path(path)
-
-        if item is None:
-            return None
-
-        datasource = ItemDatasource(
-            id=item.item_id, name=item.name, fields=item.fields, published_at=item.published_at
-        )
-
-        return datasource

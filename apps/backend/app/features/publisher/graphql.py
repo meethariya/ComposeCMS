@@ -1,76 +1,71 @@
-from __future__ import annotations
-
 from datetime import datetime
-from typing import NewType
+from typing import Annotated, NewType
 from uuid import UUID
 
 import strawberry
 from fastapi.encoders import jsonable_encoder
 from strawberry.scalars import JSON
 
+from .pydantic_models import (
+    ComponentModel,
+    ItemDatasourceModel,
+    ItemFieldModel,
+    PageContextModel,
+    PageModel,
+    PagePlaceholderModel,
+    PageRouteModel,
+    PageTemplateModel,
+)
 
-@strawberry.type
-class ItemDatasource:
-    id: UUID | None
-    name: str
-    fields: JSON | None
 
-    published_at: datetime
+@strawberry.experimental.pydantic.type(ItemFieldModel, all_fields=True)
+class ItemField:
+    value: JSON | None
 
 
-@strawberry.type
+@strawberry.experimental.pydantic.type(PageTemplateModel, all_fields=True)
 class PageTemplate:
-    id: UUID
-    name: str
-    display_name: str
-    path: str
+    pass
 
 
-@strawberry.type
+@strawberry.experimental.pydantic.type(PageContextModel, all_fields=True)
 class PageContext:
-    id: UUID
-    name: str
-    display_name: str
-    description: str | None
+    pass
 
-    template: PageTemplate
 
-    fields: JSON | None
+@strawberry.experimental.pydantic.type(PageRouteModel, all_fields=True)
+class PageRoute:
+    pass
 
-    layout: str
 
+@strawberry.experimental.pydantic.type(ItemDatasourceModel, all_fields=True)
+class ItemDatasource:
     published_at: datetime
 
 
-@strawberry.type
-class PageRoute:
-    path: str
-
-
-@strawberry.type
+@strawberry.experimental.pydantic.type(ComponentModel, all_fields=True)
 class Component:
-    id: UUID
-    component_name: str
-    datasource: ItemDatasource | None
+    datasource_id: strawberry.Private[UUID | None]
+    datasource: (
+        Annotated["ItemDatasource", strawberry.lazy("app.features.publisher.graphql")] | None
+    )
     params: JSON | None
-    sort_order: int
-    placeholders: list["LayoutPlaceholder"]
+    placeholders: list[
+        Annotated["PagePlaceholder", strawberry.lazy("app.features.publisher.graphql")]
+    ]
 
 
-@strawberry.type(name="Placeholder")
-class LayoutPlaceholder:
-    key: str
-    components: list["Component"]
+@strawberry.experimental.pydantic.type(PagePlaceholderModel, all_fields=True)
+class PagePlaceholder:
+    components: list[Annotated["Component", strawberry.lazy("app.features.publisher.graphql")]]
 
 
-@strawberry.type
+@strawberry.experimental.pydantic.type(PageModel, all_fields=True)
 class Page:
-    context: PageContext
-    route: PageRoute
-    placeholders: list[LayoutPlaceholder]
+    published_at: datetime
 
 
-PageJSON = NewType("PageJSON", Page)
+PageJSON = NewType("PageJSON", PageModel)
 
 page_json_scalar = strawberry.scalar(
     name="PageJSON",

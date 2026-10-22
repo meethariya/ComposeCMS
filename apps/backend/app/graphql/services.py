@@ -19,6 +19,8 @@ from app.features.placement.repository import PlacementRepository
 from app.features.placement.service import PlacementService
 from app.features.placement.util import PlacementUtil
 from app.features.presentation.service import PresentationService
+from app.features.publisher.repository import PublishedItemRepository, PublishedPageRepository
+from app.features.publisher.service import PublishedItemService, PublishedPageService
 from app.features.rendering.repository import RenderingRepository
 from app.features.rendering.service import RenderingService
 from app.features.templates.repository import TemplateFieldRepository, TemplateRepository
@@ -331,3 +333,38 @@ class ServiceFactory:
 class EdgeServiceFactory:
     def __init__(self, db: AsyncSession):
         self.db = db
+
+        # Repositories
+        self._published_page_repo = PublishedPageRepository(db)
+        self._published_item_repo = PublishedItemRepository(db)
+
+        # Services
+        self._published_pages: PublishedPageService | None = None
+        self._published_items: PublishedItemService | None = None
+
+    # -------------------------------------------------------------------------
+    # Published Pages
+    # -------------------------------------------------------------------------
+
+    @property
+    def published_pages(self) -> PublishedPageService:
+        if self._published_pages is None:
+            self._published_pages = PublishedPageService(
+                self._published_page_repo,
+                self._published_item_repo,
+            )
+
+        return self._published_pages
+
+    # -------------------------------------------------------------------------
+    # Published Items
+    # -------------------------------------------------------------------------
+
+    @property
+    def published_items(self) -> PublishedItemService:
+        if self._published_items is None:
+            self._published_items = PublishedItemService(
+                self._published_item_repo,
+            )
+
+        return self._published_items

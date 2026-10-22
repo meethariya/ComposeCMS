@@ -13,6 +13,8 @@ from app.features.presentation.graphql import (
     PresentationJSON,
     presentation_json_scalar,
 )
+from app.features.publisher.graphql import Page, PageJSON, page_json_scalar
+from app.features.publisher.resolvers import PublishedPageQuery
 from app.features.rendering.resolvers import RenderingMutation, RenderingQuery
 from app.features.templates import (
     TemplateFieldMutation,
@@ -57,7 +59,7 @@ class Mutation(
 
 
 @strawberry.type
-class EdgeQuery(TemplateQuery):
+class EdgeQuery(PublishedPageQuery):
     pass
 
 
@@ -74,4 +76,10 @@ schema = strawberry.Schema(
 
 edge_schema = strawberry.Schema(
     query=EdgeQuery,
+    types=[Page],
+    config=StrawberryConfig(
+        scalar_map={
+            PageJSON: page_json_scalar,
+        },
+    ),
 )

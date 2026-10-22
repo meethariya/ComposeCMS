@@ -34,7 +34,7 @@ class Item(Base):
         back_populates="item", cascade="all, delete-orphan", passive_deletes=True
     )
 
-    published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class ItemField(Base):

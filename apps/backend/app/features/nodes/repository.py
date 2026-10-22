@@ -31,8 +31,8 @@ class NodeRepository(BaseRepository[Node]):
             exists(select(1).where(child.parent_id == Node.id)).label("has_children"),
         )
 
-    def _to_query_result(self, row: Row[Node, bool]) -> NodeQueryResult:
-        node, has_children = row
+    def _to_query_result(self, row: Row[tuple[Node, bool]]) -> NodeQueryResult:
+        node, has_children = row.tuple()
 
         return NodeQueryResult(
             node=node,

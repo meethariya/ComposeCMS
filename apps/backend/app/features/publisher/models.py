@@ -1,10 +1,10 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
 from fastapi.encoders import jsonable_encoder
 from pydantic import TypeAdapter
-from sqlalchemy import DateTime, String, Text, Uuid
+from sqlalchemy import DateTime, String, Text, Uuid, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql.operators import OperatorType
@@ -72,7 +72,12 @@ class PublishedPage(EdgeBase):
 
     presentation: Mapped[PageModel] = mapped_column(PageJSONB(), nullable=False)
 
-    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    published_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=lambda: datetime.now(UTC),
+        nullable=False,
+    )
 
 
 class PublishedItem(EdgeBase):
@@ -84,4 +89,9 @@ class PublishedItem(EdgeBase):
 
     fields: Mapped[list[ItemFieldModel] | None] = mapped_column(FieldsJSONB(), nullable=True)
 
-    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    published_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=lambda: datetime.now(UTC),
+        nullable=False,
+    )

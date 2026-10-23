@@ -6,7 +6,14 @@ from strawberry.types import Info
 
 from app.core.exceptions import ValidationError
 
-from .graphql import ItemFieldInput, ItemFieldType, ItemInput, ItemType, UpdateItemInput
+from .graphql import (
+    ItemFieldInput,
+    ItemFieldType,
+    ItemInput,
+    ItemType,
+    PublishItemInput,
+    UpdateItemInput,
+)
 
 if TYPE_CHECKING:
     from app.graphql import Context
@@ -51,39 +58,10 @@ class ItemMutation:
         return await info.context.services.items.delete(id)
 
     @strawberry.mutation
-    async def publish(
-        self,
-        info: Info["Context"],
-        item_id: UUID | None = None,
-        node_id: UUID | None = None,
-        path: str | None = None,
-    ) -> bool:
-        if node_id is None and path is None and item_id is None:
-            raise ValidationError("Either Node ID or Path or Item ID must be provided.")
-        if node_id is not None and path is not None and item_id is None:
-            raise ValidationError("Provide either Node ID, Path or Item ID only, not all.")
-
-        if node_id is not None and path is not None:
-            raise ValidationError("Provide either Node ID or Path only, not both.")
-        if node_id is not None and item_id is not None:
-            raise ValidationError("Provide either Node ID or Item ID only, not both.")
-        if item_id is not None and path is not None:
-            raise ValidationError("Provide either Item ID or Path only, not both.")
-
-        if node_id is not None:
-            return await info.context.services.items.publish_by_node_id(
-                node_id, info.context.edge_services.published_pages
-            )
-        elif item_id is not None:
-            return await info.context.services.items.publish_by_item_id(
-                item_id, info.context.edge_services.published_pages
-            )
-        elif path is not None:
-            return await info.context.services.items.publish_by_path(
-                path, info.context.edge_services.published_pages
-            )
-        else:
-            return False
+    async def publish(self, info: Info["Context"], input: PublishItemInput) -> bool:
+        return await info.context.services.items.publish(
+            input, info.context.edge_services.published_pages
+        )
 
 
 @strawberry.type

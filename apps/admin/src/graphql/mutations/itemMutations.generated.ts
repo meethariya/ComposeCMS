@@ -31,6 +31,14 @@ export type NodeType =
   | 'TEMPLATE_FIELD'
   | 'TEMPLATE_FIELD_GROUP';
 
+export type PublishItemInput = {
+  includeChildren?: boolean;
+  includeDatasources?: boolean;
+  itemId?: string | null | undefined;
+  nodeId?: string | null | undefined;
+  path?: string | null | undefined;
+};
+
 export type StorageType = 'BOOLEAN' | 'DATETIME' | 'FLOAT' | 'INTEGER' | 'JSON' | 'STRING' | 'UUID';
 
 export type UpdateItemFieldInput = {
@@ -140,6 +148,12 @@ export type CreateItemMutation = {
     };
   };
 };
+
+export type PublishItemMutationVariables = Exact<{
+  input: Types.PublishItemInput;
+}>;
+
+export type PublishItemMutation = { publish: boolean };
 
 export const UpdateItemDocument = {
   kind: 'Document',
@@ -413,3 +427,39 @@ export const CreateItemDocument = {
     },
   ],
 } as unknown as DocumentNode<CreateItemMutation, CreateItemMutationVariables>;
+export const PublishItemDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'PublishItem' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'PublishItemInput' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'publish' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<PublishItemMutation, PublishItemMutationVariables>;

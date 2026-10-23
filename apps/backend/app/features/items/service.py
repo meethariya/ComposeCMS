@@ -1,12 +1,12 @@
 from typing import TYPE_CHECKING, Any, override
 from uuid import UUID
 
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import joinedload, selectinload
 from strawberry import UNSET
 
 from app.core import validate_field_value
 from app.core.CopyableService import CopyableService, CopyContext
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import NotFoundError, ValidationError
 from app.core.field_types.base import NodeType, ValidationConfig
 from app.features.layout.mapper import layout_model_to_type
 from app.features.nodes.mapper import create_input_to_model
@@ -18,6 +18,7 @@ from .graphql import (
     ItemFieldType,
     ItemInput,
     ItemType,
+    PublishItemInput,
     UpdateItemInput,
 )
 from .mapper import (
@@ -262,37 +263,45 @@ class ItemService(CopyableService):
             return None
         return layout_model_to_type(layout)
 
-    async def publish_by_node_id(
-        self, node_id: UUID, publish_page_service: "PublishedPageService"
+    async def publish(
+        self, input: "PublishItemInput", publish_page_service: "PublishedPageService"
     ) -> bool:
-        item = await self.item_repository.get_by_node_id(node_id)
+        item: Item | None = None
+        if input.node_id is not None and input.node_id is not UNSET:
+            item = await self.item_repository.get_by_node_id(
+                input.node_id, joinedload(Item.template)
+            )
+        elif input.item_id is not None and input.item_id is not UNSET:
+            item = await self.item_repository.get_by_id(input.item_id, joinedload(Item.template))
+        elif input.path is not None and input.path is not UNSET:
+            node_model = await self.node_util.get_by_path(input.path)
+            if not node_model:
+                return False
 
-        if not item:
-            return False
-
-        return await self.item_util.publish_item(item, publish_page_service)
-
-    async def publish_by_item_id(
-        self, item_id: UUID, publish_page_service: "PublishedPageService"
-    ) -> bool:
-        item = await self.item_repository.get_by_id(item_id)
-
+            item = await self.item_repository.get_by_node_id(
+                node_model[0].id, joinedload(Item.template)
+            )
+        else:
+            raise ValidationError(
+                "Provide either Node ID or Item ID or path of the item to be published"
+            )
         if item is None:
             return False
-        return await self.item_util.publish_item(item, publish_page_service)
 
-    async def publish_by_path(
-        self, path: str, publish_page_service: "PublishedPageService"
-    ) -> bool:
-        node_model = await self.node_util.get_by_path(path)
-        if not node_model:
-            return False
+        status = await self.item_util.publish(
+            item, publish_page_service, input.include_datasources, input.include_children
+        )
 
-        item = await self.item_repository.get_by_node_id(node_model[0].id)
-        if not item:
-            return False
+        if status:
+            await self.item_repository.db.commit()
+            await publish_page_service.published_page_repo.db.commit()
+            await publish_page_service.published_item_repo.db.commit()
+        else:
+            await self.item_repository.db.rollback()
+            await publish_page_service.published_page_repo.db.rollback()
+            await publish_page_service.published_item_repo.db.rollback()
 
-        return await self.item_util.publish_item(item, publish_page_service)
+        return status
 
 
 class ItemFieldService:

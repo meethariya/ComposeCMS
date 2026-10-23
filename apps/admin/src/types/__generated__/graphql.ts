@@ -182,6 +182,7 @@ export type Mutation = {
   deleteTemplate: Scalars['Boolean']['output'];
   deleteTemplateField: Scalars['Boolean']['output'];
   moveNode: Node;
+  publish: Scalars['Boolean']['output'];
   templateDesigner: Template;
   updateFieldType?: Maybe<FieldType>;
   updateItem?: Maybe<Item>;
@@ -318,6 +319,11 @@ export type MutationDeleteTemplateFieldArgs = {
 export type MutationMoveNodeArgs = {
   nodeId: Scalars['UUID']['input'];
   parentId: Scalars['UUID']['input'];
+};
+
+
+export type MutationPublishArgs = {
+  input: PublishItemInput;
 };
 
 
@@ -496,6 +502,14 @@ export type PresentationRendering = {
   id: Scalars['UUID']['output'];
   nodeId: Scalars['UUID']['output'];
   parametersTemplateId?: Maybe<Scalars['UUID']['output']>;
+};
+
+export type PublishItemInput = {
+  includeChildren?: Scalars['Boolean']['input'];
+  includeDatasources?: Scalars['Boolean']['input'];
+  itemId?: InputMaybe<Scalars['UUID']['input']>;
+  nodeId?: InputMaybe<Scalars['UUID']['input']>;
+  path?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Query = {

@@ -112,3 +112,15 @@ class UpdateItemInput:
     node: "UpdateNodeInput | None" = strawberry.UNSET
 
     fields: list["UpdateItemFieldInput"] | None = strawberry.UNSET
+
+
+@strawberry.input
+class PublishItemInput:
+    """Input type for publishing an item."""
+
+    node_id: UUID | None = strawberry.UNSET
+    item_id: UUID | None = strawberry.UNSET
+    path: str | None = strawberry.UNSET
+
+    include_datasources: bool = False
+    include_children: bool = False

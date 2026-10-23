@@ -20,6 +20,32 @@ class ItemRepository(BaseRepository[Item]):
         result = await self.db.execute(stmt)
         return result.scalars().first()
 
+    async def get_all_by_ids(
+        self, ids: list[UUID], *options: ExecutableOption
+    ) -> list[Item | None]:
+        stmt = select(Item).where(self.model.id.in_(ids))
+
+        if options:
+            stmt = stmt.options(*options)
+
+        result = await self.db.execute(stmt)
+        items_by_id = {item.id: item for item in result.scalars().unique().all()}
+
+        return [items_by_id.get(item_id) for item_id in ids]
+
+    async def get_all_by_node_ids(
+        self, ids: list[UUID], *options: ExecutableOption
+    ) -> list[Item | None]:
+        stmt = select(Item).where(self.model.node_id.in_(ids))
+
+        if options:
+            stmt = stmt.options(*options)
+
+        result = await self.db.execute(stmt)
+        items_by_id = {item.id: item for item in result.scalars().unique().all()}
+
+        return [items_by_id.get(item_id) for item_id in ids]
+
     async def get_by_template_id(self, template_id: UUID, *options: ExecutableOption) -> list[Item]:
         stmt = select(self.model).where(self.model.template_id == template_id)
         if options:

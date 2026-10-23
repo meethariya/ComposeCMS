@@ -10,6 +10,7 @@ import {
 import PresentationAction from '@/types/PresentationDispatch';
 import { useQuery } from '@apollo/client/react';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Grid from '@mui/material/Grid';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
@@ -278,9 +279,21 @@ function PresentationEditor({
   return (
     <PresentationContext.Provider value={{ itemId, dispatch, itemNodeId }}>
       <Box component="section" sx={{ p: 1, border: 1, borderColor: 'divider' }}>
-        <Typography sx={{ marginBottom: 1 }} variant="body1">
-          Layout
-        </Typography>
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            flexDirection: 'row',
+            p: 1,
+          }}
+        >
+          <Typography sx={{ marginBottom: 1 }} variant="body1">
+            Layout
+          </Typography>
+          <Button variant="contained">Publish</Button>
+        </Box>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem', flexWrap: 'nowrap' }}>
           {presentation.placeholders.map((placeholder) => {
             return <PresentationPlaceholderEditor key={placeholder.id} placeholder={placeholder} />;

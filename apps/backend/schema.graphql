@@ -156,6 +156,7 @@ type Mutation {
   createItem(input: ItemInput!): Item!
   updateItem(itemNodeId: UUID!, input: UpdateItemInput!): Item
   deleteItem(id: UUID!): Boolean!
+  publish(input: PublishItemInput!): Boolean!
   createItemField(input: ItemFieldInput!): ItemField!
   updateItemField(id: UUID!, input: ItemFieldInput!): ItemField
   createNode(input: CreateNodeInput!): Node!
@@ -281,6 +282,14 @@ type PresentationRendering {
   componentName: String!
   datasourceTemplateId: UUID
   parametersTemplateId: UUID
+}
+
+input PublishItemInput {
+  nodeId: UUID
+  itemId: UUID
+  path: String
+  includeDatasources: Boolean! = false
+  includeChildren: Boolean! = false
 }
 
 type Query {

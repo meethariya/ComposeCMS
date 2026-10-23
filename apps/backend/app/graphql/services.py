@@ -111,7 +111,12 @@ class ServiceFactory:
     @property
     def item_util(self) -> ItemUtil:
         if self._item_util is None:
-            self._item_util = ItemUtil(self._item_repo, self._item_field_repo, self.template_util)
+            self._item_util = ItemUtil(
+                self._item_repo,
+                self._item_field_repo,
+                self.template_util,
+                self._placement_repository,
+            )
 
         return self._item_util
 

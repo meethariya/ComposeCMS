@@ -72,7 +72,6 @@ function toPresentationPlacement(placement: PlacementDataFragment): Presentation
           nodeId: placement.datasource.node.id,
           displayName: placement.datasource.node.displayName,
           path: placement.datasource.node.path,
-          groups: [],
         }
       : undefined,
     params: placement.params ?? undefined,
@@ -728,7 +727,6 @@ function UpdatePlacementDialog({
               nodeId: updated.datasource.node.id,
               displayName: updated.datasource.node.displayName,
               path: updated.datasource.node.path,
-              groups: [],
             }
           : undefined,
       });

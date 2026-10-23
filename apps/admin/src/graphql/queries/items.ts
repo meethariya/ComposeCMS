@@ -78,6 +78,7 @@ export const GET_ITEM_METADATA = gql`
       }
       createdAt
       updatedAt
+      publishedAt
     }
   }
   ${NODE_METADATA}

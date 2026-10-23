@@ -35,6 +35,7 @@ export function ItemMetadata() {
         <MetadataRowSkeleton />
         <MetadataRowSkeleton />
         <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
       </>
     );
   if (error) {
@@ -50,6 +51,10 @@ export function ItemMetadata() {
       <MetadataRow label="Layout" value={item.layout?.node} />
       {item.createdAt && <MetadataRow label="Created on" value={new Date(item.createdAt)} />}
       {item.updatedAt && <MetadataRow label="Last updated" value={new Date(item.updatedAt)} />}
+      <MetadataRow
+        label="Published at"
+        value={item.publishedAt ? new Date(item.publishedAt) : 'Unpublished'}
+      />
     </>
   );
 }

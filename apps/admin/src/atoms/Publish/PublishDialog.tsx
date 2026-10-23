@@ -1,0 +1,111 @@
+import { PublishItemDocument } from '@/graphql/mutations/itemMutations.generated';
+import { showError, showSuccess } from '@/utils/snackbar';
+import { useMutation } from '@apollo/client/react';
+import CloseIcon from '@mui/icons-material/Close';
+import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import FormGroup from '@mui/material/FormGroup';
+import IconButton from '@mui/material/IconButton';
+import { Dispatch, SetStateAction, useState } from 'react';
+
+export default function PublishDialog({
+  open,
+  setOpen,
+  itemId,
+  nodeId,
+}: {
+  open: boolean;
+  setOpen: Dispatch<SetStateAction<boolean>>;
+  itemId?: string;
+  nodeId?: string;
+}) {
+  const [includeDatasources, setIncludeDatasources] = useState<boolean>(false);
+  const [includeChildren, setIncludeChildren] = useState<boolean>(false);
+
+  const [publishItem, { loading, error }] = useMutation(PublishItemDocument);
+
+  const closeDialog = () => {
+    setOpen(false);
+  };
+
+  const handlePublish = async () => {
+    if (!itemId && !nodeId) return;
+
+    const result = await publishItem({
+      variables: {
+        input: {
+          ...(itemId ? { itemId: itemId } : {}),
+          ...(nodeId ? { nodeId: nodeId } : {}),
+          includeDatasources,
+          includeChildren,
+        },
+      },
+    });
+
+    if (error || result.error) {
+      showError(error || result.error);
+      return;
+    }
+    if (!result.data || !result.data.publish) {
+      showError('Publishing failed.');
+      return;
+    }
+
+    showSuccess('Item published');
+    closeDialog();
+  };
+
+  return (
+    <Dialog open={open} onClose={closeDialog} maxWidth="md">
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        Publish Item
+        <IconButton
+          aria-label="Close"
+          onClick={closeDialog}
+          disabled={loading}
+          edge="end"
+          size="small"
+        >
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
+      <DialogContent dividers sx={{ maxHeight: 280, overflowY: 'auto' }}>
+        <FormGroup>
+          <FormControlLabel
+            required
+            control={
+              <Checkbox
+                checked={includeDatasources}
+                onChange={(e) => setIncludeDatasources(e.target.checked)}
+              />
+            }
+            label="Publish datasources?"
+          />
+          <FormControlLabel
+            required
+            control={
+              <Checkbox
+                checked={includeChildren}
+                onChange={(e) => setIncludeChildren(e.target.checked)}
+              />
+            }
+            label="Publish children items?"
+          />
+        </FormGroup>
+      </DialogContent>
+      <DialogActions sx={{ justifyContent: 'flex-end' }}>
+        <Button onClick={closeDialog} disabled={loading}>
+          Cancel
+        </Button>
+        <Button variant="contained" onClick={handlePublish} disabled={loading}>
+          {loading ? 'Publishing...' : 'Publish'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}

@@ -75,6 +75,7 @@ export type GetItemMetaDataQuery = {
     id: string;
     createdAt: string;
     updatedAt: string;
+    publishedAt: string | null;
     node: {
       __typename: 'Node';
       id: string;
@@ -343,6 +344,7 @@ export const GetItemMetaDataDocument = {
                 },
                 { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'publishedAt' } },
               ],
             },
           },

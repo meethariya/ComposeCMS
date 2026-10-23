@@ -54,6 +54,8 @@ class ItemType:
     created_at: datetime
     updated_at: datetime
 
+    published_at: datetime | None
+
 
 @strawberry.type(name="ItemField")
 class ItemFieldType:

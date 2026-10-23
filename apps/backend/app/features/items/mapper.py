@@ -36,6 +36,7 @@ def item_to_schema(item: Item, has_children: bool) -> ItemType:
         template_id=item.template_id,
         created_at=item.created_at,
         updated_at=item.updated_at,
+        published_at=item.published_at,
     )
 
 

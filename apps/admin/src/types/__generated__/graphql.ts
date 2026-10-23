@@ -100,6 +100,7 @@ export type Item = {
   node: Node;
   nodeId: Scalars['UUID']['output'];
   presentation?: Maybe<Scalars['PresentationJSON']['output']>;
+  publishedAt?: Maybe<Scalars['DateTime']['output']>;
   template: Template;
   templateId: Scalars['UUID']['output'];
   updatedAt: Scalars['DateTime']['output'];

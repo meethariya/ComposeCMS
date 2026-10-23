@@ -9,14 +9,16 @@ import {
 } from '@/types/__generated__/graphql';
 import PresentationAction from '@/types/PresentationDispatch';
 import { useQuery } from '@apollo/client/react';
+
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Grid from '@mui/material/Grid';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useReducer } from 'react';
+import { useReducer, useState } from 'react';
 import PresentationPlaceholderEditor from '../Presentation/PresentationPlaceholderEditor';
+import PublishDialog from '../Publish/PublishDialog';
 
 function findPlaceholder(
   placeholders: PresentationPlaceholder[],
@@ -276,6 +278,8 @@ function PresentationEditor({
   fetchedPresentation: Presentation;
 }) {
   const [presentation, dispatch] = useReducer(presentationReducer, fetchedPresentation);
+  const [open, setOpen] = useState<boolean>(false);
+
   return (
     <PresentationContext.Provider value={{ itemId, dispatch, itemNodeId }}>
       <Box component="section" sx={{ p: 1, border: 1, borderColor: 'divider' }}>
@@ -292,7 +296,10 @@ function PresentationEditor({
           <Typography sx={{ marginBottom: 1 }} variant="body1">
             Layout
           </Typography>
-          <Button variant="contained">Publish</Button>
+          <Button variant="contained" onClick={() => setOpen(true)}>
+            Publish
+          </Button>
+          <PublishDialog itemId={itemId} setOpen={setOpen} open={open} />
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem', flexWrap: 'nowrap' }}>
           {presentation.placeholders.map((placeholder) => {

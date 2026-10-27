@@ -105,11 +105,18 @@ class ItemUtil:
         return await self.template_util.get_effective_layout(template_id)
 
     async def _build_components(
-        self, item_id: UUID, placements: list[Placement]
-    ) -> list[ComponentModel]:
+        self, item_id: UUID, placements: list[Placement], ds_ids: set[UUID] | None = None
+    ) -> tuple[list[ComponentModel], set[UUID]]:
+
+        if ds_ids is None:
+            ds_ids = set()
+
         components: list[ComponentModel] = []
 
         for placement in placements:
+            if placement.datasource_id:
+                ds_ids.add(placement.datasource_id)
+
             component = ComponentModel(
                 id=placement.id,
                 component_name=placement.rendering.component_name,
@@ -129,21 +136,23 @@ class ItemUtil:
                     joinedload(Placement.datasource),
                     joinedload(Placement.rendering).joinedload(Rendering.placeholders),
                 )
+                comps, _ = await self._build_components(item_id, dynamic_placements, ds_ids)
                 component.placeholders.append(
                     PagePlaceholderModel(
                         key=dynamic_key,
-                        components=await self._build_components(item_id, dynamic_placements),
+                        components=comps,
                     )
                 )
 
             components.append(component)
 
-        return components
+        return components, ds_ids
 
     async def _build_placeholders(
         self, item_id: UUID, placeholders: "list[Placeholder]"
-    ) -> list[PagePlaceholderModel]:
+    ) -> tuple[list[PagePlaceholderModel], set[UUID]]:
         page_placeholders: list[PagePlaceholderModel] = []
+        ds_ids = set()
 
         for placeholder in placeholders:
             placements = await self.placement_repository.get_all_by_item_id_and_key(
@@ -152,19 +161,20 @@ class ItemUtil:
                 joinedload(Placement.datasource),
                 joinedload(Placement.rendering).joinedload(Rendering.placeholders),
             )
-            placeholder = PagePlaceholderModel(
+            components, _ = await self._build_components(item_id, placements, ds_ids)
+            placeholder_model = PagePlaceholderModel(
                 key=placeholder.key,
-                components=await self._build_components(item_id, placements),
+                components=components,
             )
 
-            page_placeholders.append(placeholder)
+            page_placeholders.append(placeholder_model)
 
-        return page_placeholders
+        return (page_placeholders, ds_ids)
 
     async def _build_page_presentation(
         self, item: "Item", layout: "Layout"
-    ) -> tuple[PageModel, list[UUID]]:
-        datasource_uuids: list[UUID] = []
+    ) -> tuple[PageModel, set[UUID]]:
+        placeholders, datasource_ids = await self._build_placeholders(item.id, layout.placeholders)
 
         page = PageModel(
             context=PageContextModel(
@@ -181,10 +191,10 @@ class ItemUtil:
                 ),
             ),
             route=PageRouteModel(path=item.node.path),
-            placeholders=await self._build_placeholders(item.id, layout.placeholders),
+            placeholders=placeholders,
         )
 
-        return (page, datasource_uuids)
+        return page, datasource_ids
 
     async def publish(
         self,
@@ -195,7 +205,7 @@ class ItemUtil:
         publish_presentation: bool = True,
     ) -> bool:
         effective_layout = await self.template_util.get_effective_layout(item.template_id)
-        if not publish_presentation or effective_layout is None:
+        if (not publish_presentation) or (effective_layout is None):
             # no presentation present, just publish as data
             data = PublishedItem(item_id=item.id, name=item.node.name, path=item.node.path)
 
@@ -222,8 +232,12 @@ class ItemUtil:
                 data = await publish_page_service.published_item_repo.create(data)
             else:
                 # update existing datasource
-                data.id = existing_data.id
-                data = await publish_page_service.published_item_repo.update(data)
+                existing_data.path = data.path
+                existing_data.item_id = data.item_id
+                existing_data.fields = data.fields
+                existing_data.name = data.name
+
+                data = await publish_page_service.published_item_repo.update(existing_data)
         else:
             # publish the layout presentation as well
             existing_page = await publish_page_service.published_page_repo.get_by_path(
@@ -238,12 +252,18 @@ class ItemUtil:
                 page = await publish_page_service.published_page_repo.create(page)
             else:
                 # update the published page
-                page.id = existing_page.id
-                page = await publish_page_service.published_page_repo.update(page)
+                existing_page.item_id = page.item_id
+                existing_page.path = page.path
+                existing_page.presentation = page.presentation
+
+                page = await publish_page_service.published_page_repo.update(existing_page)
+
+            # publish current page's fields as well
+            await self.publish(item, publish_page_service, False, False, False)
 
             if include_datasources:
                 datasources = await self.item_repository.get_all_by_ids(
-                    datasource_uuids, joinedload(Item.template)
+                    list(datasource_uuids), joinedload(Item.template)
                 )
                 for datasource in datasources:
                     if datasource is not None:

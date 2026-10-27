@@ -1,7 +1,16 @@
 from collections.abc import Iterator
 from uuid import UUID
 
-from .graphql import Component, ItemDatasource, Page, PagePlaceholder
+from .graphql import (
+    Component,
+    ItemDatasource,
+    ItemField,
+    Page,
+    PageContext,
+    PagePlaceholder,
+    PageRoute,
+    PageTemplate,
+)
 from .models import PublishedItem, PublishedPage
 from .pydantic_models import (
     ComponentModel,
@@ -48,15 +57,16 @@ class PublishedPageService:
                 extra={"published_at": item.published_at},
             )
 
-        return Component.from_pydantic(
-            component,
-            extra={
-                "datasource": datasource,
-                "placeholders": [
-                    cls._placeholder_graphql_type(placeholder, published_items_by_id)
-                    for placeholder in component.placeholders
-                ],
-            },
+        return Component(
+            id=component.id,
+            component_name=component.component_name,
+            datasource=datasource,
+            params=component.params,
+            sort_order=component.sort_order,
+            placeholders=[
+                cls._placeholder_graphql_type(placeholder, published_items_by_id)
+                for placeholder in component.placeholders
+            ],
         )
 
     @classmethod
@@ -65,14 +75,12 @@ class PublishedPageService:
         placeholder: PagePlaceholderModel,
         published_items_by_id: dict[UUID, PublishedItem],
     ) -> PagePlaceholder:
-        return PagePlaceholder.from_pydantic(
-            placeholder,
-            extra={
-                "components": [
-                    cls._component_graphql_type(component, published_items_by_id)
-                    for component in placeholder.components
-                ]
-            },
+        return PagePlaceholder(
+            key=placeholder.key,
+            components=[
+                cls._component_graphql_type(component, published_items_by_id)
+                for component in placeholder.components
+            ],
         )
 
     async def _generate_page_data(self, page_model: PublishedPage) -> Page:
@@ -83,6 +91,9 @@ class PublishedPageService:
                 if component.datasource_id is not None
             )
         )
+
+        datasource_ids.append(page_model.item_id)
+
         published_items = (
             await self.published_item_repo.get_all_by_item_ids(datasource_ids)
             if datasource_ids
@@ -90,16 +101,32 @@ class PublishedPageService:
         )
         published_items_by_id = {item.item_id: item for item in published_items if item is not None}
 
-        return Page.from_pydantic(
-            page_model.presentation,
-            extra={
-                "published_at": page_model.published_at,
-                "placeholders": [
-                    self._placeholder_graphql_type(placeholder, published_items_by_id)
-                    for placeholder in page_model.presentation.placeholders
-                ],
-            },
+        current_page_item = published_items_by_id.get(page_model.item_id)
+
+        page = Page(
+            route=PageRoute.from_pydantic(page_model.presentation.route),
+            context=PageContext(
+                id=page_model.presentation.context.id,
+                name=page_model.presentation.context.name,
+                display_name=page_model.presentation.context.display_name,
+                description=page_model.presentation.context.description,
+                template=PageTemplate.from_pydantic(page_model.presentation.context.template),
+                layout_name=page_model.presentation.context.layout_name,
+                fields=[ItemField.from_pydantic(field) for field in current_page_item.fields]
+                if current_page_item and current_page_item.fields
+                else [],
+            ),
+            published_at=page_model.published_at,
+            placeholders=[
+                self._placeholder_graphql_type(
+                    placeholder,
+                    published_items_by_id,
+                )
+                for placeholder in page_model.presentation.placeholders
+            ],
         )
+
+        return page
 
     async def get_by_id(self, id: UUID) -> Page | None:
         page_model = await self.published_page_repo.get_by_id(id)

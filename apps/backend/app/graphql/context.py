@@ -29,7 +29,7 @@ class EdgeContext(BaseContext):
         self.services = EdgeServiceFactory(db)
 
 
-async def get_context():
+async def get_context() -> AsyncGenerator[Context]:
     async with AsyncSessionLocal() as neon_db, EdgeAsyncSessionLocal() as edge_db:
         yield Context(neon_db, edge_db)
 

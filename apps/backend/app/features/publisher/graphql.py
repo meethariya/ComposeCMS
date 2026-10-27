@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 from datetime import datetime
-from typing import Annotated, NewType
+from typing import NewType
 from uuid import UUID
 
 import strawberry
@@ -7,12 +9,8 @@ from fastapi.encoders import jsonable_encoder
 from strawberry.scalars import JSON
 
 from .pydantic_models import (
-    ComponentModel,
     ItemDatasourceModel,
     ItemFieldModel,
-    PageContextModel,
-    PageModel,
-    PagePlaceholderModel,
     PageRouteModel,
     PageTemplateModel,
 )
@@ -28,11 +26,6 @@ class PageTemplate:
     pass
 
 
-@strawberry.experimental.pydantic.type(PageContextModel, all_fields=True)
-class PageContext:
-    pass
-
-
 @strawberry.experimental.pydantic.type(PageRouteModel, all_fields=True)
 class PageRoute:
     pass
@@ -43,29 +36,45 @@ class ItemDatasource:
     published_at: datetime
 
 
-@strawberry.experimental.pydantic.type(ComponentModel, all_fields=True)
+@strawberry.type
+class PageContext:
+    id: UUID
+    name: str
+    display_name: str
+    description: str | None
+
+    template: PageTemplate
+
+    layout_name: str
+
+    fields: list[ItemField]
+
+
+@strawberry.type
 class Component:
-    datasource_id: strawberry.Private[UUID | None]
-    datasource: (
-        Annotated["ItemDatasource", strawberry.lazy("app.features.publisher.graphql")] | None
-    )
+    id: UUID
+    component_name: str
+    datasource: ItemDatasource | None
     params: JSON | None
-    placeholders: list[
-        Annotated["PagePlaceholder", strawberry.lazy("app.features.publisher.graphql")]
-    ]
+    sort_order: int
+    placeholders: list[PagePlaceholder]
 
 
-@strawberry.experimental.pydantic.type(PagePlaceholderModel, all_fields=True)
+@strawberry.type
 class PagePlaceholder:
-    components: list[Annotated["Component", strawberry.lazy("app.features.publisher.graphql")]]
+    key: str
+    components: list[Component]
 
 
-@strawberry.experimental.pydantic.type(PageModel, all_fields=True)
+@strawberry.type
 class Page:
+    context: PageContext
+    route: PageRoute
+    placeholders: list[PagePlaceholder]
     published_at: datetime
 
 
-PageJSON = NewType("PageJSON", PageModel)
+PageJSON = NewType("PageJSON", Page)
 
 page_json_scalar = strawberry.scalar(
     name="PageJSON",

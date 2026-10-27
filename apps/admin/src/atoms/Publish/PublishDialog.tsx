@@ -36,28 +36,32 @@ export default function PublishDialog({
   const handlePublish = async () => {
     if (!itemId && !nodeId) return;
 
-    const result = await publishItem({
-      variables: {
-        input: {
-          ...(itemId ? { itemId: itemId } : {}),
-          ...(nodeId ? { nodeId: nodeId } : {}),
-          includeDatasources,
-          includeChildren,
+    try {
+      const result = await publishItem({
+        variables: {
+          input: {
+            ...(itemId ? { itemId: itemId } : {}),
+            ...(nodeId ? { nodeId: nodeId } : {}),
+            includeDatasources,
+            includeChildren,
+          },
         },
-      },
-    });
+      });
 
-    if (error || result.error) {
-      showError(error || result.error);
-      return;
-    }
-    if (!result.data || !result.data.publish) {
-      showError('Publishing failed.');
-      return;
-    }
+      if (error || result.error) {
+        showError(error || result.error);
+        return;
+      }
+      if (!result.data || !result.data.publish) {
+        showError('Publishing failed.');
+        return;
+      }
 
-    showSuccess('Item published');
-    closeDialog();
+      showSuccess('Item published');
+      closeDialog();
+    } catch (error) {
+      showError(error);
+    }
   };
 
   return (

@@ -1,10 +1,12 @@
 export type {
-  Presentation,
-  PresentationContext,
-  PresentationPlaceholder,
-  PresentationPlacement,
-  PresentationRendering,
-  PresentationRoute,
+  Component,
+  ItemDatasource,
+  ItemField,
+  Page,
+  PageContext,
+  PagePlaceholder,
+  PageRoute,
+  PageTemplate,
 } from './__generated__/graphql';
 
 export type { RenderingRegistry } from '../rendering/generateRegistry';

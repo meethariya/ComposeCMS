@@ -13,7 +13,7 @@ export default function HeroBanner(props: ComponentProps): JSX.Element {
       <ul>
         {props.placeholders.map((placeholder) => {
           return (
-            <li key={placeholder.id}>
+            <li key={placeholder.key}>
               <Placeholder placeholder={placeholder} registry={renderingRegistry} />
             </li>
           );

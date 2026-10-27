@@ -23,13 +23,11 @@ export default async function Page({ params }: PageProps) {
   }
 
   // If the page is not found, return a 404
-  if (!page || !page.presentation) {
-    notFound();
-  }
+  if (!page) notFound();
 
   return (
-    <Providers presentation={page.presentation}>
-      <Layout presentation={page.presentation} />
+    <Providers page={page}>
+      <Layout page={page} />
     </Providers>
   );
 }

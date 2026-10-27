@@ -40,12 +40,12 @@ class ItemDatasource:
 class PageContext:
     id: UUID
     name: str
-    display_name: str
+    displayName: str
     description: str | None
 
     template: PageTemplate
 
-    layout_name: str
+    layoutName: str
 
     fields: list[ItemField]
 
@@ -53,10 +53,10 @@ class PageContext:
 @strawberry.type
 class Component:
     id: UUID
-    component_name: str
+    name: str
     datasource: ItemDatasource | None
     params: JSON | None
-    sort_order: int
+    order: int
     placeholders: list[PagePlaceholder]
 
 
@@ -71,7 +71,7 @@ class Page:
     context: PageContext
     route: PageRoute
     placeholders: list[PagePlaceholder]
-    published_at: datetime
+    publishedAt: datetime
 
 
 PageJSON = NewType("PageJSON", Page)

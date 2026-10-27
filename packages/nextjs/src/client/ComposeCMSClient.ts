@@ -1,4 +1,5 @@
 import { GetPageDocument } from '@/graphql/documents/getPage.generated';
+import { Page } from '@/types';
 import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
 
 export interface ComposeCMSClientOptions {
@@ -19,7 +20,7 @@ export class ComposeCMSClient {
     });
   }
 
-  async getPage(path: string) {
+  async getPage(path: string): Promise<Page | null> {
     const resolvedPath = `/root/items${path.trim()}`;
 
     const { data, error } = await this.client.query({
@@ -34,6 +35,8 @@ export class ComposeCMSClient {
       throw Error(error.message);
     }
 
-    return data?.item;
+    if (!data || !data.layout) return null;
+
+    return data.layout;
   }
 }

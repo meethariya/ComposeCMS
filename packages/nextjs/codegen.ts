@@ -1,11 +1,12 @@
 import type { CodegenConfig } from '@graphql-codegen/cli';
 
 const graphqlUrl = process.env.COMPOSECMS_GRAPHQL_ENDPOINT ?? 'http://localhost:8000/graphql';
+const edgeUrl = process.env.COMPOSECMS_EDGE_ENDPOINT ?? 'http://localhost:8000/edge';
 
 const config: CodegenConfig = {
   overwrite: true,
 
-  schema: graphqlUrl,
+  schema: edgeUrl,
 
   documents: ['src/**/*.graphql'],
 
@@ -15,15 +16,14 @@ const config: CodegenConfig = {
     './src/types/__generated__/graphql.ts': {
       plugins: ['typescript'],
       config: {
-        nonOptionalTypename: false,
-        skipTypeName: true,
+        skipTypename: true,
         defaultScalarType: 'unknown',
         enumsAsTypes: true,
         scalars: {
           UUID: 'string',
           DateTime: 'string',
           JSON: 'JSON',
-          PresentationJSON: 'Presentation',
+          PageJSON: 'Page',
         },
       },
     },
@@ -36,13 +36,12 @@ const config: CodegenConfig = {
       },
       plugins: ['typescript-operations', 'typed-document-node'],
       config: {
-        nonOptionalTypename: false,
-        skipTypeName: true,
+        skipTypename: true,
         scalars: {
           UUID: 'string',
           DateTime: 'string',
           JSON: 'JSON',
-          PresentationJSON: 'Types.Presentation',
+          PageJSON: 'Types.Page',
         },
       },
     },

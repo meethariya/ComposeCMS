@@ -59,10 +59,10 @@ class PublishedPageService:
 
         return Component(
             id=component.id,
-            component_name=component.component_name,
+            name=component.component_name,
             datasource=datasource,
             params=component.params,
-            sort_order=component.sort_order,
+            order=component.sort_order,
             placeholders=[
                 cls._placeholder_graphql_type(placeholder, published_items_by_id)
                 for placeholder in component.placeholders
@@ -108,15 +108,15 @@ class PublishedPageService:
             context=PageContext(
                 id=page_model.presentation.context.id,
                 name=page_model.presentation.context.name,
-                display_name=page_model.presentation.context.display_name,
+                displayName=page_model.presentation.context.display_name,
                 description=page_model.presentation.context.description,
                 template=PageTemplate.from_pydantic(page_model.presentation.context.template),
-                layout_name=page_model.presentation.context.layout_name,
+                layoutName=page_model.presentation.context.layout_name,
                 fields=[ItemField.from_pydantic(field) for field in current_page_item.fields]
                 if current_page_item and current_page_item.fields
                 else [],
             ),
-            published_at=page_model.published_at,
+            publishedAt=page_model.published_at,
             placeholders=[
                 self._placeholder_graphql_type(
                     placeholder,
@@ -138,6 +138,7 @@ class PublishedPageService:
 
     async def get_by_path(self, path: str) -> Page | None:
         page_model = await self.published_page_repo.get_by_path(path)
+        print(path)
 
         if page_model is None:
             return None

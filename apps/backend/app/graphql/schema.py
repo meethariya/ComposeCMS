@@ -78,6 +78,7 @@ edge_schema = strawberry.Schema(
     query=EdgeQuery,
     types=[Page],
     config=StrawberryConfig(
+        auto_camel_case=True,
         scalar_map={
             PageJSON: page_json_scalar,
         },

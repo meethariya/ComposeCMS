@@ -224,9 +224,7 @@ class ItemUtil:
                         )
                     )
             data.fields = item_field_models
-            existing_data = await publish_page_service.published_item_repo.get_by_path(
-                item.node.path
-            )
+            existing_data = await publish_page_service.published_item_repo.get_by_item_id(item.id)
             if existing_data is None:
                 # create new datasource
                 data = await publish_page_service.published_item_repo.create(data)
@@ -240,9 +238,7 @@ class ItemUtil:
                 data = await publish_page_service.published_item_repo.update(existing_data)
         else:
             # publish the layout presentation as well
-            existing_page = await publish_page_service.published_page_repo.get_by_path(
-                item.node.path
-            )
+            existing_page = await publish_page_service.published_page_repo.get_by_item_id(item.id)
             page = PublishedPage(item_id=item.id, path=item.node.path)
             page.presentation, datasource_uuids = await self._build_page_presentation(
                 item, effective_layout

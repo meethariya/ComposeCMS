@@ -25,6 +25,18 @@ class PublishedPageRepository(EdgeBaseRepository[PublishedPage]):
 
         return row.tuple()[0]
 
+    async def get_by_item_id(self, id: UUID, *options: ExecutableOption) -> None | PublishedPage:
+        stmt = select(self.model).where(self.model.item_id == id)
+        if options:
+            stmt = stmt.options(*options)
+        result = await self.db.execute(stmt)
+
+        row = result.one_or_none()
+        if row is None:
+            return None
+
+        return row.tuple()[0]
+
 
 class PublishedItemRepository(EdgeBaseRepository[PublishedItem]):
     def __init__(self, db: AsyncSession):
@@ -43,6 +55,18 @@ class PublishedItemRepository(EdgeBaseRepository[PublishedItem]):
 
     async def get_by_path(self, path: str, *options: ExecutableOption) -> None | PublishedItem:
         stmt = select(self.model).where(self.model.path == path)
+        if options:
+            stmt = stmt.options(*options)
+        result = await self.db.execute(stmt)
+
+        row = result.one_or_none()
+        if row is None:
+            return None
+
+        return row.tuple()[0]
+
+    async def get_by_item_id(self, id: UUID, *options: ExecutableOption) -> None | PublishedItem:
+        stmt = select(self.model).where(self.model.item_id == id)
         if options:
             stmt = stmt.options(*options)
         result = await self.db.execute(stmt)

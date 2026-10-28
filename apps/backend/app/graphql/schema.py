@@ -1,6 +1,8 @@
 import strawberry
 from strawberry.schema.config import StrawberryConfig
 
+from app.features.edge.graphql import Page, PageJSON, page_json_scalar
+from app.features.edge.resolvers import PublishedPageQuery
 from app.features.field_types import FieldTypeMutation, FieldTypeQuery
 from app.features.items import ItemFieldMutation, ItemFieldQuery, ItemMutation, ItemQuery
 from app.features.layout.resolvers import LayoutMutation, LayoutQuery
@@ -13,8 +15,6 @@ from app.features.presentation.graphql import (
     PresentationJSON,
     presentation_json_scalar,
 )
-from app.features.publisher.graphql import Page, PageJSON, page_json_scalar
-from app.features.publisher.resolvers import PublishedPageQuery
 from app.features.rendering.resolvers import RenderingMutation, RenderingQuery
 from app.features.templates import (
     TemplateFieldMutation,

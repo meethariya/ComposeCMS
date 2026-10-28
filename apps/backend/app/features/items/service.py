@@ -31,9 +31,9 @@ from .models import Item, ItemField
 from .repository import ItemFieldRepository, ItemRepository
 
 if TYPE_CHECKING:
+    from app.features.edge.service import PublishedPageService
     from app.features.layout.graphql import LayoutType
     from app.features.nodes import NodeUtil
-    from app.features.publisher.service import PublishedPageService
     from app.features.templates import TemplateField
     from app.features.templates.util import TemplateUtil
 

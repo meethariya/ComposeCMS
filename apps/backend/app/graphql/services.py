@@ -1,5 +1,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.features.edge.repository import PublishedItemRepository, PublishedPageRepository
+from app.features.edge.service import PublishedItemService, PublishedPageService
 from app.features.field_types.repository import FieldTypeRepository
 from app.features.field_types.service import FieldTypeService
 from app.features.items.repository import ItemFieldRepository, ItemRepository
@@ -19,8 +21,6 @@ from app.features.placement.repository import PlacementRepository
 from app.features.placement.service import PlacementService
 from app.features.placement.util import PlacementUtil
 from app.features.presentation.service import PresentationService
-from app.features.publisher.repository import PublishedItemRepository, PublishedPageRepository
-from app.features.publisher.service import PublishedItemService, PublishedPageService
 from app.features.rendering.repository import RenderingRepository
 from app.features.rendering.service import RenderingService
 from app.features.templates.repository import TemplateFieldRepository, TemplateRepository

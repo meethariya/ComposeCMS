@@ -1,4 +1,4 @@
-from app.features.publisher.models import PublishedItem, PublishedPage
+from app.features.edge.models import PublishedItem, PublishedPage
 
 from .base import EdgeBase
 

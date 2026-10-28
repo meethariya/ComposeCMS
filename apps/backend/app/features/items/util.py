@@ -6,12 +6,8 @@ from uuid import UUID
 from sqlalchemy.orm import joinedload, selectinload
 
 from app.core.exceptions import ConflictError, NotFoundError
-from app.features.items.graphql import ItemFieldGroup, ItemFieldType
-from app.features.nodes.mapper import model_to_schema
-from app.features.placement.models import Placement
-from app.features.placement.util import PlacementUtil
-from app.features.publisher.models import PublishedItem, PublishedPage
-from app.features.publisher.pydantic_models import (
+from app.features.edge.models import PublishedItem, PublishedPage
+from app.features.edge.pydantic_models import (
     ComponentModel,
     ItemFieldModel,
     PageContextModel,
@@ -20,16 +16,20 @@ from app.features.publisher.pydantic_models import (
     PageRouteModel,
     PageTemplateModel,
 )
+from app.features.items.graphql import ItemFieldGroup, ItemFieldType
+from app.features.nodes.mapper import model_to_schema
+from app.features.placement.models import Placement
+from app.features.placement.util import PlacementUtil
 from app.features.rendering.models import Rendering
 
 from .mapper import effective_item_field_to_schema
 from .models import Item, ItemField
 
 if TYPE_CHECKING:
+    from app.features.edge.service import PublishedPageService
     from app.features.layout.models import Layout
     from app.features.placeholder.models import Placeholder
     from app.features.placement.repository import PlacementRepository
-    from app.features.publisher.service import PublishedPageService
     from app.features.templates.util import TemplateUtil
 
     from .repository import ItemFieldRepository, ItemRepository

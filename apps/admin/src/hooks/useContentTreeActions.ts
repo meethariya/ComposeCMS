@@ -14,6 +14,7 @@ export function useContentTreeActions() {
   const [canPasteNode, setCanPasteNode] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [renameDialogOpen, setRenameDialogOpen] = useState(false);
+  const [publishDialogOpen, setPublishDialogOpen] = useState(false);
   const [createNodeType, setCreateNodeType] = useState<NodeType | null>(null);
   const [insertAnchorEl, setInsertAnchorEl] = useState<HTMLElement | null>(null);
 
@@ -64,6 +65,8 @@ export function useContentTreeActions() {
 
   const handleDelete = useCallback(() => setDeleteDialogOpen(true), []);
 
+  const handlePublish = useCallback(() => setPublishDialogOpen(true), []);
+
   const openCreateDialog = useCallback((nodeType: NodeType) => {
     setCreateNodeType(nodeType);
     setInsertAnchorEl(null);
@@ -74,6 +77,7 @@ export function useContentTreeActions() {
     canPasteNode,
     deleteDialogOpen,
     renameDialogOpen,
+    publishDialogOpen,
     createNodeType,
     insertAnchorEl,
     ...mutations,
@@ -86,12 +90,14 @@ export function useContentTreeActions() {
     handlePaste: clipboard.handlePaste,
     handleRename,
     handleDelete,
+    handlePublish,
     openCreateDialog,
     handleCreateNode: mutations.createNode,
     handleCreateItem: mutations.createItem,
     handleCreateMedia: mutations.createMedia,
     setDeleteDialogOpen,
     setRenameDialogOpen,
+    setPublishDialogOpen,
     setCreateNodeType,
     setInsertAnchorEl,
     refetchNodeQueries,

@@ -1,6 +1,7 @@
 'use client';
 
 import ContentNode from '@/atoms/ContentNode/ContentNode';
+import PublishDialog from '@/atoms/Publish/PublishDialog';
 import { useContentTreeContext } from '@/contexts/contentTreeContext';
 import { ContentTreeProvider } from '@/providers/ContentTreeProvider';
 import styles from './ContentTree.module.scss';
@@ -16,7 +17,14 @@ export default function ContentTree() {
 }
 
 function ContentTreeView() {
-  const { loadData, handleContextMenu, createNodeType } = useContentTreeContext();
+  const {
+    loadData,
+    handleContextMenu,
+    createNodeType,
+    publishDialogOpen,
+    setPublishDialogOpen,
+    contextMenu,
+  } = useContentTreeContext();
 
   return (
     <aside className={styles.tree}>
@@ -33,6 +41,11 @@ function ContentTreeView() {
       <CreateNodeDialog key={createNodeType ?? 'create-node-dialog'} />
       <ConfirmNodeDeleteDialog />
       <RenameNodeDialog />
+      <PublishDialog
+        open={publishDialogOpen}
+        setOpen={setPublishDialogOpen}
+        nodeId={contextMenu?.node.id}
+      />
     </aside>
   );
 }

@@ -9,6 +9,7 @@ import ContentCutIcon from '@mui/icons-material/ContentCut';
 import ContentPasteIcon from '@mui/icons-material/ContentPaste';
 import DeleteIcon from '@mui/icons-material/Delete';
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline';
+import PublishIcon from '@mui/icons-material/Publish';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import Divider from '@mui/material/Divider';
 import ListItemIcon from '@mui/material/ListItemIcon';
@@ -44,7 +45,10 @@ export function ContentTreeContextMenu() {
     handleCopy,
     handlePaste,
     handleDelete,
+    handlePublish,
   } = useContentTreeContext();
+
+  const isNodeItem = contextMenu?.node.nodeType === 'ITEM';
 
   return (
     <Menu
@@ -82,6 +86,12 @@ export function ContentTreeContextMenu() {
       />
       <Divider />
       <RenderMenuItem cta={handleDelete} Icon={DeleteIcon} label="Delete" />
+      {isNodeItem && (
+        <>
+          <Divider />
+          <RenderMenuItem cta={handlePublish} Icon={PublishIcon} label="Publish" />
+        </>
+      )}
     </Menu>
   );
 }

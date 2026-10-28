@@ -1,4 +1,5 @@
 import { PublishItemDocument } from '@/graphql/mutations/itemMutations.generated';
+import { GetItemMetaDataDocument } from '@/graphql/queries/items.generated';
 import { showError, showSuccess } from '@/utils/snackbar';
 import { useMutation } from '@apollo/client/react';
 import CloseIcon from '@mui/icons-material/Close';
@@ -30,6 +31,8 @@ export default function PublishDialog({
   const [publishItem, { loading, error }] = useMutation(PublishItemDocument);
 
   const closeDialog = () => {
+    setIncludeDatasources(false);
+    setIncludeChildren(false);
     setOpen(false);
   };
 
@@ -46,6 +49,7 @@ export default function PublishDialog({
             includeChildren,
           },
         },
+        refetchQueries: [GetItemMetaDataDocument],
       });
 
       if (error || result.error) {

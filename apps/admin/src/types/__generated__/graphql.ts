@@ -183,7 +183,7 @@ export type Mutation = {
   deleteTemplate: Scalars['Boolean']['output'];
   deleteTemplateField: Scalars['Boolean']['output'];
   moveNode: Node;
-  publish: Scalars['Boolean']['output'];
+  publish: PublishJob;
   templateDesigner: Template;
   updateFieldType?: Maybe<FieldType>;
   updateItem?: Maybe<Item>;
@@ -513,6 +513,27 @@ export type PublishItemInput = {
   path?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type PublishJob = {
+  __typename: 'PublishJob';
+  batchId?: Maybe<Scalars['UUID']['output']>;
+  completedAt?: Maybe<Scalars['DateTime']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  error?: Maybe<Scalars['String']['output']>;
+  id: Scalars['UUID']['output'];
+  includeDatasources: Scalars['Boolean']['output'];
+  item: Item;
+  itemId: Scalars['UUID']['output'];
+  startedAt?: Maybe<Scalars['DateTime']['output']>;
+  status: PublishStatus;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type PublishStatus =
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'QUEUED'
+  | 'RUNNING';
+
 export type Query = {
   __typename: 'Query';
   fieldType?: Maybe<FieldType>;
@@ -529,6 +550,8 @@ export type Query = {
   placement?: Maybe<Placement>;
   placementsOfItem: Array<Placement>;
   placementsOfItemAndPlaceholder: Array<Placement>;
+  publishJob?: Maybe<PublishJob>;
+  publishJobs: Array<PublishJob>;
   rendering?: Maybe<Rendering>;
   renderings: Array<Rendering>;
   template?: Maybe<Template>;
@@ -611,6 +634,11 @@ export type QueryPlacementsOfItemArgs = {
 export type QueryPlacementsOfItemAndPlaceholderArgs = {
   itemId: Scalars['UUID']['input'];
   placeholderKey: Scalars['String']['input'];
+};
+
+
+export type QueryPublishJobArgs = {
+  id: Scalars['UUID']['input'];
 };
 
 

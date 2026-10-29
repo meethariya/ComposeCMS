@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.base import ExecutableOption
 
 from app.db import BaseRepository
+from app.features.nodes.models import Node
 
 from .models import Item, ItemField
 
@@ -53,6 +54,19 @@ class ItemRepository(BaseRepository[Item]):
 
         result = await self.db.execute(stmt)
         return list(result.scalars().unique().all())
+
+    async def get_descendants(self, item_path: str, *options: ExecutableOption) -> list[Item]:
+        stmt = (
+            select(Item)
+            .join(Node, Item.node_id == Node.id)
+            .where(Node.path.like(f"{item_path}/%"))
+            .order_by(Node.path, Node.sort_order)
+        )
+        if options:
+            stmt = stmt.options(*options)
+
+        result = await self.db.execute(stmt)
+        return list(result.scalars().all())
 
 
 class ItemFieldRepository(BaseRepository[ItemField]):

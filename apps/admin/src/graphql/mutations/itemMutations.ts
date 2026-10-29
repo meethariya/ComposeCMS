@@ -81,9 +81,3 @@ export const CREATE_ITEM = gql`
   }
   ${NODE_PROPERTIES}
 `;
-
-export const PUBLISH_ITEM = gql`
-  mutation PublishItem($input: PublishItemInput!) {
-    publish(input: $input)
-  }
-`;

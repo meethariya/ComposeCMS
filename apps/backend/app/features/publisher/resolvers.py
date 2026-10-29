@@ -26,7 +26,8 @@ class PublishQuery:
 @strawberry.type
 class PublishMutation:
     @strawberry.mutation
-    async def publish(self, info: Info["Context"], input: PublishItemInput) -> bool:
-        return await info.context.services.items.publish(
-            input, info.context.edge_services.published_pages
-        )
+    async def publish(self, info: Info["Context"], input: "PublishItemInput") -> "PublishJobType":
+        # return await info.context.services.items.publish(
+        #     input, info.context.edge_services.published_pages
+        # )
+        return await info.context.services.publish_job.publish_item(input)

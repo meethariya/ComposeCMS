@@ -348,7 +348,10 @@ class ServiceFactory:
     def publish_job(self) -> PublishJobService:
         if self._publish_job is None:
             self._publish_job = PublishJobService(
-                self._publish_job_repository, self._publish_batch_repository, self.item_util
+                self._publish_job_repository,
+                self._publish_batch_repository,
+                self.item_util,
+                self.node_util,
             )
 
         return self._publish_job

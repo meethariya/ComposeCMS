@@ -85,6 +85,7 @@ type Item {
   templateId: UUID!
   createdAt: DateTime!
   updatedAt: DateTime!
+  publishedAt: DateTime
   template: Template!
   groups: [ItemFieldGroup!]!
   layout: Layout
@@ -156,7 +157,6 @@ type Mutation {
   createItem(input: ItemInput!): Item!
   updateItem(itemNodeId: UUID!, input: UpdateItemInput!): Item
   deleteItem(id: UUID!): Boolean!
-  publish(input: PublishItemInput!): Boolean!
   createItemField(input: ItemFieldInput!): ItemField!
   updateItemField(id: UUID!, input: ItemFieldInput!): ItemField
   createNode(input: CreateNodeInput!): Node!
@@ -182,6 +182,7 @@ type Mutation {
   updatePlacement(id: UUID!, input: UpdatePlacementInput!): Placement
   copyPlacement(id: UUID!, input: CopyPlacementInput!): Placement!
   deletePlacement(id: UUID!): Boolean!
+  publish(input: PublishItemInput!): PublishJob!
 }
 
 type Node {
@@ -292,6 +293,27 @@ input PublishItemInput {
   includeChildren: Boolean! = false
 }
 
+type PublishJob {
+  id: UUID!
+  batchId: UUID
+  status: PublishStatus!
+  includeDatasources: Boolean!
+  itemId: UUID!
+  startedAt: DateTime
+  completedAt: DateTime
+  error: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  item: Item!
+}
+
+enum PublishStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
 type Query {
   template(templateId: UUID = null, nodeId: UUID = null, path: String = null): Template
   templateField(templateFieldId: UUID = null, nodeId: UUID = null, path: String = null): TemplateField
@@ -311,6 +333,8 @@ type Query {
   placement(id: UUID!): Placement
   placementsOfItem(itemId: UUID!): [Placement!]!
   placementsOfItemAndPlaceholder(itemId: UUID!, placeholderKey: String!): [Placement!]!
+  publishJob(id: UUID!): PublishJob
+  publishJobs: [PublishJob!]!
 }
 
 type Rendering {

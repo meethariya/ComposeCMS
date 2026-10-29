@@ -1,5 +1,4 @@
-import { PublishItemDocument } from '@/graphql/mutations/itemMutations.generated';
-import { GetItemMetaDataDocument } from '@/graphql/queries/items.generated';
+import { PublishItemDocument } from '@/graphql/mutations/publishMutations.generated';
 import { showError, showSuccess } from '@/utils/snackbar';
 import { useMutation } from '@apollo/client/react';
 import CloseIcon from '@mui/icons-material/Close';
@@ -49,7 +48,6 @@ export default function PublishDialog({
             includeChildren,
           },
         },
-        refetchQueries: [GetItemMetaDataDocument],
       });
 
       if (error || result.error) {
@@ -61,7 +59,11 @@ export default function PublishDialog({
         return;
       }
 
-      showSuccess('Item published');
+      const job = result.data.publish;
+      showSuccess(
+        `Publish job created with ID: ${job.id}.` +
+          (job.batchId ? ` Operation batched with batchId:${job.batchId}` : '')
+      );
       closeDialog();
     } catch (error) {
       showError(error);

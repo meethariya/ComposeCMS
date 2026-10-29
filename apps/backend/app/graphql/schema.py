@@ -15,6 +15,7 @@ from app.features.presentation.graphql import (
     PresentationJSON,
     presentation_json_scalar,
 )
+from app.features.publisher.resolvers import PublishMutation, PublishQuery
 from app.features.rendering.resolvers import RenderingMutation, RenderingQuery
 from app.features.templates import (
     TemplateFieldMutation,
@@ -37,6 +38,7 @@ class Query(
     PlaceholderQuery,
     LayoutQuery,
     PlacementQuery,
+    PublishQuery,
 ):
     pass
 
@@ -54,6 +56,7 @@ class Mutation(
     PlaceholderMutation,
     LayoutMutation,
     PlacementMutation,
+    PublishMutation,
 ):
     pass
 

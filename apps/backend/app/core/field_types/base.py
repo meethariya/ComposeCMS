@@ -7,6 +7,14 @@ import strawberry
 
 
 @strawberry.enum
+class PublishStatus(StrEnum):
+    QUEUED = "QUEUED"
+    RUNNING = "RUNNING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+
+
+@strawberry.enum
 class StorageType(StrEnum):
     STRING = "string"
     INTEGER = "integer"

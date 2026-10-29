@@ -21,6 +21,8 @@ from app.features.placement.repository import PlacementRepository
 from app.features.placement.service import PlacementService
 from app.features.placement.util import PlacementUtil
 from app.features.presentation.service import PresentationService
+from app.features.publisher.repository import PublishBatchRepository, PublishJobRepository
+from app.features.publisher.service import PublishJobService
 from app.features.rendering.repository import RenderingRepository
 from app.features.rendering.service import RenderingService
 from app.features.templates.repository import TemplateFieldRepository, TemplateRepository
@@ -48,6 +50,8 @@ class ServiceFactory:
         self._placeholder_repository = PlaceholderRepository(db)
         self._layout_repository = LayoutRepository(db)
         self._placement_repository = PlacementRepository(db)
+        self._publish_job_repository = PublishJobRepository(db)
+        self._publish_batch_repository = PublishBatchRepository(db)
 
         # Utilities
         self._node_util: NodeUtil | None = None
@@ -78,6 +82,8 @@ class ServiceFactory:
         self._placement: PlacementService | None = None
 
         self._presentation: PresentationService | None = None
+
+        self._publish_job: PublishJobService | None = None
 
     # -------------------------------------------------------------------------
     # Utilities
@@ -313,7 +319,7 @@ class ServiceFactory:
         return self._layout
 
     # -------------------------------------------------------------------------
-    # Layout
+    # Placement
     # -------------------------------------------------------------------------
 
     @property
@@ -324,7 +330,7 @@ class ServiceFactory:
         return self._placement
 
     # -------------------------------------------------------------------------
-    # Layout
+    # Presentation
     # -------------------------------------------------------------------------
 
     @property
@@ -333,6 +339,19 @@ class ServiceFactory:
             self._presentation = PresentationService(self.item_util, self._placement_repository)
 
         return self._presentation
+
+    # -------------------------------------------------------------------------
+    # PublishJob
+    # -------------------------------------------------------------------------
+
+    @property
+    def publish_job(self) -> PublishJobService:
+        if self._publish_job is None:
+            self._publish_job = PublishJobService(
+                self._publish_job_repository, self._publish_batch_repository, self.item_util
+            )
+
+        return self._publish_job
 
 
 class EdgeServiceFactory:

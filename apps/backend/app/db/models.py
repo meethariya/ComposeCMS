@@ -5,6 +5,7 @@ from app.features.media.models import Media
 from app.features.nodes.models import Node
 from app.features.placeholder.models import Placeholder, PlaceholderAllowedRendering
 from app.features.placement.models import Placement
+from app.features.publisher.models import PublishBatch, PublishJob
 from app.features.rendering.models import Rendering, RenderingPlaceholder
 from app.features.templates.models import Template, TemplateBaseTemplates, TemplateField
 
@@ -27,4 +28,6 @@ __all__ = [
     "Template",
     "TemplateBaseTemplates",
     "TemplateField",
+    "PublishJob",
+    "PublishBatch",
 ]

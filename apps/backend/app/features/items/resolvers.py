@@ -11,7 +11,6 @@ from .graphql import (
     ItemFieldType,
     ItemInput,
     ItemType,
-    PublishItemInput,
     UpdateItemInput,
 )
 
@@ -56,12 +55,6 @@ class ItemMutation:
     @strawberry.mutation
     async def delete_item(self, info: Info["Context"], id: UUID) -> bool:
         return await info.context.services.items.delete(id)
-
-    @strawberry.mutation
-    async def publish(self, info: Info["Context"], input: PublishItemInput) -> bool:
-        return await info.context.services.items.publish(
-            input, info.context.edge_services.published_pages
-        )
 
 
 @strawberry.type

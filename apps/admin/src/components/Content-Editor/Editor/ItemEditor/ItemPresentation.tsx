@@ -12,9 +12,7 @@ import { useQuery } from '@apollo/client/react';
 
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Grid from '@mui/material/Grid';
 import Skeleton from '@mui/material/Skeleton';
-import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useReducer, useState } from 'react';
 import PresentationPlaceholderEditor from '../../../../atoms/Presentation/PresentationPlaceholderEditor';
@@ -251,7 +249,7 @@ export default function ItemPresentation() {
   });
   const item = data?.item;
 
-  if (loading) return <FormSkeleton />;
+  if (loading) return <PresentationSkeleton />;
 
   if (error) return <Typography>Error loading item: {JSON.stringify(error.message)}</Typography>;
 
@@ -311,57 +309,66 @@ function PresentationEditor({
   );
 }
 
-function FormSkeleton() {
+function PresentationSkeleton() {
   return (
-    <Box sx={{ width: '100%', mx: 'auto', p: 3 }}>
-      {/* Action Buttons */}
-      <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
-        <Skeleton variant="rounded" width={100} height={40} />
-        <Skeleton variant="rounded" width={120} height={40} />
-      </Stack>
-      <Stack spacing={3}>
-        {/* Form Title & Subtitle */}
-        <Box>
-          <Skeleton variant="text" width="40%" height={40} />
-          <Skeleton variant="text" width="65%" height={20} />
-        </Box>
+    <Box component="section" sx={{ p: 1, border: 1, borderColor: 'divider' }}>
+      {/* Top Header Bar with Title and Publish Button */}
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          flexDirection: 'row',
+          p: 1,
+        }}
+      >
+        <Typography sx={{ marginBottom: 1 }} variant="body1">
+          Layout
+        </Typography>
+        <Skeleton variant="rounded" width={90} height={36} />
+      </Box>
 
-        {/* First Name & Last Name (Side-by-Side) */}
-        <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <Skeleton variant="text" width="30%" height={20} sx={{ mb: 1 }} />
-            <Skeleton variant="rounded" height={56} />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <Skeleton variant="text" width="30%" height={20} sx={{ mb: 1 }} />
-            <Skeleton variant="rounded" height={56} />
-          </Grid>
-        </Grid>
+      {/* Placeholders List (Assuming 3 placeholders on load) */}
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem', flexWrap: 'nowrap' }}>
+        <PlaceholderSkeleton key="ph-1" />
+        <PlaceholderSkeleton key="ph-2" />
+        <PlaceholderSkeleton key="ph-3" />
+      </Box>
+    </Box>
+  );
+}
 
-        {/* Email Address Input */}
-        <Box>
-          <Skeleton variant="text" width="25%" height={20} sx={{ mb: 1 }} />
-          <Skeleton variant="rounded" height={56} />
-        </Box>
+{
+  /* Individual Placeholder Skeleton matching PresentationPlaceholderEditor */
+}
+function PlaceholderSkeleton() {
+  return (
+    <Box
+      component="article"
+      sx={{
+        p: 1,
+        border: 1,
+        borderStyle: 'dashed',
+        borderColor: 'divider',
+        bgcolor: 'action.hover',
+      }}
+    >
+      {/* Placeholder Header */}
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          marginBottom: 0,
+          alignItems: 'center',
+        }}
+      >
+        {/* Placeholder Key Title */}
+        <Skeleton variant="text" width="120px" height={20} />
 
-        {/* Dropdown Select Input */}
-        <Box>
-          <Skeleton variant="text" width="35%" height={20} sx={{ mb: 1 }} />
-          <Skeleton variant="rounded" height={56} />
-        </Box>
-
-        {/* Multiline Textarea / Message Input */}
-        <Box>
-          <Skeleton variant="text" width="20%" height={20} sx={{ mb: 1 }} />
-          <Skeleton variant="rounded" height={120} />
-        </Box>
-
-        {/* Checkbox / Agreement Row */}
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Skeleton variant="circular" width={24} height={24} />
-          <Skeleton variant="text" width="50%" height={20} />
-        </Stack>
-      </Stack>
+        {/* Expand/Collapse Icon Skeleton */}
+        <Skeleton variant="circular" width={24} height={24} />
+      </Box>
     </Box>
   );
 }

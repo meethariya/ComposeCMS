@@ -12,7 +12,7 @@ import Grid from '@mui/material/Grid';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import FieldWrapper from '../FieldWrapper/FieldWrapper';
+import FieldWrapper from '../../../../atoms/FieldWrapper/FieldWrapper';
 
 export default function NodeEditor() {
   const { node } = useNodeContext();

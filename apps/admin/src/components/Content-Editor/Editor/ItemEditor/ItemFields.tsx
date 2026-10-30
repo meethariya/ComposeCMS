@@ -17,8 +17,8 @@ import Grid from '@mui/material/Grid';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import FieldResolver, { getValidationRules } from '../FieldResolver/FieldResolver';
-import FieldWrapper from '../FieldWrapper/FieldWrapper';
+import FieldResolver, { getValidationRules } from '../../../../atoms/FieldResolver/FieldResolver';
+import FieldWrapper from '../../../../atoms/FieldWrapper/FieldWrapper';
 
 export default function ItemFieldsEditor() {
   const { node } = useNodeContext();

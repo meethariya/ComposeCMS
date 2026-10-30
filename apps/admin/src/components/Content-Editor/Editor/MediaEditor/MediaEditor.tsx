@@ -15,7 +15,7 @@ import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { CldImage } from 'next-cloudinary';
-import FieldWrapper from '../FieldWrapper/FieldWrapper';
+import FieldWrapper from '../../../../atoms/FieldWrapper/FieldWrapper';
 
 import { Button } from '@mui/material';
 import { JSX, memo } from 'react';

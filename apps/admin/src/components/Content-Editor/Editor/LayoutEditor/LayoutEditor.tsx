@@ -3,47 +3,40 @@ import NumberInput from '@/components/Forms/Fields/Number/Number';
 import TextField from '@/components/Forms/Fields/Text/Text';
 import TextArea from '@/components/Forms/Fields/TextArea/TextArea';
 import FormContainer from '@/components/Forms/FormContainer/FormContainer';
-import PlaceholderUpdateSubmit from '@/components/Forms/Submissions/PlaceholderUpdate/PlaceholderUpdateSubmit';
+import LayoutUpdateSubmit from '@/components/Forms/Submissions/LayoutUpdate/LayoutUpdateSubmit';
 import { useNodeContext } from '@/contexts/nodeContext';
+import { GetLayoutByNodeIdDocument } from '@/graphql/queries/layout.generated';
 import { NodeType } from '@/graphql/queries/nodes.generated';
-import { GetPlaceholderByNodeIdDocument } from '@/graphql/queries/placeholder.generated';
-import { buildPlaceholderDefaultValues } from '@/utils/buildDefaultValues';
+import { buildLayoutDefaultValues } from '@/utils/buildDefaultValues';
 import { useQuery } from '@apollo/client/react';
 import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import FieldWrapper from '../FieldWrapper/FieldWrapper';
+import FieldWrapper from '../../../../atoms/FieldWrapper/FieldWrapper';
 
-const ALLOWED_NODE_TYPES = new Set<NodeType>(['RENDERING']);
+const ALLOWED_NODE_TYPES = new Set<NodeType>(['PLACEHOLDER']);
 
-export default function PlaceholderEditor() {
+export default function LayoutEditor() {
   const { node } = useNodeContext();
-
-  const { data, loading, error } = useQuery(GetPlaceholderByNodeIdDocument, {
+  const { data, loading, error } = useQuery(GetLayoutByNodeIdDocument, {
     variables: { nodeId: node?.id ?? 'DEFAULT-UUID' },
-    skip: !node || node.nodeType !== 'PLACEHOLDER',
+    skip: !node || node.nodeType !== 'LAYOUT',
   });
-
-  const placeholder = data?.placeholder;
+  const layout = data?.layout;
 
   if (loading) return <FormSkeleton />;
-
   if (error)
     return (
       <Typography>
         Error loading {node?.nodeType}: {JSON.stringify(error.message)}
       </Typography>
     );
-
-  if (!placeholder) return <></>;
+  if (!layout) return <></>;
 
   return (
-    <FormContainer
-      key={`form-${placeholder.id}`}
-      defaultValues={buildPlaceholderDefaultValues(placeholder)}
-    >
+    <FormContainer key={`form-${layout.id}`} defaultValues={buildLayoutDefaultValues(layout)}>
       <Box
         sx={{
           display: 'flex',
@@ -53,50 +46,46 @@ export default function PlaceholderEditor() {
           marginBottom: '2rem',
         }}
       >
-        <Typography variant="h3">{placeholder.node.displayName}</Typography>
+        <Typography variant="h3">{layout.node.displayName}</Typography>
         <Box
           sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '1rem' }}
         >
-          <PlaceholderUpdateSubmit />
+          <LayoutUpdateSubmit />
         </Box>
       </Box>
 
       <FieldWrapper
         displayName="Name"
-        description="Name of the placeholder"
+        description="Name of the layout"
         isShared
         isUnversioned
-        id={`${placeholder.id}-name`}
+        id={`${layout.id}-name`}
         name="name"
         isRequired
       >
-        <TextField
-          name="name"
-          id={`${placeholder.id}-name`}
-          rules={{ required: 'Name is required' }}
-        />
+        <TextField name="name" id={`${layout.id}-name`} rules={{ required: 'Name is required' }} />
       </FieldWrapper>
       <FieldWrapper
         displayName="Display name"
-        description="Display name of the placeholder"
+        description="Display name of the layout"
         isShared
         isUnversioned
-        id={`${placeholder.id}-display-name`}
+        id={`${layout.id}-display-name`}
         name="displayName"
         isRequired
       >
-        <TextField name="displayName" id={`${placeholder.id}-display-name`} />
+        <TextField name="displayName" id={`${layout.id}-display-name`} />
       </FieldWrapper>
       <FieldWrapper
         displayName="Description"
         name="description"
-        description="Description of the placeholder"
+        description="Description of the layout"
         isRequired={false}
         isShared
         isUnversioned
-        id={`${placeholder.id}-description`}
+        id={`${layout.id}-description`}
       >
-        <TextArea name="description" id={`${placeholder.id}-description`} />
+        <TextArea name="description" id={`${layout.id}-description`} />
       </FieldWrapper>
       <FieldWrapper
         displayName="Sort Order"
@@ -105,44 +94,28 @@ export default function PlaceholderEditor() {
         isRequired
         isShared
         isUnversioned
-        id={`${placeholder.id}-sort_order`}
+        id={`${layout.id}-sort_order`}
       >
-        <NumberInput name="sortOrder" id={`${placeholder.id}-sort_order`} />
+        <NumberInput name="sortOrder" id={`${layout.id}-sort_order`} />
       </FieldWrapper>
 
       <Divider sx={{ borderWidth: 1, margin: '2rem 0' }} />
-
       <FieldWrapper
-        displayName="Key"
-        name="key"
-        description="Key used to identify the placeholder"
-        isRequired
-        isShared
-        isUnversioned
-        id={`${placeholder.id}-key`}
-      >
-        <TextField
-          name="key"
-          id={`${placeholder.id}-key`}
-          rules={{ required: 'Key is required' }}
-        />
-      </FieldWrapper>
-      <FieldWrapper
-        displayName="Allowed renderings"
-        name="allowedRenderingIds"
-        description="Renderings that can be used in this placeholder"
+        displayName="Placeholders"
+        name="placeholderIds"
+        description="Placeholders available in this layout"
         isRequired={false}
         isShared
         isUnversioned
-        id={`${placeholder.id}-allowed-renderings`}
+        id={`${layout.id}-placeholders`}
       >
         <NodePicker
           allowedNodeTypes={ALLOWED_NODE_TYPES}
           hasHierarchy
           multiple
-          source={(process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root') + '/renderings'}
-          name="allowedRenderingIds"
-          id={`${placeholder.id}-allowed-renderings`}
+          source={(process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root') + '/placeholders'}
+          name="placeholderIds"
+          id={`${layout.id}-placeholders`}
         />
       </FieldWrapper>
     </FormContainer>
@@ -174,8 +147,7 @@ function FormSkeleton() {
         <FieldWrapperSkeleton labelWidth="100px" descWidth="170px" />
         <FieldWrapperSkeleton labelWidth="90px" descWidth="150px" inputHeight={112} />
         <FieldWrapperSkeleton labelWidth="80px" descWidth="110px" />
-        <FieldWrapperSkeleton labelWidth="40px" descWidth="180px" />
-        <FieldWrapperSkeleton labelWidth="140px" descWidth="280px" />
+        <FieldWrapperSkeleton labelWidth="100px" descWidth="240px" />
       </Stack>
     </Box>
   );

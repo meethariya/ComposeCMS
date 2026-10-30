@@ -17,8 +17,8 @@ import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useReducer, useState } from 'react';
-import PresentationPlaceholderEditor from '../Presentation/PresentationPlaceholderEditor';
-import PublishDialog from '../Publish/PublishDialog';
+import PresentationPlaceholderEditor from '../../../../atoms/Presentation/PresentationPlaceholderEditor';
+import PublishDialog from '../../../../atoms/Publish/PublishDialog';
 
 function findPlaceholder(
   placeholders: PresentationPlaceholder[],

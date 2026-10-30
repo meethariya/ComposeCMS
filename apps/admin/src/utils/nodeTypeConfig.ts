@@ -1,13 +1,13 @@
 'use client';
 
-import ItemEditor from '@/atoms/ItemEditor/ItemEditor';
-import LayoutEditor from '@/atoms/LayoutEditor/LayoutEditor';
-import MediaEditor from '@/atoms/MediaEditor/MediaEditor';
-import NodeEditor from '@/atoms/NodeEditor/NodeEditor';
-import PlaceholderEditor from '@/atoms/PlaceholderEditor/PlaceholderEditor';
-import RenderingEditor from '@/atoms/RenderingEditor.tsx/RenderingEditor';
-import TemplateEditor from '@/atoms/TemplateEditor/TemplateEditor';
-import TemplateFieldEditor from '@/atoms/TemplateFieldEditor/TemplateFieldEditor';
+import ItemEditor from '@/components/Content-Editor/Editor/ItemEditor/ItemEditor';
+import LayoutEditor from '@/components/Content-Editor/Editor/LayoutEditor/LayoutEditor';
+import MediaEditor from '@/components/Content-Editor/Editor/MediaEditor/MediaEditor';
+import NodeEditor from '@/components/Content-Editor/Editor/NodeEditor/NodeEditor';
+import PlaceholderEditor from '@/components/Content-Editor/Editor/PlaceholderEditor/PlaceholderEditor';
+import RenderingEditor from '@/components/Content-Editor/Editor/RenderingEditor.tsx/RenderingEditor';
+import TemplateEditor from '@/components/Content-Editor/Editor/TemplateEditor/TemplateEditor';
+import TemplateFieldEditor from '@/components/Content-Editor/Editor/TemplateFieldEditor/TemplateFieldEditor';
 import {
   ItemMetadata,
   LayoutMetadata,

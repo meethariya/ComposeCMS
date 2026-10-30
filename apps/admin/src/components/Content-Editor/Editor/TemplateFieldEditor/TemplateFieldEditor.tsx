@@ -23,8 +23,8 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useMemo } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
-import FieldResolver, { getValidationRules } from '../FieldResolver/FieldResolver';
-import FieldWrapper from '../FieldWrapper/FieldWrapper';
+import FieldResolver, { getValidationRules } from '../../../../atoms/FieldResolver/FieldResolver';
+import FieldWrapper from '../../../../atoms/FieldWrapper/FieldWrapper';
 
 export default function TemplateFieldEditor() {
   const { node } = useNodeContext();

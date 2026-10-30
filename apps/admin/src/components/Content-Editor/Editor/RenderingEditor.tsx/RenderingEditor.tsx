@@ -9,7 +9,7 @@ import Box from '@mui/material/Box';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import FieldWrapper from '../FieldWrapper/FieldWrapper';
+import FieldWrapper from '../../../../atoms/FieldWrapper/FieldWrapper';
 
 import NodePicker from '@/components/Forms/Fields/NodePicker/NodePicker';
 import RenderingEditorSubmit from '@/components/Forms/Submissions/RenderingUpdate/RenderingEditorUpdate';

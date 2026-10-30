@@ -9,7 +9,7 @@ import { GetTemplateByNodeIdQuery } from '@/graphql/queries/templates.generated'
 import { buildTemplateSettingsDefaultValues } from '@/utils/buildDefaultValues';
 import { ErrorLike } from '@apollo/client';
 import { Box, Divider, Skeleton, Stack, Typography } from '@mui/material';
-import FieldWrapper from '../FieldWrapper/FieldWrapper';
+import FieldWrapper from '../../../../atoms/FieldWrapper/FieldWrapper';
 
 const ALLOWED_NODE_TYPES = new Set<NodeType>(['TEMPLATE']);
 const ALLOWED_LAYOUT_TYPE = new Set<NodeType>(['LAYOUT']);

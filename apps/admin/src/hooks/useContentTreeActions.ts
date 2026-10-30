@@ -12,6 +12,7 @@ import { useContentTreeRefetch } from './useContentTreeRefetch';
 export function useContentTreeActions() {
   const [contextMenu, setContextMenu] = useState<NodeContextMenuState | null>(null);
   const [canPasteNode, setCanPasteNode] = useState(false);
+  const [canPublishNode, setCanPublishNode] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [renameDialogOpen, setRenameDialogOpen] = useState(false);
   const [publishDialogOpen, setPublishDialogOpen] = useState(false);
@@ -43,6 +44,7 @@ export function useContentTreeActions() {
     async (node: NodeDataType, event: MouseEvent<HTMLButtonElement>) => {
       const result = await clipboard.handleContextMenu(node, event);
       setCanPasteNode(result.canPaste);
+      setCanPublishNode(result.node.nodeType === 'ITEM' || result.node.nodeType === 'FOLDER');
       setContextMenu({
         node: result.node,
         mouseX: result.mouseX,
@@ -75,6 +77,7 @@ export function useContentTreeActions() {
   return {
     contextMenu,
     canPasteNode,
+    canPublishNode,
     deleteDialogOpen,
     renameDialogOpen,
     publishDialogOpen,

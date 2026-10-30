@@ -44,6 +44,7 @@ function ContentTreeView() {
       <PublishDialog
         open={publishDialogOpen}
         setOpen={setPublishDialogOpen}
+        isFolder={contextMenu?.node.nodeType === 'FOLDER'}
         nodeId={contextMenu?.node.id}
       />
     </aside>

@@ -34,14 +34,21 @@ class PublishJobService:
 
     async def publish_item(self, input: "PublishItemInput") -> "PublishJobType":
         item: Item | None = None
+        items: list[Item] = []
+
         if input.item_id is not None and input.item_id is not UNSET:
             item = await self.item_util.item_repository.get_by_id(
-                input.item_id, joinedload(Item.template)
+                input.item_id,
+                joinedload(Item.template),
             )
+            if item is None:
+                raise NotFoundError("Item not found")
+
+            items = [item]
+
         else:
             if input.node_id is not None and input.node_id is not UNSET:
                 node = await self.node_util.get_by_id(input.node_id)
-
             elif input.path is not None and input.path is not UNSET:
                 node = await self.node_util.get_by_path(input.path)
             else:
@@ -51,50 +58,66 @@ class PublishJobService:
 
             if node is None:
                 raise NotFoundError("Node not found")
+
             node = node[0]
+
             if node.node_type == NodeType.ITEM:
                 item = await self.item_util.item_repository.get_by_node_id(
-                    node.id, joinedload(Item.template)
+                    node.id,
+                    joinedload(Item.template),
                 )
-            elif node.node_type == NodeType.FOLDER and input.include_children:
-                # TODO: get all descendants of the folder and publish those.
-                ...
-            else:
-                raise ValidationError("Only items can be published")
 
-        if item is None:
-            raise NotFoundError("Item not found")
+                if item is None:
+                    raise NotFoundError("Item not found")
+
+                items = [item]
+
+            elif node.node_type == NodeType.FOLDER:
+                if not input.include_children:
+                    raise ValidationError(
+                        "Folders can only be published when include_children is enabled"
+                    )
+
+                items = await self.item_util.item_repository.get_descendants(
+                    node.path,
+                    joinedload(Item.template),
+                )
+
+                if not items:
+                    raise ValidationError("Folder contains no items to publish")
+
+            else:
+                raise ValidationError("Only items or folders can be published")
+
+        if input.include_children and item is not None:
+            descendants = await self.item_util.item_repository.get_descendants(
+                item.node.path,
+                joinedload(Item.template),
+            )
+            items.extend(descendants)
 
         if input.include_children:
-            # Create batch
             batch = await self.publish_batch_repository.create(PublishBatch())
 
-            descendants = await self.item_util.item_repository.get_descendants(
-                item.node.path, joinedload(Item.template)
-            )
-            all_items: list[Item] = [
-                item,
-                *descendants,
-            ]
-
-            jobs: list[PublishJob] = [
+            jobs = [
                 PublishJob(
-                    item_id=item.id,
+                    item_id=publish_item.id,
                     batch=batch,
                     include_datasources=input.include_datasources,
                 )
-                for item in all_items
+                for publish_item in items
             ]
+
             jobs = await self.publish_job_repository.create_all(jobs)
             job = jobs[0]
         else:
-            # individual job
-            job = PublishJob(
-                item_id=item.id,
-                batch_id=None,
-                include_datasources=input.include_datasources,
+            job = await self.publish_job_repository.create(
+                PublishJob(
+                    item_id=items[0].id,
+                    batch_id=None,
+                    include_datasources=input.include_datasources,
+                )
             )
-            job = await self.publish_job_repository.create(job)
 
         await self.publish_job_repository.db.commit()
 

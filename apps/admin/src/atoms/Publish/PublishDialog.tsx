@@ -10,6 +10,7 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormGroup from '@mui/material/FormGroup';
+import FormHelperText from '@mui/material/FormHelperText';
 import IconButton from '@mui/material/IconButton';
 import { Dispatch, SetStateAction, useState } from 'react';
 
@@ -18,9 +19,11 @@ export default function PublishDialog({
   setOpen,
   itemId,
   nodeId,
+  isFolder,
 }: {
   open: boolean;
   setOpen: Dispatch<SetStateAction<boolean>>;
+  isFolder: boolean;
   itemId?: string;
   nodeId?: string;
 }) {
@@ -45,7 +48,7 @@ export default function PublishDialog({
             ...(itemId ? { itemId: itemId } : {}),
             ...(nodeId ? { nodeId: nodeId } : {}),
             includeDatasources,
-            includeChildren,
+            includeChildren: isFolder || includeChildren,
           },
         },
       });
@@ -69,6 +72,8 @@ export default function PublishDialog({
       showError(error);
     }
   };
+
+  if (!itemId && !nodeId) return <></>;
 
   return (
     <Dialog open={open} onClose={closeDialog} maxWidth="md">
@@ -100,12 +105,18 @@ export default function PublishDialog({
             required
             control={
               <Checkbox
-                checked={includeChildren}
+                checked={isFolder || includeChildren}
                 onChange={(e) => setIncludeChildren(e.target.checked)}
+                disabled={isFolder}
               />
             }
             label="Publish children items?"
           />
+          {isFolder && (
+            <FormHelperText>
+              Folders can only be published when publish children is enabled
+            </FormHelperText>
+          )}
         </FormGroup>
       </DialogContent>
       <DialogActions sx={{ justifyContent: 'flex-end' }}>

@@ -32,6 +32,7 @@ export function ContentTreeContextMenu() {
   const {
     contextMenu,
     canPasteNode,
+    canPublishNode,
     copyLoading,
     moveLoading,
     createLoading,
@@ -47,8 +48,6 @@ export function ContentTreeContextMenu() {
     handleDelete,
     handlePublish,
   } = useContentTreeContext();
-
-  const isNodeItem = contextMenu?.node.nodeType === 'ITEM';
 
   return (
     <Menu
@@ -86,7 +85,7 @@ export function ContentTreeContextMenu() {
       />
       <Divider />
       <RenderMenuItem cta={handleDelete} Icon={DeleteIcon} label="Delete" />
-      {isNodeItem && (
+      {canPublishNode && (
         <>
           <Divider />
           <RenderMenuItem cta={handlePublish} Icon={PublishIcon} label="Publish" />

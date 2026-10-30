@@ -299,7 +299,7 @@ function PresentationEditor({
           <Button variant="contained" onClick={() => setOpen(true)}>
             Publish
           </Button>
-          <PublishDialog itemId={itemId} setOpen={setOpen} open={open} />
+          <PublishDialog itemId={itemId} setOpen={setOpen} open={open} isFolder={false} />
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem', flexWrap: 'nowrap' }}>
           {presentation.placeholders.map((placeholder) => {

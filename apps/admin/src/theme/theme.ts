@@ -1,5 +1,34 @@
 import { createTheme, PaletteMode } from '@mui/material/styles';
-
+declare module '@mui/material/styles' {
+  interface Palette {
+    accent: {
+      50: string;
+      100: string;
+      200: string;
+      300: string;
+      400: string;
+      500: string;
+      600: string;
+      700: string;
+      800: string;
+      900: string;
+    };
+  }
+  interface PaletteOptions {
+    accent?: {
+      50?: string;
+      100?: string;
+      200?: string;
+      300?: string;
+      400?: string;
+      500?: string;
+      600?: string;
+      700?: string;
+      800?: string;
+      900?: string;
+    };
+  }
+}
 const accent = {
   50: '#e6f0fa',
   100: '#cce0f5',
@@ -19,6 +48,7 @@ export const createAppTheme = (mode: PaletteMode) => {
   return createTheme({
     palette: {
       mode,
+      accent,
 
       primary: {
         main: isDark ? accent[400] : accent[500],
@@ -28,7 +58,7 @@ export const createAppTheme = (mode: PaletteMode) => {
       },
 
       background: {
-        default: isDark ? '#0f1214' : '#ffffff',
+        default: isDark ? '#0f1214' : '#f5f6f8',
         paper: isDark ? '#171b1f' : '#ffffff',
       },
 

@@ -1,9 +1,10 @@
 import CustomizedTable from '@/components/Publish-Console/CustomizedTable';
 import FilteringForm from '@/components/Publish-Console/FilteringForm';
+import PublishConsoleHeader from '@/components/Publish-Console/PublishConsoleHeader';
 import PublishJobDetail from '@/components/Publish-Console/PublishJobDetail';
 import { PublishJobProvider } from '@/providers/PublishJobProvider';
 
-import { Box, Container, Paper, Typography } from '@mui/material';
+import { Box, Container, Paper } from '@mui/material';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -13,46 +14,37 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <Container component="div" className="publishing">
-      <Box sx={{ mb: '1.5rem' }}>
+    <PublishJobProvider>
+      <Container component="div" className="publishing">
+        <PublishConsoleHeader />
         <Box
           sx={{
             display: 'flex',
-            flexDirection: 'row',
-            gap: '12px',
-            justifyContent: 'flex-start',
-            alignItems: 'center',
-          }}
-        >
-          <Typography variant="h1" sx={{ mb: '0.5rem' }}>
-            Publish Jobs
-          </Typography>
-          <Typography variant="body2" color="textSecondary">
-            248
-          </Typography>
-        </Box>
-        <Typography variant="body2" color="textSecondary">
-          Inspect publishing activity, track execution, and investigate errors.
-        </Typography>
-      </Box>
-      <PublishJobProvider>
-        <Paper
-          elevation={0}
-          sx={{
             width: '100%',
-            border: '1px',
-            borderStyle: 'solid',
-            borderColor: 'divider',
-            backgroundColor: 'paper',
+            gap: '0',
+            overflow: 'hidden',
           }}
-          square={false}
-          className="table-wrapper"
         >
-          <FilteringForm />
-          <CustomizedTable />
+          <Paper
+            elevation={0}
+            sx={{
+              border: '1px',
+              borderStyle: 'solid',
+              borderColor: 'divider',
+              backgroundColor: 'paper',
+              flex: 1,
+              minWidth: 0,
+              transition: 'flex 0.3s ease-in-out',
+            }}
+            square={false}
+            className="table-wrapper"
+          >
+            <FilteringForm />
+            <CustomizedTable />
+          </Paper>
           <PublishJobDetail />
-        </Paper>
-      </PublishJobProvider>
-    </Container>
+        </Box>
+      </Container>
+    </PublishJobProvider>
   );
 }

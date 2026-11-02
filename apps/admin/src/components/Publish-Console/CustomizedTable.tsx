@@ -23,6 +23,7 @@ import {
   Typography,
   useTheme,
 } from '@mui/material';
+import { useEffect } from 'react';
 
 const StyledTableRow = styled(TableRow)(({ theme }) => ({
   '&:last-child td, &:last-child th': {
@@ -47,8 +48,13 @@ const StyledTableCell = styled(TableCell)(({ theme }) => ({
 
 export default function CustomizedTable() {
   const theme = useTheme();
-  const { setSelectedJobId } = usePublishJobContext();
+  const { setSelectedJobId, setTotalJobs } = usePublishJobContext();
   const { data, loading, error } = useQuery(GetAllPublishJobsDocument);
+
+  useEffect(() => {
+    if (!data || !data.publishJobs) return;
+    setTotalJobs(data?.publishJobs.length);
+  }, [setTotalJobs, data]);
 
   if (loading) return <CustomizedTableSkeleton />;
 
@@ -94,7 +100,7 @@ export default function CustomizedTable() {
                     }}
                     title={job.id}
                   >
-                    {job.id}
+                    {truncateId(job.id)}
                   </Typography>
                   <Typography
                     variant="subtitle2"
@@ -106,10 +112,19 @@ export default function CustomizedTable() {
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    Batch {job.batchId ? job.batchId : '-'}
+                    Batch {job.batchId ? truncateId(job.batchId) : '-'}
                   </Typography>
                 </StyledTableCell>
-                <StyledTableCell>{job.itemId}</StyledTableCell>
+                <StyledTableCell
+                  title={job.itemId}
+                  sx={{
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {truncateId(job.itemId)}
+                </StyledTableCell>
                 <StyledTableCell>{publishStatusChip(job.status, theme)}</StyledTableCell>
                 <StyledTableCell>
                   <Box
@@ -164,7 +179,18 @@ export default function CustomizedTable() {
   );
 }
 
-function publishStatusChip(status: PublishStatus, theme: Theme) {
+export function JobLength() {
+  const { totalJobs } = usePublishJobContext();
+  return totalJobs ? (
+    <Typography variant="body2" color="textSecondary">
+      {totalJobs}
+    </Typography>
+  ) : (
+    <></>
+  );
+}
+
+export function getPublishStatusDetails(status: PublishStatus, theme: Theme) {
   let statusConfig: {
     bgColor: string;
     fontColor: string;
@@ -200,6 +226,16 @@ function publishStatusChip(status: PublishStatus, theme: Theme) {
       };
       break;
   }
+
+  return statusConfig;
+}
+
+export function truncateId(value: string) {
+  return value.length > 14 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value;
+}
+
+function publishStatusChip(status: PublishStatus, theme: Theme) {
+  const statusConfig = getPublishStatusDetails(status, theme);
 
   return (
     <Box

@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -5,7 +6,7 @@ from sqlalchemy.orm import joinedload
 from strawberry import UNSET
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.core.field_types.base import NodeType
+from app.core.field_types.base import NodeType, PublishStatus
 from app.features.items.graphql import PublishItemInput
 from app.features.items.models import Item
 from app.features.items.util import ItemUtil
@@ -132,3 +133,17 @@ class PublishJobService:
     async def get_all(self) -> list["PublishJobType"]:
         jobs = await self.publish_job_repository.get_all()
         return [published_job_model_to_type(job) for job in jobs]
+
+    async def claim_next_job(self) -> PublishJob | None:
+        job = await self.publish_job_repository.get_next_job()
+        if job is None:
+            return None
+
+        now = datetime.now(UTC)
+        job.status = PublishStatus.RUNNING
+        job.started_at = now
+        job.heartbeat_at = now
+
+        job = await self.publish_job_repository.update(job)
+        await self.publish_job_repository.db.commit()
+        return job

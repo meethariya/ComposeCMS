@@ -4,6 +4,7 @@ from uuid import UUID
 
 from sqlalchemy import (
     Boolean,
+    DateTime,
     ForeignKey,
     Text,
 )
@@ -56,5 +57,6 @@ class PublishJob(Base):
 
     started_at: Mapped[datetime | None] = mapped_column(default=None, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(default=None, nullable=True)
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     error: Mapped[str | None] = mapped_column(Text, nullable=True)

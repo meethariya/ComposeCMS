@@ -36,5 +36,9 @@ class Settings(BaseSettings):
     cloudinary_api_key: str
     cloudinary_api_secret: str
 
+    publish_worker_count: int
+    publish_worker_poll_interval: float
+    publish_worker_stale_after: float
+
 
 settings = Settings()  # pyright: ignore[reportCallIssue]

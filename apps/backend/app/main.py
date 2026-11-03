@@ -137,5 +137,13 @@ async def healthz():
 
     return JSONResponse(
         status_code=200 if healthy else 503,
-        content={"status": "ok" if healthy else "error", "checks": checks},
+        content={
+            "status": "ok" if healthy else "error",
+            "checks": checks,
+            "publishing": {
+                "worker_count": settings.publish_worker_count,
+                "poll_interval_seconds": settings.publish_worker_poll_interval,
+                "stale_after_seconds": settings.publish_worker_stale_after,
+            },
+        },
     )

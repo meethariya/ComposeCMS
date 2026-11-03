@@ -1,10 +1,15 @@
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import exists, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 from sqlalchemy.sql.base import ExecutableOption
 
+from app.core.field_types.base import PublishStatus
 from app.db.repository import BaseRepository
+from app.features.items.models import Item
+from app.features.nodes.models import Node
 
 from .models import PublishBatch, PublishJob
 
@@ -36,6 +41,42 @@ class PublishJobRepository(BaseRepository[PublishJob]):
         result = await self.db.execute(stmt)
 
         return list(result.scalars().unique().all())
+
+    async def update_heartbeat(
+        self,
+        job_id: UUID,
+        heartbeat_at: datetime,
+    ) -> None:
+        stmt = update(self.model).where(self.model.id == job_id).values(heartbeat_at=heartbeat_at)
+        await self.db.execute(stmt)
+
+    async def get_next_job(self) -> PublishJob | None:
+        CandidateNode = aliased(Node)
+        AncestorNode = aliased(Node)
+
+        stmt = (
+            select(PublishJob)
+            .join(Item, PublishJob.item_id == Item.id)
+            .join(CandidateNode, Item.node_id == CandidateNode.id)
+            .where(PublishJob.status == PublishStatus.QUEUED)
+            .where(
+                ~exists(
+                    select(1)
+                    .select_from(PublishJob)
+                    .join(Item, PublishJob.item_id == Item.id)
+                    .join(AncestorNode, Item.node_id == AncestorNode.id)
+                    .where(
+                        PublishJob.status == PublishStatus.QUEUED,
+                        CandidateNode.path.like(AncestorNode.path + "/%"),
+                    )
+                )
+            )
+            .order_by(PublishJob.created_at)
+            .limit(1)
+            .with_for_update(skip_locked=True)
+        )
+
+        return (await self.db.execute(stmt)).scalar_one_or_none()
 
 
 class PublishBatchRepository(BaseRepository[PublishBatch]):

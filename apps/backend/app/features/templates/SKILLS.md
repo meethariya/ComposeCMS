@@ -38,3 +38,9 @@ than silently assuming either one is correct.
 - Persistence and effective queries: `repository.py`
 - GraphQL/service behavior: `graphql.py`, `resolvers.py`, `service.py`
 - Consumers: `items`, `rendering`, `placement`, and `layout` skills
+
+## Recent Change Guidance
+
+- Template service ordering is tested and must remain deterministic.
+- Keep inherited field node IDs and effective-field resolution aligned with item
+  and presentation behavior.

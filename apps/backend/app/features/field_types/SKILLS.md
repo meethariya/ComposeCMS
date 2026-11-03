@@ -35,3 +35,8 @@ than silently assuming either one is correct.
 - Value validation/storage rules: `app/core/field_types/` and
   `app/core/validators.py`
 - Consumers: `templates` and `items` feature skills and implementations
+
+## Recent Change Guidance
+
+- Service behavior has focused pytest coverage. Preserve ordering, create/update
+  validation, storage semantics, and not-found behavior.

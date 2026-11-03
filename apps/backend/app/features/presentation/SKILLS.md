@@ -48,3 +48,9 @@ than silently assuming either one is correct.
 - Effective item fields and layout: `../items/util.py`, `../templates`
 - Dynamic placeholder keys and placement ordering: `../placement`
 - Related domain rules: `items`, `layout`, `placement`, and `rendering` skills
+
+## Recent Change Guidance
+
+- Presentation JSON is also the composition shape stored for published pages.
+  Keep route, context, placeholders, components, datasources, params, nested
+  placeholders, and field values aligned with the edge delivery contract.

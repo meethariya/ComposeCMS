@@ -35,3 +35,9 @@ than silently assuming either one is correct.
 - GraphQL contract and mapping: `graphql.py`, `resolvers.py`, `mapper.py`
 - Layout/rendering membership and placement rules: `layout`, `rendering`, and
   `placement` skills
+
+## Recent Change Guidance
+
+- Placeholder service behavior has focused pytest coverage. Preserve keys,
+  allowed-renderings relationships, layout membership, ordering, and nested
+  presentation keys.

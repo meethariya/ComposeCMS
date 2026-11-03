@@ -36,3 +36,8 @@ than silently assuming either one is correct.
 - GraphQL contract and mapping: `graphql.py`, `resolvers.py`, `mapper.py`
 - Shared node behavior and external deletion: `nodes` skill and `NodeUtil`
 - Admin upload integration: the relevant media editor and GraphQL operations
+
+## Recent Change Guidance
+
+- Media service behavior has focused pytest coverage. Preserve Node identity,
+  URL/version metadata, signed-upload parameters, and node/media relationships.

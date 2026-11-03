@@ -34,7 +34,8 @@ Backend features live under:
 app/features/<feature>/
 ```
 
-Existing features include nodes, field types, templates, items, media, rendering, placeholder, layout, and placement.
+Existing features include nodes, field types, templates, items, media, rendering,
+placeholder, layout, placement, presentation, publisher, and edge delivery.
 
 A feature may contain:
 
@@ -126,6 +127,15 @@ history with `alembic -n edge <command>` (for example,
 - Preserve existing exception/error semantics such as `NotFoundError`, `ValidationError`, and `ConflictError`.
 - Do not silently change existing GraphQL field names, input shapes, nullability, or behavior.
 - If a GraphQL contract must change, update every affected consumer and verify the generated schema/types.
+- Delivery reads belong on the edge GraphQL schema and should read from published snapshots, not authoring models.
+
+## Publishing and Edge Delivery
+
+- Authoring data and published delivery data are separate database concerns.
+- Publishing changes must preserve the selected item or page, its published presentation snapshot, and datasource publication semantics.
+- Published models belong to the `edge` database/metadata and require the edge Alembic environment.
+- Edge GraphQL uses typed JSON/Pydantic models for delivery documents; keep JSON shape serialization compatible with the SDK and Next.js package.
+- Do not couple edge resolvers to authoring sessions, repositories, or unpublished presentation composition.
 
 ## Node Architecture
 

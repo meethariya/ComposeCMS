@@ -125,6 +125,8 @@ Existing tree behavior uses the node-type configuration to determine which node 
 
 Preserve existing loading, disabled-state, context-menu, and refresh behavior when modifying tree actions.
 
+Publishing actions are available from supported node context menus. Keep publish job/batch loading, success, failure, and refresh behavior consistent with the existing node tree and item editor patterns. Do not duplicate publish APIs outside the GraphQL operations in `src/graphql/`.
+
 Do not assume that a node can be created under any parent. Backend validation is authoritative, while the admin should continue to reflect the known node hierarchy.
 
 ## Forms and Editors

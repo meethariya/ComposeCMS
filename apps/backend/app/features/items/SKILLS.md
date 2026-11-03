@@ -44,3 +44,10 @@ than silently assuming either one is correct.
 - Template inheritance and value rules: `templates` and `field_types` skills
 - Presentation field groups and effective layout use: `presentation` skill
 - Placement datasource and validation rules: `placement` skill
+
+## Recent Change Guidance
+
+- Effective template-field resolution must preserve template-field node IDs when
+  inherited or resolved fields are mapped to GraphQL or presentation output.
+- Add regression coverage when template inheritance, field identity, or
+  presentation mapping changes.

@@ -44,3 +44,9 @@ than silently assuming either one is correct.
 - Public API and transaction boundary: `graphql.py`, `resolvers.py`, `service.py`
 - Related domain rules: `items`, `rendering`, `placeholder`, `layout`, and
   `templates` skills
+
+## Recent Change Guidance
+
+- Placement creation and movement support position-aware inserts and nested
+  placeholder contexts. Preserve gap ordering, anchor validation, copy behavior,
+  and UI GraphQL contracts.

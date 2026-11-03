@@ -42,3 +42,9 @@ than silently assuming either one is correct.
 
 When tree behavior changes, inspect all callers and affected feature skills;
 these are shared domain operations, not node-only behavior.
+
+## Recent Change Guidance
+
+- Presentation and publishing flows must not weaken authoring node validation.
+  Inspect publisher, presentation, edge, and admin node registration before
+  adding or changing node behavior.

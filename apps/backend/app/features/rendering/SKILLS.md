@@ -36,3 +36,9 @@ than silently assuming either one is correct.
 - Lifecycle and copy behavior: `service.py`
 - GraphQL contract: `graphql.py`, `resolvers.py`, `mapper.py`
 - Validation and placement use: `nodes` and `placement` skills
+
+## Recent Change Guidance
+
+- Rendering service behavior has focused pytest coverage. Keep component names,
+  datasource templates, exposed placeholders, copy behavior, and not-found
+  semantics stable.

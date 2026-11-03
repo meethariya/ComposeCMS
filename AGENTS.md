@@ -5,9 +5,10 @@
 - ComposeCMS is a personal Sitecore/XMCloud-inspired headless CMS for learning and demonstrating modern CMS architecture.
 - Backend: FastAPI + Strawberry GraphQL + async SQLAlchemy + PostgreSQL.
 - Admin: Next.js + React + TypeScript + Apollo Client + MUI.
+- Delivery website: Next.js using the `@composecms/sdk` package.
 - GraphQL is the CMS application API. Do not introduce REST endpoints for CMS functionality.
 - The repository default branch is `master`.
-- Backend and admin are separate applications with their own dependency files and commands.
+- Applications and packages are separate and have their own dependency files and commands.
 
 ## Repository Structure
 
@@ -19,6 +20,8 @@
 - `apps/backend/seeder/` contains development seed logic.
 - `apps/admin/` contains the Next.js administration application.
 - `apps/admin/src/` contains frontend application code.
+- `apps/website/` contains the headless delivery Next.js application.
+- `packages/nextjs/` contains the published `@composecms/sdk` Next.js SDK.
 - `postman/` contains manual GraphQL/API testing collections.
 
 ## Working Rules
@@ -34,13 +37,20 @@
 
 ## Cross-Application Changes
 
-When a backend GraphQL schema changes:
+When a backend authoring GraphQL schema changes:
 
 1. Update the backend implementation.
 2. Verify the GraphQL schema/operation.
 3. Run admin GraphQL code generation.
 4. Update frontend code using the generated types.
 5. Run the relevant admin checks.
+
+When a delivery/edge GraphQL contract changes:
+
+1. Update the edge GraphQL types and resolvers.
+2. Update or regenerate the SDK GraphQL documents/types.
+3. Verify the SDK client and website integration.
+4. Run the relevant package build and website checks.
 
 When adding or changing a Node type, inspect all existing Node-type registration points before finishing. Backend validation, persistence, GraphQL schema, copy/move behavior, and admin `nodeTypeConfig.ts` may all be affected.
 
@@ -78,6 +88,8 @@ pytest --cov=app --cov-branch --cov-report=term-missing --cov-report=html
   over feature guidance and reusable prompt templates.
 - For work under `apps/backend/`, also follow `apps/backend/Agents.md`.
 - For work under `apps/admin/`, also follow `apps/admin/Agents.md`.
+- For work under `apps/website/`, also follow `apps/website/AGENTS.md`.
+- For work under `packages/nextjs/`, also follow `packages/nextjs/AGENTS.md`.
 - When working in a backend feature, read that feature's `SKILLS.md` as domain
   context. Read other feature skills when the change crosses feature boundaries.
 

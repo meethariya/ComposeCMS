@@ -34,3 +34,8 @@ than silently assuming either one is correct.
 - GraphQL contract: `graphql.py`, `resolvers.py`, `mapper.py`
 - Effective layout resolution: `templates` skill and `TemplateUtil`
 - Placement validation: `placement` skill
+
+## Recent Change Guidance
+
+- Layout service behavior has focused pytest coverage. Preserve effective layout
+  resolution, placeholder ordering, repository replacement, and transactions.

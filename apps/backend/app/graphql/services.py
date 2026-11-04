@@ -395,3 +395,90 @@ class EdgeServiceFactory:
             )
 
         return self._published_items
+
+
+class WorkerServiceFactory:
+    def __init__(self, authoring_db: AsyncSession, edge_db: AsyncSession):
+
+        # Repositories
+        self._node_repo = NodeRepository(authoring_db)
+        self._template_repo = TemplateRepository(authoring_db)
+        self._template_field_repo = TemplateFieldRepository(authoring_db)
+        self._field_type_repo = FieldTypeRepository(authoring_db)
+        self._item_repo = ItemRepository(authoring_db)
+        self._item_field_repo = ItemFieldRepository(authoring_db)
+        self._media_repository = MediaRepository(authoring_db)
+        self._rendering_repository = RenderingRepository(authoring_db)
+        self._placeholder_repository = PlaceholderRepository(authoring_db)
+        self._publish_job_repository = PublishJobRepository(authoring_db)
+        self._publish_batch_repository = PublishBatchRepository(authoring_db)
+        self._placement_repository = PlacementRepository(authoring_db)
+
+        self._published_page_repo = PublishedPageRepository(edge_db)
+        self._published_item_repo = PublishedItemRepository(edge_db)
+
+        self._node_util = None
+        self._template_util = None
+        self._item_util = None
+
+        self._publish_job = None
+        self._published_pages = None
+
+    @property
+    def node_util(self) -> NodeUtil:
+        if self._node_util is None:
+            self._node_util = NodeUtil(
+                self._node_repo,
+                self._field_type_repo,
+                self._media_repository,
+                self._rendering_repository,
+                self._placeholder_repository,
+            )
+
+        return self._node_util
+
+    @property
+    def template_util(self) -> TemplateUtil:
+        if self._template_util is None:
+            self._template_util = TemplateUtil(
+                self._template_repo,
+                self._template_field_repo,
+                self._field_type_repo,
+                self.node_util,
+            )
+
+        return self._template_util
+
+    @property
+    def item_util(self) -> ItemUtil:
+        if self._item_util is None:
+            self._item_util = ItemUtil(
+                self._item_repo,
+                self._item_field_repo,
+                self.template_util,
+                self._placement_repository,
+            )
+
+        return self._item_util
+
+    @property
+    def publish_job(self) -> PublishJobService:
+        if self._publish_job is None:
+            self._publish_job = PublishJobService(
+                self._publish_job_repository,
+                self._publish_batch_repository,
+                self.item_util,
+                self.node_util,
+            )
+
+        return self._publish_job
+
+    @property
+    def published_pages(self) -> PublishedPageService:
+        if self._published_pages is None:
+            self._published_pages = PublishedPageService(
+                self._published_page_repo,
+                self._published_item_repo,
+            )
+
+        return self._published_pages

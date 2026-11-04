@@ -1,3 +1,5 @@
+import logging
+from collections import defaultdict
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -7,10 +9,26 @@ from strawberry import UNSET
 
 from app.core.exceptions import NotFoundError, ValidationError
 from app.core.field_types.base import NodeType, PublishStatus
+from app.features.edge.models import PublishedItem, PublishedPage
+from app.features.edge.pydantic_models import (
+    ComponentModel,
+    ItemFieldModel,
+    PageContextModel,
+    PageModel,
+    PagePlaceholderModel,
+    PageRouteModel,
+    PageTemplateModel,
+)
+from app.features.edge.service import PublishedPageService
 from app.features.items.graphql import PublishItemInput
 from app.features.items.models import Item
 from app.features.items.util import ItemUtil
+from app.features.layout.models import Layout
 from app.features.nodes.util import NodeUtil
+from app.features.placeholder.models import Placeholder
+from app.features.placement.models import Placement
+from app.features.placement.util import PlacementUtil
+from app.features.rendering.models import Rendering
 
 from .mapper import published_job_model_to_type
 from .models import PublishBatch, PublishJob
@@ -18,6 +36,8 @@ from .repository import PublishBatchRepository, PublishJobRepository
 
 if TYPE_CHECKING:
     from .graphql import PublishJobType
+
+logger = logging.getLogger(__name__)
 
 
 class PublishJobService:
@@ -33,7 +53,7 @@ class PublishJobService:
         self.item_util = item_util
         self.node_util = node_util
 
-    async def publish_item(self, input: "PublishItemInput") -> "PublishJobType":
+    async def create_publish_job(self, input: "PublishItemInput") -> "PublishJobType":
         item: Item | None = None
         items: list[Item] = []
 
@@ -146,4 +166,214 @@ class PublishJobService:
 
         job = await self.publish_job_repository.update(job)
         await self.publish_job_repository.db.commit()
+        logger.info(f"Claimed job: {job.id} for publishing.")
         return job
+
+    async def _get_placements_by_key(self, item_id: UUID) -> dict[str, list["Placement"]]:
+        placements = await self.item_util.placement_repository.get_by_item_id(
+            item_id,
+            joinedload(Placement.datasource),
+            joinedload(Placement.rendering).joinedload(Rendering.placeholders),
+        )
+
+        placements_by_key: dict[str, list[Placement]] = defaultdict(list)
+
+        for placement in placements:
+            placements_by_key[placement.placeholder_key].append(placement)
+
+        return placements_by_key
+
+    async def _build_components(
+        self,
+        placements: list["Placement"],
+        placements_by_key: "dict[str, list[Placement]]",
+        ds_ids: set[UUID],
+    ) -> list["ComponentModel"]:
+
+        components: list["ComponentModel"] = []
+
+        for placement in placements:
+            if placement.datasource_id:
+                ds_ids.add(placement.datasource_id)
+
+            component = ComponentModel(
+                id=placement.id,
+                component_name=placement.rendering.component_name,
+                datasource_id=placement.datasource_id,
+                params=placement.params,
+                sort_order=placement.sort_order,
+                placeholders=[],
+            )
+
+            for child_placeholder in placement.rendering.placeholders:
+                dynamic_key = PlacementUtil.build_dynamic_placeholder_key(
+                    child_placeholder.key, placement.id
+                )
+
+                dynamic_placements = sorted(
+                    placements_by_key.get(dynamic_key, []), key=lambda p: p.sort_order
+                )
+
+                comps = await self._build_components(
+                    dynamic_placements,
+                    placements_by_key,
+                    ds_ids,
+                )
+                component.placeholders.append(
+                    PagePlaceholderModel(
+                        key=dynamic_key,
+                        components=comps,
+                    )
+                )
+
+            components.append(component)
+
+        return components
+
+    async def _build_placeholders(
+        self,
+        item_id: UUID,
+        placeholders: "list[Placeholder]",
+    ) -> tuple[list["PagePlaceholderModel"], set[UUID]]:
+        placements_by_key = await self._get_placements_by_key(item_id)
+
+        page_placeholders: list["PagePlaceholderModel"] = []
+        ds_ids = set()
+
+        for placeholder in placeholders:
+            placements = placements_by_key.get(placeholder.key, [])
+            components = await self._build_components(
+                placements,
+                placements_by_key,
+                ds_ids,
+            )
+
+            page_placeholders.append(
+                PagePlaceholderModel(
+                    key=placeholder.key,
+                    components=components,
+                )
+            )
+
+        return page_placeholders, ds_ids
+
+    async def _build_page_presentation(
+        self, item: "Item", layout: "Layout"
+    ) -> tuple["PageModel", set[UUID]]:
+        placeholders, datasource_ids = await self._build_placeholders(item.id, layout.placeholders)
+
+        page = PageModel(
+            context=PageContextModel(
+                id=item.id,
+                name=item.node.name,
+                display_name=item.node.display_name,
+                description=item.node.description,
+                layout_name=layout.node.name,
+                template=PageTemplateModel(
+                    id=item.template_id,
+                    name=item.template.node.name,
+                    display_name=item.template.node.display_name,
+                    path=item.template.node.path,
+                ),
+            ),
+            route=PageRouteModel(path=item.node.path),
+            placeholders=placeholders,
+        )
+
+        return page, datasource_ids
+
+    async def _publish_datasource(
+        self, item: Item, publish_page_service: "PublishedPageService"
+    ) -> None:
+
+        data = PublishedItem(item_id=item.id, name=item.node.name, path=item.node.path)
+
+        item_field_models = []
+        groups = await self.item_util.get_effective_field_groups(item.id)
+        for group in groups:
+            for field in group.fields:
+                item_field_models.append(
+                    ItemFieldModel(
+                        group_name=group.node.name,
+                        id=field.id,
+                        name=field.template_field.node.name,
+                        field_type_name=field.template_field.field_type.name,
+                        field_type_storage=field.template_field.field_type.storage_type,
+                        value=field.value,
+                    )
+                )
+        data.fields = item_field_models
+        existing_data = await publish_page_service.published_item_repo.get_by_item_id(item.id)
+        if existing_data is None:
+            # create new datasource
+            data = await publish_page_service.published_item_repo.create(data)
+        else:
+            # update existing datasource
+            existing_data.path = data.path
+            existing_data.item_id = data.item_id
+            existing_data.fields = data.fields
+            existing_data.name = data.name
+
+            data = await publish_page_service.published_item_repo.update(existing_data)
+
+    async def _publish_presentation(
+        self,
+        item: "Item",
+        publish_page_service: "PublishedPageService",
+        effective_layout: "Layout",
+        include_datasources: bool,
+    ) -> None:
+        existing_page = await publish_page_service.published_page_repo.get_by_item_id(item.id)
+        page = PublishedPage(item_id=item.id, path=item.node.path)
+        page.presentation, datasource_uuids = await self._build_page_presentation(
+            item, effective_layout
+        )
+        if existing_page is None:
+            # never been publshed before, create new record
+            page = await publish_page_service.published_page_repo.create(page)
+        else:
+            # update the published page
+            existing_page.item_id = page.item_id
+            existing_page.path = page.path
+            existing_page.presentation = page.presentation
+
+            page = await publish_page_service.published_page_repo.update(existing_page)
+
+        # publish current page's fields as well
+        await self._publish_datasource(item, publish_page_service)
+
+        if include_datasources:
+            datasources = await self.item_util.item_repository.get_all_by_ids(
+                list(datasource_uuids), joinedload(Item.template)
+            )
+            for datasource in datasources:
+                if datasource is not None:
+                    await self._publish_datasource(datasource, publish_page_service)
+
+    async def process_job(
+        self, job: "PublishJob", publish_page_service: "PublishedPageService"
+    ) -> None:
+        item = await self.item_util.item_repository.get_by_id(
+            job.item_id, joinedload(Item.template)
+        )
+        if item is None:
+            logger.error(f"Item not found. JobId: {job.id}. Item ID: {job.item_id}")
+            raise NotFoundError(f"Item not found. id: {job.item_id}.")
+
+        effective_layout = await self.item_util.template_util.get_effective_layout(item.template_id)
+        if effective_layout is None:
+            # no presentation present, just publish as data
+            logger.info(
+                f"""No layout found, Publishing only as a datasource.
+                JobId: {job.id}.
+                Item ID: {job.item_id}."""
+            )
+            await self._publish_datasource(item, publish_page_service)
+        else:
+            # publish the layout presentation as well
+            await self._publish_presentation(
+                item, publish_page_service, effective_layout, job.include_datasources
+            )
+
+        item.published_at = datetime.now(UTC)
+        await self.item_util.item_repository.update(item)

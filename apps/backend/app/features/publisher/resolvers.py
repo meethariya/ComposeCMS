@@ -30,4 +30,4 @@ class PublishMutation:
         # return await info.context.services.items.publish(
         #     input, info.context.edge_services.published_pages
         # )
-        return await info.context.services.publish_job.publish_item(input)
+        return await info.context.services.publish_job.create_publish_job(input)

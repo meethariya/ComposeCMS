@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import exists, select, update
@@ -42,12 +42,13 @@ class PublishJobRepository(BaseRepository[PublishJob]):
 
         return list(result.scalars().unique().all())
 
-    async def update_heartbeat(
-        self,
-        job_id: UUID,
-        heartbeat_at: datetime,
-    ) -> None:
-        stmt = update(self.model).where(self.model.id == job_id).values(heartbeat_at=heartbeat_at)
+    async def update_heartbeat(self, job_id: UUID) -> None:
+        stmt = (
+            update(PublishJob)
+            .where(PublishJob.id == job_id)
+            .where(PublishJob.status == PublishStatus.RUNNING)
+            .values(heartbeat_at=datetime.now(UTC))
+        )
         await self.db.execute(stmt)
 
     async def get_next_job(self) -> PublishJob | None:
@@ -77,6 +78,27 @@ class PublishJobRepository(BaseRepository[PublishJob]):
         )
 
         return (await self.db.execute(stmt)).scalar_one_or_none()
+
+    async def requeue_running_jobs(self, job_ids: list[UUID]) -> None:
+        if not job_ids:
+            return
+
+        stmt = (
+            update(PublishJob)
+            .where(
+                PublishJob.id.in_(job_ids),
+                PublishJob.status == PublishStatus.RUNNING,
+            )
+            .values(
+                status=PublishStatus.QUEUED,
+                started_at=None,
+                heartbeat_at=None,
+                completed_at=None,
+                error=None,
+            )
+        )
+
+        await self.db.execute(stmt)
 
 
 class PublishBatchRepository(BaseRepository[PublishBatch]):

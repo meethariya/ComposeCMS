@@ -16,6 +16,7 @@ from strawberry.fastapi import GraphQLRouter
 
 from app.core import settings
 from app.db import AsyncSessionLocal, EdgeAsyncSessionLocal
+from app.features.publisher.worker_manager import PublishWorkerManager
 from app.graphql import edge_schema, get_context, get_edge_context, schema
 
 logger = logging.getLogger(__name__)
@@ -45,9 +46,16 @@ To add a new nodeType:
 async def lifespan(app: FastAPI):
     logger.info("ComposeCMS starting...")
 
-    yield
+    publish_worker_manager = PublishWorkerManager()
+    app.state.publish_worker_manager = publish_worker_manager
 
-    logger.info("ComposeCMS shutting down...")
+    await publish_worker_manager.start()
+
+    try:
+        yield
+    finally:
+        logger.info("ComposeCMS shutting down...")
+        await publish_worker_manager.stop()
 
 
 app = FastAPI(

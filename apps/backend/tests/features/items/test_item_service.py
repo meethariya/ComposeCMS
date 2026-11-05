@@ -103,17 +103,15 @@ class TestGetItem:
         assert item_by_path.id == item.id
         assert await services.items.get_by_id(uuid4()) is None
 
-    async def test_missing_node_and_non_item_path_raise_not_found(
+    async def test_missing_node_raises_not_found_and_non_item_paths_return_none(
         self,
         services: ServiceFactory,
         item_workspace: NodeTypeType,
     ) -> None:
         with pytest.raises(NotFoundError):
             await services.items.get_by_node_id(uuid4())
-        with pytest.raises(NotFoundError):
-            await services.items.get_by_path(f"/missing-{uuid4().hex}")
-        with pytest.raises(NotFoundError):
-            await services.items.get_by_path(item_workspace.path)
+        assert await services.items.get_by_path(f"/missing-{uuid4().hex}") is None
+        assert await services.items.get_by_path(item_workspace.path) is None
 
 
 class TestUpdateItem:

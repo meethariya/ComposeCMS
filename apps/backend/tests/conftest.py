@@ -26,7 +26,7 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     environment = os.environ.copy()
     environment["ENV_FILE"] = str(TEST_ENV_FILE)
     subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        [sys.executable, "-m", "alembic", "-n", "neondb", "upgrade", "head"],
         cwd=BACKEND_DIR,
         env=environment,
         check=True,

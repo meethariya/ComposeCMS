@@ -54,15 +54,16 @@ class PublishWorker:
             WorkerEdgeAsyncSessionLocal() as edge_db,
         ):
             service_factory = WorkerServiceFactory(authoring_db, edge_db)
+            edge_committed = False
 
             job = await service_factory.publish_job.publish_job_repository.get_by_id(job_id)
 
-            edge_committed = False
-
             if job is None:
+                # move on to next job
                 self.active_job_id = None
                 self._status = WorkerStatus.IDLE
-                raise NotFoundError(f"Publish job not found: {job_id}")
+                logger.error(f"Publish job not found: {job_id}")
+                return
 
             try:
                 await service_factory.publish_job.process_job(job, service_factory.published_pages)
@@ -91,6 +92,7 @@ class PublishWorker:
 
                 job.status = PublishStatus.FAILED
                 job.error = e.message
+                job.completed_at = datetime.now(UTC)
 
                 await service_factory.publish_job.publish_job_repository.update(job)
                 await authoring_db.commit()
@@ -112,6 +114,7 @@ class PublishWorker:
 
                 job.status = PublishStatus.FAILED
                 job.error = str(e)
+                job.completed_at = datetime.now(UTC)
 
                 await service_factory.publish_job.publish_job_repository.update(job)
                 await authoring_db.commit()
@@ -133,14 +136,11 @@ class PublishWorker:
                 else:
                     await self.process_job(job_id)
 
-            except asyncio.CancelledError:
-                raise
-            except NotFoundError as e:
-                logger.error(f"Publish job not found: {e}")
-            except Exception:
-                logger.exception("Worker encountered an error.")
-            finally:
-                current_task = asyncio.current_task()
-                if current_task and not current_task.cancelling():
                     self.active_job_id = None
                     self._status = WorkerStatus.IDLE
+
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception(f"{self.name} encountered an unexpected error. Stopping worker.")
+                raise

@@ -89,6 +89,22 @@ class PublishJobRepository(BaseRepository[PublishJob]):
 
         await self.db.execute(stmt)
 
+    async def requeue_all_running_jobs(self) -> list[UUID]:
+        stmt = (
+            update(self.model)
+            .where(self.model.status == PublishStatus.RUNNING)
+            .values(
+                status=PublishStatus.QUEUED,
+                started_at=None,
+                completed_at=None,
+                error=None,
+            )
+            .returning(self.model.id)
+        )
+
+        result = await self.db.execute(stmt)
+        return [row for row in result.scalars().unique().all()]
+
 
 class PublishBatchRepository(BaseRepository[PublishBatch]):
     def __init__(self, db: AsyncSession):

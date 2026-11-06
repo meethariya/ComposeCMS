@@ -21,6 +21,16 @@ class PublishWorkerManager:
     async def start(self) -> None:
         self.stop_event.clear()
 
+        async with WorkerAsyncSessionLocal() as db:
+            repository = PublishJobRepository(db)
+
+            job_ids = await repository.requeue_all_running_jobs()
+            await db.commit()
+
+            logger.info(f"Requeued {len(job_ids)} running publishing jobs on startup.")
+            for job_id in job_ids:
+                logger.info(f"Requeued job: {job_id}")
+
         self.tasks = [
             asyncio.create_task(
                 worker.run(self.stop_event),

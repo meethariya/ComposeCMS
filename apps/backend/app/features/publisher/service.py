@@ -162,7 +162,6 @@ class PublishJobService:
         now = datetime.now(UTC)
         job.status = PublishStatus.RUNNING
         job.started_at = now
-        job.heartbeat_at = now
 
         job = await self.publish_job_repository.update(job)
         await self.publish_job_repository.db.commit()

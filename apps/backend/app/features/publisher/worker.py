@@ -7,7 +7,8 @@ from app.core.config import settings
 from app.core.exceptions import NotFoundError
 from app.core.field_types.base import PublishStatus
 from app.db.database import AsyncSessionLocal, EdgeAsyncSessionLocal
-from app.features.publisher.repository import PublishJobRepository
+
+# from app.features.publisher.repository import PublishJobRepository
 from app.graphql.services import WorkerServiceFactory
 
 logger = logging.getLogger(__name__)
@@ -24,7 +25,7 @@ class PublishWorker:
 
             try:
                 async with AsyncSessionLocal() as db:
-                    await PublishJobRepository(db).update_heartbeat(job_id)
+                    # await PublishJobRepository(db).update_heartbeat(job_id)
                     await db.commit()
             except asyncio.CancelledError:
                 raise

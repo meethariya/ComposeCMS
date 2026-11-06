@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import exists, select, update
@@ -42,15 +41,6 @@ class PublishJobRepository(BaseRepository[PublishJob]):
 
         return list(result.scalars().unique().all())
 
-    async def update_heartbeat(self, job_id: UUID) -> None:
-        stmt = (
-            update(PublishJob)
-            .where(PublishJob.id == job_id)
-            .where(PublishJob.status == PublishStatus.RUNNING)
-            .values(heartbeat_at=datetime.now(UTC))
-        )
-        await self.db.execute(stmt)
-
     async def get_next_job(self) -> PublishJob | None:
         CandidateNode = aliased(Node)
         AncestorNode = aliased(Node)
@@ -92,7 +82,6 @@ class PublishJobRepository(BaseRepository[PublishJob]):
             .values(
                 status=PublishStatus.QUEUED,
                 started_at=None,
-                heartbeat_at=None,
                 completed_at=None,
                 error=None,
             )

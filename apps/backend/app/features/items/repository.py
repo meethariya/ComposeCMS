@@ -66,7 +66,7 @@ class ItemRepository(BaseRepository[Item]):
             stmt = stmt.options(*options)
 
         result = await self.db.execute(stmt)
-        return list(result.scalars().all())
+        return list(result.scalars().unique().all())
 
 
 class ItemFieldRepository(BaseRepository[ItemField]):
@@ -78,7 +78,7 @@ class ItemFieldRepository(BaseRepository[ItemField]):
         if options:
             stmt = stmt.options(*options)
         result = await self.db.execute(stmt)
-        return list(result.scalars().all())
+        return list(result.scalars().unique().all())
 
     async def get_by_item_id_and_template_field_id(
         self, item_id: UUID, template_field_id: UUID, *options: ExecutableOption

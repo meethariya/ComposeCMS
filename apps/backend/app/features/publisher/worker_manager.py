@@ -2,7 +2,7 @@ import asyncio
 import logging
 
 from app.core.config import settings
-from app.db.database import AsyncSessionLocal
+from app.db.database import WorkerAsyncSessionLocal
 from app.features.publisher.repository import PublishJobRepository
 from app.features.publisher.worker import PublishWorker
 
@@ -12,26 +12,24 @@ logger = logging.getLogger(__name__)
 class PublishWorkerManager:
     def __init__(self):
         self.stop_event = asyncio.Event()
-        self.workers: list[PublishWorker] = []
+        self.workers: list[PublishWorker] = [
+            PublishWorker(f"publish-worker-{index + 1}")
+            for index, _ in enumerate(range(settings.publish_worker_count))
+        ]
         self.tasks: list[asyncio.Task] = []
 
     async def start(self) -> None:
         self.stop_event.clear()
 
-        self.workers = [PublishWorker() for _ in range(settings.publish_worker_count)]
-
         self.tasks = [
             asyncio.create_task(
                 worker.run(self.stop_event),
-                name=f"publish-worker-{index + 1}",
+                name=worker.name,
             )
-            for index, worker in enumerate(self.workers)
+            for worker in self.workers
         ]
 
-        logger.info(
-            "Started %s publishing workers.",
-            len(self.workers),
-        )
+        logger.info(f"Started {len(self.workers)} publishing workers.")
 
     async def stop(self) -> None:
         logger.info("Stopping publishing workers.")
@@ -49,15 +47,12 @@ class PublishWorkerManager:
             worker.active_job_id for worker in self.workers if worker.active_job_id is not None
         ]
         if active_job_ids:
-            async with AsyncSessionLocal() as db:
+            async with WorkerAsyncSessionLocal() as db:
                 repository = PublishJobRepository(db)
 
                 await repository.requeue_running_jobs(active_job_ids)
                 await db.commit()
 
-            logger.info("Requeued %s interrupted publishing jobs.", len(active_job_ids))
+            logger.info(f"Requeued {len(active_job_ids)} interrupted publishing jobs.")
 
-        logger.info(
-            "Publishing workers stopped. Interrupted jobs: %s",
-            len(active_job_ids),
-        )
+        logger.info(f"Publishing workers stopped. Interrupted jobs: {len(active_job_ids)}")

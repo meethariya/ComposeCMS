@@ -22,7 +22,7 @@ class PlacementRepository(BaseRepository[Placement]):
             stmt = stmt.options(*options)
         result = await self.db.execute(stmt)
 
-        return list(result.scalars().all())
+        return list(result.scalars().unique().all())
 
     async def get_by_item_id_and_key(
         self, item_id: UUID, key: str, descending: bool, *options: ExecutableOption

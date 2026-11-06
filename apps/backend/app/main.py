@@ -15,11 +15,15 @@ from starlette.concurrency import run_in_threadpool
 from strawberry.fastapi import GraphQLRouter
 
 from app.core import settings
+from app.core.logger_config import setup_logging
 from app.db import AsyncSessionLocal, EdgeAsyncSessionLocal
+from app.features.publisher.worker import WorkerStatus
 from app.features.publisher.worker_manager import PublishWorkerManager
 from app.graphql import edge_schema, get_context, get_edge_context, schema
 
+setup_logging(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
 FAVICON_PATH = Path(__file__).parent / "static" / "favicon.ico"
 
 """
@@ -143,6 +147,11 @@ async def healthz():
     checks = dict(zip(names, results, strict=True))
     healthy = all(status == "ok" for status in checks.values())
 
+    workers_status: dict[str, WorkerStatus] = {}
+    worker_manager: PublishWorkerManager = app.state.publish_worker_manager
+    for worker in worker_manager.workers:
+        workers_status[worker.name] = worker.status
+
     return JSONResponse(
         status_code=200 if healthy else 503,
         content={
@@ -152,6 +161,7 @@ async def healthz():
                 "worker_count": settings.publish_worker_count,
                 "poll_interval_seconds": settings.publish_worker_poll_interval,
                 "stale_after_seconds": settings.publish_worker_stale_after,
+                "workers": workers_status,
             },
         },
     )

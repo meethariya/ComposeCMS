@@ -33,6 +33,7 @@ from app.features.rendering.models import Rendering
 from .mapper import published_job_model_to_type
 from .models import PublishBatch, PublishJob
 from .repository import PublishBatchRepository, PublishJobRepository
+from .test_hooks import test_fault_point
 
 if TYPE_CHECKING:
     from .graphql import PublishJobType
@@ -164,7 +165,9 @@ class PublishJobService:
         job.started_at = now
 
         job = await self.publish_job_repository.update(job)
+        await test_fault_point("claim_before_commit")
         await self.publish_job_repository.db.commit()
+        await test_fault_point("claim_after_commit")
         logger.info(f"Claimed job: {job.id} for publishing.")
         return job
 

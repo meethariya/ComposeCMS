@@ -11,6 +11,7 @@ from app.db.database import (
     WorkerAsyncSessionLocal,
     WorkerEdgeAsyncSessionLocal,
 )
+from app.features.publisher.test_hooks import record_worker_job_processing, test_fault_point
 from app.graphql.services import WorkerServiceFactory
 
 logger = logging.getLogger(__name__)
@@ -49,6 +50,7 @@ class PublishWorker:
             return job.id
 
     async def process_job(self, job_id: UUID) -> None:
+        record_worker_job_processing(str(job_id))
         async with (
             WorkerAsyncSessionLocal() as authoring_db,
             WorkerEdgeAsyncSessionLocal() as edge_db,
@@ -70,13 +72,16 @@ class PublishWorker:
 
                 await edge_db.commit()
                 edge_committed = True
+                await test_fault_point("edge_after_commit")
                 await authoring_db.commit()
+                await test_fault_point("authoring_after_commit")
 
                 job.status = PublishStatus.COMPLETED
                 job.error = None
                 job.completed_at = datetime.now(UTC)
 
                 await service_factory.publish_job.publish_job_repository.update(job)
+                await test_fault_point("final_before_commit")
                 await authoring_db.commit()
                 logger.info(f"Completed job: {job.id} for publishing.")
 

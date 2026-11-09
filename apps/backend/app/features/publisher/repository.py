@@ -153,7 +153,26 @@ class PublishJobRepository(BaseRepository[PublishJob]):
 
         if after is not None:
             after_value, after_id = after
-            if descending:
+            if sort_field == PublishJobSortField.DATASOURCE:
+                if descending and after_value:
+                    stmt = stmt.where(
+                        or_(
+                            sort_column.is_(False),
+                            and_(sort_column.is_(True), self.model.id < after_id),
+                        )
+                    )
+                elif descending:
+                    stmt = stmt.where(and_(sort_column.is_(False), self.model.id < after_id))
+                elif not after_value:
+                    stmt = stmt.where(
+                        or_(
+                            sort_column.is_(True),
+                            and_(sort_column.is_(False), self.model.id > after_id),
+                        )
+                    )
+                else:
+                    stmt = stmt.where(and_(sort_column.is_(True), self.model.id > after_id))
+            elif descending:
                 stmt = stmt.where(
                     or_(
                         sort_column < after_value,
@@ -196,7 +215,7 @@ class PublishJobRepository(BaseRepository[PublishJob]):
         self,
         filters: "PublishJobFilterInput | None",
     ) -> Select[tuple[PublishJob]]:
-        stmt = select(self.model).join(self.model.item)
+        stmt = select(self.model).join(self.model.item).join(Item.node)
         if filters:
             if (
                 filters.search_text is not UNSET

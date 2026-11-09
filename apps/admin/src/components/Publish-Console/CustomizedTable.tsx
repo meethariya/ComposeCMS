@@ -1,15 +1,21 @@
 'use client';
 
 import { usePublishJobContext } from '@/contexts/publishJobContext';
-import { GetAllPublishJobsDocument, PublishStatus } from '@/graphql/queries/publish.generated';
+import { PublishStatus } from '@/graphql/queries/publish.generated';
+import { PublishJobSortField } from '@/types/__generated__/graphql';
 import { getJobDurationAndStatus } from '@/utils/DateUtils';
-import { useQuery } from '@apollo/client/react';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
+import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import ClearRoundedIcon from '@mui/icons-material/ClearRounded';
 import FiberManualRecordRoundedIcon from '@mui/icons-material/FiberManualRecordRounded';
 import {
   Box,
+  Button,
+  IconButton,
+  MenuItem,
   Paper,
+  Select,
   Skeleton,
   styled,
   Table,
@@ -19,11 +25,11 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TableSortLabel,
   Theme,
   Typography,
   useTheme,
 } from '@mui/material';
-import { useEffect } from 'react';
 
 const StyledTableRow = styled(TableRow)(({ theme }) => ({
   '&:last-child td, &:last-child th': {
@@ -48,146 +54,254 @@ const StyledTableCell = styled(TableCell)(({ theme }) => ({
 
 export default function CustomizedTable() {
   const theme = useTheme();
-  const { setSelectedJobId, setTotalJobs } = usePublishJobContext();
-  const { data, loading, error } = useQuery(GetAllPublishJobsDocument);
+  const {
+    setSelectedJobId,
+    jobs,
+    totalJobs,
+    loading,
+    error,
+    sort,
+    updateSort,
+    page,
+    pageCount,
+    rowsPerPage,
+    goToPage,
+    updateRowsPerPage,
+  } = usePublishJobContext();
 
-  useEffect(() => {
-    if (!data || !data.publishJobs) return;
-    setTotalJobs(data?.publishJobs.length);
-  }, [setTotalJobs, data]);
+  if (loading && jobs.length === 0) return <CustomizedTableSkeleton />;
 
-  if (loading) return <CustomizedTableSkeleton />;
+  if (error && jobs.length === 0)
+    return <Typography>Error loading published jobs: {JSON.stringify(error.message)}</Typography>;
 
-  if (error || !data)
-    return <Typography>Error loading published jobs: {JSON.stringify(error?.message)}</Typography>;
+  const sortLabel = (label: string, field: PublishJobSortField) => (
+    <TableSortLabel
+      active={sort.field === field}
+      direction={sort.descending ? 'desc' : 'asc'}
+      onClick={() => void updateSort(field)}
+    >
+      {label}
+    </TableSortLabel>
+  );
+
+  const startIndex = totalJobs === 0 ? 0 : (page - 1) * rowsPerPage + 1;
+  const endIndex = Math.min(page * rowsPerPage, totalJobs);
 
   return (
-    <TableContainer component={Paper} square>
-      <Table sx={{ minWidth: 1200, tableLayout: 'fixed' }} aria-label="Publish Jobs">
-        <TableHead>
-          <TableRow>
-            <StyledTableCell sx={{ width: '22%' }}>Job/Batch ID</StyledTableCell>
-            <StyledTableCell sx={{ width: '16%' }}>Item ID</StyledTableCell>
-            <StyledTableCell sx={{ width: '12%' }}>Status</StyledTableCell>
-            <StyledTableCell sx={{ width: '11%' }}>Datasources</StyledTableCell>
-            <StyledTableCell sx={{ width: '14%' }}>Created</StyledTableCell>
-            <StyledTableCell sx={{ width: '11%' }}>Elapsed</StyledTableCell>
-            <StyledTableCell sx={{ width: '14%' }}>Error</StyledTableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {data.publishJobs.map((job) => {
-            const [elapsed, elapsedStatus] = getJobDurationAndStatus(
-              job.startedAt,
-              job.completedAt
-            );
-            const createdAt = new Date(job.createdAt);
-            return (
-              <StyledTableRow
-                key={job.id}
-                sx={{ cursor: 'pointer' }}
-                onClick={() => setSelectedJobId(job.id)}
-              >
-                <StyledTableCell component="th" scope="row">
-                  <Typography
-                    variant="subtitle1"
-                    color="textPrimary"
-                    sx={{
-                      mb: '0.25rem',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                    title={job.id}
-                  >
-                    {truncateId(job.id)}
-                  </Typography>
-                  <Typography
-                    variant="subtitle2"
-                    color="textSecondary"
-                    title={job.batchId ?? ''}
-                    sx={{
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    Batch {job.batchId ? truncateId(job.batchId) : '-'}
-                  </Typography>
-                </StyledTableCell>
-                <StyledTableCell
-                  title={job.itemId}
-                  sx={{
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
+    <>
+      {error && (
+        <Typography color="error" role="alert" sx={{ px: 2, py: 1 }}>
+          Unable to refresh publish jobs: {error.message}
+        </Typography>
+      )}
+      <TableContainer component={Paper} square>
+        <Table sx={{ minWidth: 1200, tableLayout: 'fixed' }} aria-label="Publish Jobs">
+          <TableHead>
+            <TableRow>
+              <StyledTableCell sx={{ width: '22%' }}>Job/Batch ID</StyledTableCell>
+              <StyledTableCell sx={{ width: '16%' }}>Item ID</StyledTableCell>
+              <StyledTableCell sx={{ width: '12%' }}>
+                {sortLabel('Status', 'STATUS')}
+              </StyledTableCell>
+              <StyledTableCell sx={{ width: '11%' }}>
+                {sortLabel('Datasources', 'DATASOURCE')}
+              </StyledTableCell>
+              <StyledTableCell sx={{ width: '14%' }}>
+                {sortLabel('Created', 'CREATED_AT')}
+              </StyledTableCell>
+              <StyledTableCell sx={{ width: '11%' }}>Elapsed</StyledTableCell>
+              <StyledTableCell sx={{ width: '14%' }}>Error</StyledTableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {jobs.map((job) => {
+              const [elapsed, elapsedStatus] = getJobDurationAndStatus(
+                job.startedAt,
+                job.completedAt
+              );
+              const createdAt = new Date(job.createdAt);
+
+              return (
+                <StyledTableRow
+                  key={job.id}
+                  sx={{ cursor: 'pointer' }}
+                  onClick={() => setSelectedJobId(job.id)}
                 >
-                  {truncateId(job.itemId)}
-                </StyledTableCell>
-                <StyledTableCell>{publishStatusChip(job.status, theme)}</StyledTableCell>
-                <StyledTableCell>
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      flexDirection: 'row',
-                      justifyContent: 'center',
-                      alignItems: 'flex-start',
-                      gap: '6px',
-                    }}
+                  <StyledTableCell component="th" scope="row">
+                    <Typography
+                      variant="subtitle1"
+                      color="textPrimary"
+                      sx={{
+                        mb: '0.25rem',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                      title={job.id}
+                    >
+                      {truncateId(job.id)}
+                    </Typography>
+                    <Typography
+                      variant="subtitle2"
+                      color="textSecondary"
+                      title={job.batchId ?? ''}
+                      sx={{
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Batch {job.batchId ? truncateId(job.batchId) : '-'}
+                    </Typography>
+                  </StyledTableCell>
+                  <StyledTableCell
+                    title={job.itemId}
+                    sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                   >
-                    {job.includeDatasources ? (
-                      <>
-                        <CheckRoundedIcon fontSize="small" sx={{ color: 'text.primary' }} />
-                        <Typography variant="subtitle1" color="textPrimary">
-                          Yes
-                        </Typography>
-                      </>
-                    ) : (
-                      <>
-                        <ClearRoundedIcon fontSize="small" sx={{ color: 'text.secondary' }} />
-                        <Typography variant="subtitle1" color="textSecondary">
-                          No
-                        </Typography>
-                      </>
-                    )}
-                  </Box>
+                    {truncateId(job.itemId)}
+                  </StyledTableCell>
+                  <StyledTableCell>{publishStatusChip(job.status, theme)}</StyledTableCell>
+                  <StyledTableCell>
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        flexDirection: 'row',
+                        justifyContent: 'center',
+                        alignItems: 'flex-start',
+                        gap: '6px',
+                      }}
+                    >
+                      {job.includeDatasources ? (
+                        <>
+                          <CheckRoundedIcon fontSize="small" sx={{ color: 'text.primary' }} />
+                          <Typography variant="subtitle1" color="textPrimary">
+                            Yes
+                          </Typography>
+                        </>
+                      ) : (
+                        <>
+                          <ClearRoundedIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+                          <Typography variant="subtitle1" color="textSecondary">
+                            No
+                          </Typography>
+                        </>
+                      )}
+                    </Box>
+                  </StyledTableCell>
+                  <StyledTableCell>
+                    <Typography variant="subtitle1" color="textPrimary" sx={{ mb: '0.25rem' }}>
+                      {createdAt.toLocaleDateString()}
+                    </Typography>
+                    <Typography variant="subtitle2" color="textSecondary">
+                      {createdAt.toLocaleTimeString()}
+                    </Typography>
+                  </StyledTableCell>
+                  <StyledTableCell>
+                    <Typography variant="subtitle1" color="textPrimary" sx={{ mb: '0.25rem' }}>
+                      {elapsed}
+                    </Typography>
+                    <Typography variant="subtitle2" color="textSecondary">
+                      {elapsedStatus}
+                    </Typography>
+                  </StyledTableCell>
+                  <StyledTableCell>{job.error}</StyledTableCell>
+                </StyledTableRow>
+              );
+            })}
+            {jobs.length === 0 && (
+              <TableRow>
+                <StyledTableCell colSpan={7} align="center">
+                  No publish jobs found.
                 </StyledTableCell>
-                <StyledTableCell>
-                  <Typography variant="subtitle1" color="textPrimary" sx={{ mb: '0.25rem' }}>
-                    {createdAt.toLocaleDateString()}
-                  </Typography>
-                  <Typography variant="subtitle2" color="textSecondary">
-                    {createdAt.toLocaleTimeString()}
-                  </Typography>
-                </StyledTableCell>
-                <StyledTableCell>
-                  <Typography variant="subtitle1" color="textPrimary" sx={{ mb: '0.25rem' }}>
-                    {elapsed}
-                  </Typography>
-                  <Typography variant="subtitle2" color="textSecondary">
-                    {elapsedStatus}
-                  </Typography>
-                </StyledTableCell>
-                <StyledTableCell>{job.error}</StyledTableCell>
-              </StyledTableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </TableContainer>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          minHeight: 64,
+          px: 2,
+          gap: 2,
+          borderTop: '1px solid',
+          borderColor: 'divider',
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+          <Typography variant="body2" color="text.secondary">
+            {startIndex}–{endIndex} of {totalJobs} jobs
+          </Typography>
+          <Typography color="text.disabled" aria-hidden="true">
+            |
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Rows per page
+          </Typography>
+          <Select
+            size="small"
+            value={rowsPerPage}
+            aria-label="Rows per page"
+            onChange={(event) => void updateRowsPerPage(Number(event.target.value))}
+            sx={{ minWidth: 72 }}
+          >
+            {[10, 20, 50].map((count) => (
+              <MenuItem key={count} value={count}>
+                {count}
+              </MenuItem>
+            ))}
+          </Select>
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
+          <IconButton
+            aria-label="Previous page"
+            disabled={loading || page <= 1}
+            onClick={() => void goToPage(page - 1)}
+            size="small"
+          >
+            <ChevronLeftRoundedIcon fontSize="small" />
+          </IconButton>
+          {getVisiblePages(page, pageCount).map((pageNumber, index) =>
+            pageNumber === 'ellipsis' ? (
+              <Typography key={`ellipsis-${index}`} color="text.disabled" sx={{ px: 0.75 }}>
+                …
+              </Typography>
+            ) : (
+              <Button
+                key={pageNumber}
+                variant={pageNumber === page ? 'contained' : 'text'}
+                color={pageNumber === page ? 'primary' : 'inherit'}
+                aria-current={pageNumber === page ? 'page' : undefined}
+                aria-label={`Page ${pageNumber}`}
+                disabled={loading}
+                onClick={() => void goToPage(pageNumber)}
+                sx={{ minWidth: 30, width: 30, height: 30, p: 0, borderRadius: 1 }}
+              >
+                {pageNumber}
+              </Button>
+            )
+          )}
+          <IconButton
+            aria-label="Next page"
+            disabled={loading || pageCount === 0 || page >= pageCount}
+            onClick={() => void goToPage(page + 1)}
+            size="small"
+          >
+            <ChevronRightRoundedIcon fontSize="small" />
+          </IconButton>
+        </Box>
+      </Box>
+    </>
   );
 }
 
-export function JobLength() {
-  const { totalJobs } = usePublishJobContext();
-  return totalJobs ? (
-    <Typography variant="body2" color="textSecondary">
-      {totalJobs}
-    </Typography>
-  ) : (
-    <></>
-  );
+function getVisiblePages(page: number, pageCount: number): Array<number | 'ellipsis'> {
+  if (pageCount <= 5) return Array.from({ length: pageCount }, (_, index) => index + 1);
+  if (page <= 3) return [1, 2, 3, 'ellipsis', pageCount];
+  if (page >= pageCount - 2) return [1, 'ellipsis', pageCount - 2, pageCount - 1, pageCount];
+  return [1, 'ellipsis', page - 1, page, page + 1, 'ellipsis', pageCount];
 }
 
 export function getPublishStatusDetails(status: PublishStatus, theme: Theme) {
@@ -279,18 +393,13 @@ function CustomizedTableSkeleton() {
         <TableBody>
           {skeletonRows.map((_, index) => (
             <StyledTableRow key={`skeleton-row-${index}`}>
-              {/* Job / Batch ID */}
               <StyledTableCell component="th" scope="row">
                 <Skeleton variant="text" width="85%" height={24} sx={{ mb: '0.25rem' }} />
                 <Skeleton variant="text" width="50%" height={18} />
               </StyledTableCell>
-
-              {/* Item ID */}
               <StyledTableCell>
                 <Skeleton variant="text" width="70%" height={20} />
               </StyledTableCell>
-
-              {/* Status Chip Placeholder */}
               <StyledTableCell>
                 <Skeleton
                   variant="rounded"
@@ -299,8 +408,6 @@ function CustomizedTableSkeleton() {
                   sx={{ borderRadius: '0.25rem' }}
                 />
               </StyledTableCell>
-
-              {/* Datasources */}
               <StyledTableCell>
                 <Box
                   sx={{
@@ -315,20 +422,14 @@ function CustomizedTableSkeleton() {
                   <Skeleton variant="text" width={30} height={20} />
                 </Box>
               </StyledTableCell>
-
-              {/* Created */}
               <StyledTableCell>
                 <Skeleton variant="text" width="80%" height={20} sx={{ mb: '0.25rem' }} />
                 <Skeleton variant="text" width="50%" height={16} />
               </StyledTableCell>
-
-              {/* Elapsed */}
               <StyledTableCell>
                 <Skeleton variant="text" width="60%" height={20} sx={{ mb: '0.25rem' }} />
                 <Skeleton variant="text" width="40%" height={16} />
               </StyledTableCell>
-
-              {/* Error */}
               <StyledTableCell>
                 <Skeleton variant="text" width="90%" height={20} />
               </StyledTableCell>

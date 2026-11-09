@@ -1,17 +1,24 @@
 import { gql } from '@apollo/client';
 
 export const GET_ALL_PUBLISH_JOBS = gql`
-  query GetAllPublishJobs {
-    publishJobs {
-      id
-      itemId
-      batchId
-      status
-      createdAt
-      startedAt
-      completedAt
-      includeDatasources
-      error
+  query GetAllPublishJobs($input: PublishJobQueryInput!) {
+    publishJobs(input: $input) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      results {
+        id
+        itemId
+        batchId
+        status
+        createdAt
+        startedAt
+        completedAt
+        includeDatasources
+        error
+      }
     }
   }
 `;

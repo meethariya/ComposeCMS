@@ -1,16 +1,25 @@
 'use client';
 
+import { usePublishJobContext } from '@/contexts/publishJobContext';
 import { PublishStatus } from '@/graphql/queries/publish.generated';
 import SearchIcon from '@mui/icons-material/Search';
 import { Box, FormControl, InputLabel, MenuItem, Select } from '@mui/material';
-import { useState } from 'react';
+import { SubmitEvent, useState } from 'react';
 
 export default function FilteringForm() {
-  const [search, setSearch] = useState<string>('');
-  const [status, setStatus] = useState<PublishStatus | 'ALL'>('ALL');
-  const [datasource, setDatasource] = useState<'ALL' | 'YES' | 'NO'>('ALL');
+  const { searchText, status, datasource, updateFilters } = usePublishJobContext();
+  const [searchDraft, setSearchDraft] = useState(searchText);
+
+  const handleSearch = (event: SubmitEvent<HTMLFormElement>) => {
+    console.log('searchDraft', searchDraft);
+    event.preventDefault();
+    void updateFilters({ searchText: searchDraft.trim() || null });
+  };
+
   return (
     <Box
+      component="form"
+      onSubmit={handleSearch}
       sx={{
         p: '1rem',
         display: 'flex',
@@ -33,14 +42,9 @@ export default function FilteringForm() {
           justifyContent: 'flex-start',
           alignItems: 'center',
           p: '10px',
-          '&:hover': {
-            borderColor: 'text.primary',
-          },
-          '&:has(input:focus)': {
-            borderColor: 'AccentColor',
-          },
+          '&:hover': { borderColor: 'text.primary' },
+          '&:has(input:focus)': { borderColor: 'primary.main' },
         }}
-        component="label"
       >
         <SearchIcon fontSize="small" sx={{ color: 'text.secondary' }} />
         <Box
@@ -48,25 +52,34 @@ export default function FilteringForm() {
           name="search"
           type="search"
           placeholder="Search job, item, or batch ID…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value.trim())}
+          value={searchDraft}
+          onChange={(event) => setSearchDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
           sx={{
             width: '280px',
             border: 0,
             background: 'none',
             outline: 0,
+            color: 'text.primary',
           }}
         />
       </Box>
-      <FormControl>
-        <InputLabel id="statusLabel">Status</InputLabel>
+      <FormControl size="small">
+        <InputLabel id="publish-job-status-label">Status</InputLabel>
         <Select
-          labelId="statusLabel"
-          id="status"
+          labelId="publish-job-status-label"
+          id="publish-job-status"
           value={status}
           label="Status"
-          onChange={(e) => setStatus(e.target.value)}
-          size="small"
+          onChange={(event) => {
+            const value = event.target.value as PublishStatus | 'ALL';
+            void updateFilters({ status: value === 'ALL' ? null : value });
+          }}
           sx={{ width: '135px' }}
         >
           <MenuItem value="ALL">All</MenuItem>
@@ -76,15 +89,19 @@ export default function FilteringForm() {
           <MenuItem value="RUNNING">Running</MenuItem>
         </Select>
       </FormControl>
-      <FormControl>
-        <InputLabel id="DatasourcesLabel">Datasources</InputLabel>
+      <FormControl size="small">
+        <InputLabel id="publish-job-datasources-label">Datasources</InputLabel>
         <Select
-          labelId="DatasourcesLabel"
-          id="Datasource"
+          labelId="publish-job-datasources-label"
+          id="publish-job-datasources"
           value={datasource}
           label="Datasources"
-          onChange={(e) => setDatasource(e.target.value)}
-          size="small"
+          onChange={(event) => {
+            const value = event.target.value as 'ALL' | 'YES' | 'NO';
+            void updateFilters({
+              includeDatasources: value === 'ALL' ? null : value === 'YES',
+            });
+          }}
           sx={{ width: '135px' }}
         >
           <MenuItem value="ALL">All</MenuItem>

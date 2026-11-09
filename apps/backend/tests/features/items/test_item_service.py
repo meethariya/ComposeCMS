@@ -156,7 +156,11 @@ class TestUpdateItem:
             item.node.id,
             UpdateItemInput(fields=[UpdateItemFieldInput(template_field_id=title.id, value=UNSET)]),
         )
-        assert (await services.item_fields.get_by_item_id(item.id))[0].value == "First"
+        fields_by_template_field_id = {
+            field.template_field_id: field
+            for field in await services.item_fields.get_by_item_id(item.id)
+        }
+        assert fields_by_template_field_id[title.id].value == "First"
 
     async def test_updates_existing_item_field_and_ignores_unchanged_value(
         self,

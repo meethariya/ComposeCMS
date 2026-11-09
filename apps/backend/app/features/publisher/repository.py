@@ -214,7 +214,7 @@ class PublishJobRepository(BaseRepository[PublishJob]):
     def _get_filtered_stmt(
         self,
         filters: "PublishJobFilterInput | None",
-    ) -> Select[tuple[PublishJob]]:
+    ) -> Select[PublishJob]:
         stmt = select(self.model).join(self.model.item).join(Item.node)
         if filters:
             if (

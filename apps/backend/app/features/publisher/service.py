@@ -1,12 +1,17 @@
+import hashlib
+import json
 import logging
 from collections import defaultdict
 from datetime import UTC, datetime
+from hmac import compare_digest
 from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy.orm import joinedload
 from strawberry import UNSET
 
+from app.core.config import settings
+from app.core.cursor import decode_cursor, encode_cursor
 from app.core.exceptions import NotFoundError, ValidationError
 from app.core.field_types.base import NodeType, PublishStatus
 from app.features.edge.models import PublishedItem, PublishedPage
@@ -30,13 +35,18 @@ from app.features.placement.models import Placement
 from app.features.placement.util import PlacementUtil
 from app.features.rendering.models import Rendering
 
+from .graphql import PublishJobPageInfo, PublishJobs, PublishJobSortField
 from .mapper import published_job_model_to_type
 from .models import PublishBatch, PublishJob
 from .repository import PublishBatchRepository, PublishJobRepository
 from .test_hooks import test_fault_point
 
 if TYPE_CHECKING:
-    from .graphql import PublishJobType
+    from .graphql import (
+        PublishJobFilterInput,
+        PublishJobQueryInput,
+        PublishJobType,
+    )
 
 logger = logging.getLogger(__name__)
 
@@ -151,9 +161,161 @@ class PublishJobService:
             return None
         return published_job_model_to_type(job)
 
-    async def get_all(self) -> list["PublishJobType"]:
-        jobs = await self.publish_job_repository.get_all()
-        return [published_job_model_to_type(job) for job in jobs]
+    async def get_all(self, input: "PublishJobQueryInput") -> "PublishJobs":
+        filters = None if input.filter is UNSET else input.filter
+        sort = None if input.sort is UNSET else input.sort
+        pagination = None if input.pagination is UNSET else input.pagination
+        page_size = pagination.rows_per_page if pagination is not None else 10
+        end_cursor = (
+            None if pagination is None or pagination.end_cursor is UNSET else pagination.end_cursor
+        )
+
+        sort_field = (
+            sort.field
+            if sort is not None and sort.field is not UNSET and sort.field is not None
+            else PublishJobSortField.CREATED_AT
+        )
+        descending = sort.descending if sort is not None else True
+        query_hash = self._publish_jobs_query_hash(filters, sort_field, descending)
+
+        after = None
+        if end_cursor is None:
+            total_count = await self.publish_job_repository.count_filtered(filters)
+        else:
+            total_count, after = self._decode_publish_jobs_cursor(
+                end_cursor,
+                query_hash,
+                sort_field,
+                descending,
+            )
+
+        jobs = await self.publish_job_repository.get_page(
+            filters,
+            sort,
+            after,
+            page_size + 1,
+        )
+        has_next_page = len(jobs) > page_size
+        results = jobs[:page_size]
+        next_cursor = None
+        if results:
+            last_job = results[-1]
+            next_cursor = encode_cursor(
+                {
+                    "version": 1,
+                    "total_count": total_count,
+                    "query_hash": query_hash,
+                    "sort": {
+                        "field": sort_field.value,
+                        "descending": descending,
+                    },
+                    "last": {
+                        "value": self._publish_job_cursor_value(last_job, sort_field),
+                        "id": str(last_job.id),
+                    },
+                },
+                settings.publish_cursor_secret.get_secret_value(),
+            )
+
+        return PublishJobs(
+            total_count=total_count,
+            page_info=PublishJobPageInfo(
+                has_next_page=has_next_page,
+                end_cursor=next_cursor,
+            ),
+            results=[published_job_model_to_type(job) for job in results],
+        )
+
+    @staticmethod
+    def _publish_jobs_query_hash(
+        filters: "PublishJobFilterInput | None",
+        sort_field: "PublishJobSortField",
+        descending: bool,
+    ) -> str:
+        normalized_filters: dict[str, str | bool] = {}
+        if filters is not None:
+            if (
+                filters.search_text is not UNSET
+                and filters.search_text is not None
+                and filters.search_text.strip()
+            ):
+                normalized_filters["search_text"] = filters.search_text.strip()
+            if filters.status is not UNSET and filters.status is not None:
+                normalized_filters["status"] = filters.status.value
+            if filters.include_datasources is not UNSET and filters.include_datasources is not None:
+                normalized_filters["include_datasources"] = filters.include_datasources
+
+        query = {
+            "filter": normalized_filters,
+            "sort": {"field": sort_field.value, "descending": descending},
+        }
+        serialized = json.dumps(query, separators=(",", ":"), sort_keys=True)
+        return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+
+    def _decode_publish_jobs_cursor(
+        self,
+        cursor: str,
+        query_hash: str,
+        sort_field: "PublishJobSortField",
+        descending: bool,
+    ) -> tuple[int, tuple[datetime | bool | PublishStatus, UUID]]:
+        try:
+            payload = decode_cursor(
+                cursor,
+                settings.publish_cursor_secret.get_secret_value(),
+            )
+            if type(payload.get("version")) is not int or payload["version"] != 1:
+                raise ValueError("Unsupported cursor version")
+
+            total_count = payload.get("total_count")
+            cursor_query_hash = payload.get("query_hash")
+            cursor_sort = payload.get("sort")
+            last = payload.get("last")
+            if type(total_count) is not int or total_count < 0:
+                raise ValueError("Invalid cursor total count")
+            if not isinstance(cursor_query_hash, str) or not compare_digest(
+                cursor_query_hash,
+                query_hash,
+            ):
+                raise ValueError("Cursor does not match the query")
+            if (
+                not isinstance(cursor_sort, dict)
+                or cursor_sort.get("field") != sort_field.value
+                or type(cursor_sort.get("descending")) is not bool
+                or cursor_sort["descending"] != descending
+                or not isinstance(last, dict)
+                or not isinstance(last.get("id"), str)
+            ):
+                raise ValueError("Invalid cursor sort or position")
+
+            cursor_value = last.get("value")
+            if sort_field == PublishJobSortField.CREATED_AT:
+                if not isinstance(cursor_value, str):
+                    raise ValueError("Invalid cursor sort value")
+                after_value: datetime | bool | PublishStatus = datetime.fromisoformat(cursor_value)
+            elif sort_field == PublishJobSortField.STATUS:
+                if not isinstance(cursor_value, str):
+                    raise ValueError("Invalid cursor sort value")
+                after_value = PublishStatus(cursor_value)
+            else:
+                if type(cursor_value) is not bool:
+                    raise ValueError("Invalid cursor sort value")
+                after_value = cursor_value
+
+            return total_count, (after_value, UUID(last["id"]))
+        except (ValueError, TypeError, KeyError) as exc:
+            raise ValidationError("Invalid pagination cursor.") from exc
+
+    @staticmethod
+    def _publish_job_cursor_value(
+        job: PublishJob,
+        sort_field: "PublishJobSortField",
+    ) -> str | bool:
+        if sort_field == PublishJobSortField.CREATED_AT:
+            return job.created_at.isoformat()
+        if sort_field == PublishJobSortField.STATUS:
+            return job.status.value
+        return job.include_datasources
 
     async def claim_next_job(self) -> PublishJob | None:
         job = await self.publish_job_repository.get_next_job()

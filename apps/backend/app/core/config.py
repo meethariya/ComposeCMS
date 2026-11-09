@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, PostgresDsn
+from pydantic import Field, PostgresDsn, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["test", "dev", "prod"]
@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     publish_worker_count: int
     publish_worker_poll_interval: float
     publish_worker_stale_after: float
+
+    publish_cursor_secret: SecretStr
 
 
 settings = Settings()  # pyright: ignore[reportCallIssue]

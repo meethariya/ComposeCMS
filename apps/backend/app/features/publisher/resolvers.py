@@ -6,7 +6,7 @@ from strawberry import Info
 
 from app.features.items.graphql import PublishItemInput
 
-from .graphql import PublishJobType
+from .graphql import PublishJobQueryInput, PublishJobs, PublishJobType
 
 if TYPE_CHECKING:
     from app.graphql.context import Context
@@ -19,15 +19,14 @@ class PublishQuery:
         return await info.context.services.publish_job.get_by_id(id)
 
     @strawberry.field
-    async def publish_jobs(self, info: Info["Context"]) -> list["PublishJobType"]:
-        return await info.context.services.publish_job.get_all()
+    async def publish_jobs(
+        self, info: Info["Context"], input: "PublishJobQueryInput"
+    ) -> "PublishJobs":
+        return await info.context.services.publish_job.get_all(input)
 
 
 @strawberry.type
 class PublishMutation:
     @strawberry.mutation
     async def publish(self, info: Info["Context"], input: "PublishItemInput") -> "PublishJobType":
-        # return await info.context.services.items.publish(
-        #     input, info.context.edge_services.published_pages
-        # )
         return await info.context.services.publish_job.create_publish_job(input)

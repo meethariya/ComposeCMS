@@ -1,6 +1,7 @@
 import Layout from '@/Layout';
 import { cmsClient } from '@/lib/cmsClient';
 import Providers from '@/Providers';
+import type { Page } from '@composecms/sdk/types';
 import { notFound } from 'next/navigation';
 
 type PageProps = {
@@ -14,7 +15,7 @@ export default async function Page({ params }: PageProps) {
   const urlPath = `/${path?.join('/') ?? ''}`;
 
   // Fetch the page data from Sitecore
-  let page = undefined;
+  let page: Page | undefined = undefined;
   try {
     page = await cmsClient.getPage(urlPath);
   } catch (error) {

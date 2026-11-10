@@ -5,7 +5,7 @@ import { JSX } from 'react';
 
 export default function HeroBanner(props: ComponentProps): JSX.Element {
   return (
-    <section>
+    <section style={{ border: '1px solid black', padding: '1rem' }}>
       <pre>
         <code>{JSON.stringify(props, undefined, 4)}</code>
       </pre>

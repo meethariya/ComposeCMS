@@ -1,6 +1,5 @@
 import type { CodegenConfig } from '@graphql-codegen/cli';
 
-const graphqlUrl = process.env.COMPOSECMS_GRAPHQL_ENDPOINT ?? 'http://localhost:8000/graphql';
 const edgeUrl = process.env.COMPOSECMS_EDGE_ENDPOINT ?? 'http://localhost:8000/edge';
 
 const config: CodegenConfig = {

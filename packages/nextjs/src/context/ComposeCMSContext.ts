@@ -6,6 +6,7 @@ import { createContext, useContext } from 'react';
 export interface ComposeCMSContextValue {
   context: PageContext;
   route: PageRoute;
+  isEditor: boolean;
 }
 
 const ComposeCMSContext = createContext<ComposeCMSContextValue | null>(null);

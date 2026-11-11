@@ -11,7 +11,6 @@ export default function FilteringForm() {
   const [searchDraft, setSearchDraft] = useState(searchText);
 
   const handleSearch = (event: SubmitEvent<HTMLFormElement>) => {
-    console.log('searchDraft', searchDraft);
     event.preventDefault();
     void updateFilters({ searchText: searchDraft.trim() || null });
   };

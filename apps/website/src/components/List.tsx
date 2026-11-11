@@ -14,9 +14,9 @@ export default function List(props: ComponentProps): JSX.Element {
         listStyleType: needsBullet ? 'disc' : 'none',
       }}
     >
-      {props.fields.map((field) => {
+      {props.fields.map((field, index) => {
         return (
-          <li key={field.key} style={{ color }}>
+          <li key={`field.name-${index}`} style={{ color }}>
             <strong>{field.name}</strong>: {field.value}
           </li>
         );

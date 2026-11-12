@@ -5,6 +5,12 @@ from app.features.edge.graphql import Page, PageJSON, page_json_scalar
 from app.features.edge.resolvers import PublishedPageQuery
 from app.features.field_types import FieldTypeMutation, FieldTypeQuery
 from app.features.items import ItemFieldMutation, ItemFieldQuery, ItemMutation, ItemQuery
+from app.features.language.resolvers import (
+    LanguageMutation,
+    LanguageQuery,
+    LocaleMutation,
+    LocaleQuery,
+)
 from app.features.layout.resolvers import LayoutMutation, LayoutQuery
 from app.features.media import MediaMutation, MediaQuery
 from app.features.nodes import NodeMutation, NodeQuery
@@ -39,6 +45,8 @@ class Query(
     LayoutQuery,
     PlacementQuery,
     PublishQuery,
+    LanguageQuery,
+    LocaleQuery,
 ):
     pass
 
@@ -57,6 +65,8 @@ class Mutation(
     LayoutMutation,
     PlacementMutation,
     PublishMutation,
+    LanguageMutation,
+    LocaleMutation,
 ):
     pass
 

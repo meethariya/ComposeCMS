@@ -7,6 +7,8 @@ from app.features.field_types.service import FieldTypeService
 from app.features.items.repository import ItemFieldRepository, ItemRepository
 from app.features.items.service import ItemFieldService, ItemService
 from app.features.items.util import ItemUtil
+from app.features.language.repository import LanguageRepository, LocaleRepository
+from app.features.language.service import LanguageService, LocaleService
 from app.features.layout.repository import LayoutRepository
 from app.features.layout.service import LayoutService
 from app.features.media.repository import MediaRepository
@@ -52,6 +54,8 @@ class ServiceFactory:
         self._placement_repository = PlacementRepository(db)
         self._publish_job_repository = PublishJobRepository(db)
         self._publish_batch_repository = PublishBatchRepository(db)
+        self._language_repository = LanguageRepository(db)
+        self._locale_repository = LocaleRepository(db)
 
         # Utilities
         self._node_util: NodeUtil | None = None
@@ -84,6 +88,9 @@ class ServiceFactory:
         self._presentation: PresentationService | None = None
 
         self._publish_job: PublishJobService | None = None
+
+        self._language: LanguageService | None = None
+        self._locale: LocaleService | None = None
 
     # -------------------------------------------------------------------------
     # Utilities
@@ -355,6 +362,28 @@ class ServiceFactory:
             )
 
         return self._publish_job
+
+    # -------------------------------------------------------------------------
+    # Language
+    # -------------------------------------------------------------------------
+
+    @property
+    def language(self) -> LanguageService:
+        if self._language is None:
+            self._language = LanguageService(self._language_repository)
+
+        return self._language
+
+    # -------------------------------------------------------------------------
+    # Locale
+    # -------------------------------------------------------------------------
+
+    @property
+    def locale(self) -> LocaleService:
+        if self._locale is None:
+            self._locale = LocaleService(self._locale_repository)
+
+        return self._locale
 
 
 class EdgeServiceFactory:

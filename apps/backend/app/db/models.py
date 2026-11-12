@@ -1,5 +1,6 @@
 from app.features.field_types.models import FieldType
 from app.features.items.models import Item, ItemField
+from app.features.language.models import Language, Locale
 from app.features.layout.models import Layout, LayoutPlaceholder
 from app.features.media.models import Media
 from app.features.nodes.models import Node
@@ -30,4 +31,6 @@ __all__ = [
     "TemplateField",
     "PublishJob",
     "PublishBatch",
+    "Language",
+    "Locale",
 ]

@@ -48,6 +48,7 @@ class NodeUtil:
             NodeType.RENDERING: {NodeType.FOLDER},
             NodeType.PLACEHOLDER: {NodeType.FOLDER},
             NodeType.LAYOUT: {NodeType.FOLDER},
+            NodeType.SITE: {NodeType.FOLDER},
         }
 
     @classmethod

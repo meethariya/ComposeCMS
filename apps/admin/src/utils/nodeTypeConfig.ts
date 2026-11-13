@@ -24,6 +24,7 @@ import AddBoxIcon from '@mui/icons-material/AddBox';
 import AppsIcon from '@mui/icons-material/Apps';
 import ArticleIcon from '@mui/icons-material/Article';
 import FolderIcon from '@mui/icons-material/Folder';
+import LanguageIcon from '@mui/icons-material/Language';
 import PermMediaIcon from '@mui/icons-material/PermMedia';
 import RoundedCornerIcon from '@mui/icons-material/RoundedCorner';
 import TextFieldsIcon from '@mui/icons-material/TextFields';
@@ -47,7 +48,7 @@ export const NODE_TYPE_CONFIG: Record<NodeType, NodeTypeConfig> = {
   FOLDER: {
     label: 'Folder',
     Icon: FolderIcon,
-    children: ['FOLDER', 'TEMPLATE', 'ITEM', 'MEDIA', 'RENDERING', 'PLACEHOLDER', 'LAYOUT'],
+    children: ['FOLDER', 'TEMPLATE', 'ITEM', 'MEDIA', 'RENDERING', 'PLACEHOLDER', 'LAYOUT', 'SITE'],
     Editor: NodeEditor,
     Metadata: NoNodeMetadata,
   },
@@ -106,6 +107,13 @@ export const NODE_TYPE_CONFIG: Record<NodeType, NodeTypeConfig> = {
     children: [],
     Editor: LayoutEditor,
     Metadata: LayoutMetadata,
+  },
+  SITE: {
+    label: 'Site',
+    Icon: LanguageIcon,
+    children: ['FOLDER'],
+    Editor: NodeEditor,
+    Metadata: NoNodeMetadata,
   },
 };
 

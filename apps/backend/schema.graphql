@@ -11,8 +11,20 @@ input CreateFieldTypeInput {
   storageType: StorageType!
 }
 
+input CreateLanguageInput {
+  name: String!
+  nativeName: String
+  code: String!
+}
+
 input CreateLayoutInput {
   node: CreateNodeInput!
+}
+
+input CreateLocaleInput {
+  languageId: UUID!
+  code: String!
+  name: String!
 }
 
 input CreateMediaInput {
@@ -50,6 +62,11 @@ input CreateRenderingInput {
   componentName: String!
   datasourceTemplateId: UUID
   parametersTemplateId: UUID
+}
+
+input CreateSiteInput {
+  node: CreateNodeInput!
+  defaultLocaleId: UUID!
 }
 
 input CreateTemplateFieldInput {
@@ -123,11 +140,30 @@ The `JSON` scalar type represents JSON values as specified by [ECMA-404](https:/
 """
 scalar JSON @specifiedBy(url: "https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf")
 
+type Language {
+  id: UUID!
+  name: String!
+  nativeName: String
+  code: String!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
 type Layout {
   id: UUID!
   nodeId: UUID!
   node: Node!
   placeholders: [Placeholder!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Locale {
+  id: UUID!
+  languageId: UUID!
+  language: Language!
+  code: String!
+  name: String!
   createdAt: DateTime!
   updatedAt: DateTime!
 }
@@ -183,6 +219,15 @@ type Mutation {
   copyPlacement(id: UUID!, input: CopyPlacementInput!): Placement!
   deletePlacement(id: UUID!): Boolean!
   publish(input: PublishItemInput!): PublishJob!
+  createLanguage(input: CreateLanguageInput!): Language!
+  updateLanguage(id: UUID!, input: UpdateLanguageInput!): Language
+  deleteLanguage(id: UUID!): Boolean!
+  createLocale(input: CreateLocaleInput!): Locale!
+  updateLocale(id: UUID!, input: UpdateLocaleInput!): Locale
+  deleteLocale(id: UUID!): Boolean!
+  createSite(input: CreateSiteInput!): Site!
+  updateSite(id: UUID!, input: UpdateSiteInput!): Site!
+  deleteSite(id: UUID!): Boolean!
 }
 
 type Node {
@@ -211,6 +256,7 @@ enum NodeType {
   RENDERING
   PLACEHOLDER
   LAYOUT
+  SITE
 }
 
 type Placeholder {
@@ -307,6 +353,45 @@ type PublishJob {
   item: Item!
 }
 
+input PublishJobFilterInput {
+  searchText: String
+  status: PublishStatus
+  includeDatasources: Boolean
+}
+
+type PublishJobPageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+input PublishJobPaginationInput {
+  rowsPerPage: Int! = 10
+  endCursor: String
+}
+
+input PublishJobQueryInput {
+  filter: PublishJobFilterInput
+  sort: PublishJobSortInput
+  pagination: PublishJobPaginationInput
+}
+
+enum PublishJobSortField {
+  STATUS
+  DATASOURCE
+  CREATED_AT
+}
+
+input PublishJobSortInput {
+  field: PublishJobSortField
+  descending: Boolean! = true
+}
+
+type PublishJobs {
+  totalCount: Int!
+  pageInfo: PublishJobPageInfo!
+  results: [PublishJob!]!
+}
+
 enum PublishStatus {
   QUEUED
   RUNNING
@@ -334,7 +419,13 @@ type Query {
   placementsOfItem(itemId: UUID!): [Placement!]!
   placementsOfItemAndPlaceholder(itemId: UUID!, placeholderKey: String!): [Placement!]!
   publishJob(id: UUID!): PublishJob
-  publishJobs: [PublishJob!]!
+  publishJobs(input: PublishJobQueryInput!): PublishJobs!
+  languages: [Language!]!
+  language(id: UUID, code: String): Language
+  locales: [Locale!]!
+  locale(id: UUID, code: String): Locale
+  site(id: UUID = null, nodeId: UUID = null, path: String = null): Site
+  sites: [Site!]!
 }
 
 type Rendering {
@@ -349,6 +440,16 @@ type Rendering {
   datasourceTemplate: Template
   parametersTemplate: Template
   placeholders: [Placeholder!]!
+}
+
+type Site {
+  id: UUID!
+  nodeId: UUID!
+  node: Node!
+  defaultLocaleId: UUID!
+  defaultLocale: Locale!
+  createdAt: DateTime!
+  updatedAt: DateTime!
 }
 
 enum StorageType {
@@ -435,9 +536,21 @@ input UpdateItemInput {
   fields: [UpdateItemFieldInput!]
 }
 
+input UpdateLanguageInput {
+  name: String
+  nativeName: String
+  code: String
+}
+
 input UpdateLayoutInput {
   node: UpdateNodeInput
   placeholderIds: [UUID!]
+}
+
+input UpdateLocaleInput {
+  languageId: UUID
+  code: String
+  name: String
 }
 
 input UpdateMediaInput {
@@ -476,6 +589,11 @@ input UpdateRenderingInput {
   datasourceTemplateId: UUID
   parametersTemplateId: UUID
   placeholderIds: [UUID!]
+}
+
+input UpdateSiteInput {
+  node: UpdateNodeInput
+  defaultLocaleId: UUID
 }
 
 input UpdateTemplateFieldInput {

@@ -2,18 +2,15 @@ export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
-  ID: { input: string; output: string };
-  String: { input: string; output: string };
-  Boolean: { input: boolean; output: boolean };
-  Int: { input: number; output: number };
-  Float: { input: number; output: number };
-  /** Date with time (isoformat) */
-  DateTime: { input: string; output: string };
-  /** The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf). */
-  JSON: { input: JSON; output: JSON };
-  /** Complete presentation document. */
-  PresentationJSON: { input: Presentation; output: Presentation };
-  UUID: { input: string; output: string };
+  ID: { input: string; output: string; }
+  String: { input: string; output: string; }
+  Boolean: { input: boolean; output: boolean; }
+  Int: { input: number; output: number; }
+  Float: { input: number; output: number; }
+  DateTime: { input: string; output: string; }
+  JSON: { input: JSON; output: JSON; }
+  PresentationJSON: { input: Presentation; output: Presentation; }
+  UUID: { input: string; output: string; }
 };
 
 export type CopyPlacementInput = {
@@ -29,8 +26,20 @@ export type CreateFieldTypeInput = {
   storageType: StorageType;
 };
 
+export type CreateLanguageInput = {
+  code: Scalars['String']['input'];
+  name: Scalars['String']['input'];
+  nativeName?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type CreateLayoutInput = {
   node: CreateNodeInput;
+};
+
+export type CreateLocaleInput = {
+  code: Scalars['String']['input'];
+  languageId: Scalars['UUID']['input'];
+  name: Scalars['String']['input'];
 };
 
 export type CreateMediaInput = {
@@ -68,6 +77,11 @@ export type CreateRenderingInput = {
   datasourceTemplateId?: InputMaybe<Scalars['UUID']['input']>;
   node: CreateNodeInput;
   parametersTemplateId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+export type CreateSiteInput = {
+  defaultLocaleId: Scalars['UUID']['input'];
+  node: CreateNodeInput;
 };
 
 export type CreateTemplateFieldInput = {
@@ -137,6 +151,16 @@ export type ItemInput = {
   templateId: Scalars['UUID']['input'];
 };
 
+export type Language = {
+  __typename: 'Language';
+  code: Scalars['String']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['UUID']['output'];
+  name: Scalars['String']['output'];
+  nativeName?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
 export type Layout = {
   __typename: 'Layout';
   createdAt: Scalars['DateTime']['output'];
@@ -144,6 +168,17 @@ export type Layout = {
   node: Node;
   nodeId: Scalars['UUID']['output'];
   placeholders: Array<Placeholder>;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type Locale = {
+  __typename: 'Locale';
+  code: Scalars['String']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['UUID']['output'];
+  language: Language;
+  languageId: Scalars['UUID']['output'];
+  name: Scalars['String']['output'];
   updatedAt: Scalars['DateTime']['output'];
 };
 
@@ -166,23 +201,29 @@ export type Mutation = {
   createFieldType: FieldType;
   createItem: Item;
   createItemField: ItemField;
+  createLanguage: Language;
   createLayout: Layout;
+  createLocale: Locale;
   createMedia: Media;
   createMediaUploadSignature: UploadSignature;
   createNode: Node;
   createPlaceholder: Placeholder;
   createPlacement: Placement;
   createRendering: Rendering;
+  createSite: Site;
   createTemplate: Template;
   createTemplateField: TemplateField;
   deleteFieldType: Scalars['Boolean']['output'];
   deleteItem: Scalars['Boolean']['output'];
+  deleteLanguage: Scalars['Boolean']['output'];
   deleteLayout: Scalars['Boolean']['output'];
+  deleteLocale: Scalars['Boolean']['output'];
   deleteMedia: Scalars['Boolean']['output'];
   deleteNode: Scalars['Boolean']['output'];
   deletePlaceholder: Scalars['Boolean']['output'];
   deletePlacement: Scalars['Boolean']['output'];
   deleteRendering: Scalars['Boolean']['output'];
+  deleteSite: Scalars['Boolean']['output'];
   deleteTemplate: Scalars['Boolean']['output'];
   deleteTemplateField: Scalars['Boolean']['output'];
   moveNode: Node;
@@ -191,177 +232,266 @@ export type Mutation = {
   updateFieldType?: Maybe<FieldType>;
   updateItem?: Maybe<Item>;
   updateItemField?: Maybe<ItemField>;
+  updateLanguage?: Maybe<Language>;
   updateLayout?: Maybe<Layout>;
+  updateLocale?: Maybe<Locale>;
   updateMedia: Media;
   updateMediaUploadSignature: UploadSignature;
   updateNode?: Maybe<Node>;
   updatePlaceholder?: Maybe<Placeholder>;
   updatePlacement?: Maybe<Placement>;
   updateRendering?: Maybe<Rendering>;
+  updateSite: Site;
   updateTemplate?: Maybe<Template>;
   updateTemplateField?: Maybe<TemplateField>;
 };
+
 
 export type MutationCopyNodeArgs = {
   nodeId: Scalars['UUID']['input'];
   parentId: Scalars['UUID']['input'];
 };
 
+
 export type MutationCopyPlacementArgs = {
   id: Scalars['UUID']['input'];
   input: CopyPlacementInput;
 };
 
+
 export type MutationCreateFieldTypeArgs = {
   input: CreateFieldTypeInput;
 };
+
 
 export type MutationCreateItemArgs = {
   input: ItemInput;
 };
 
+
 export type MutationCreateItemFieldArgs = {
   input: ItemFieldInput;
 };
+
+
+export type MutationCreateLanguageArgs = {
+  input: CreateLanguageInput;
+};
+
 
 export type MutationCreateLayoutArgs = {
   input: CreateLayoutInput;
 };
 
+
+export type MutationCreateLocaleArgs = {
+  input: CreateLocaleInput;
+};
+
+
 export type MutationCreateMediaArgs = {
   input: CreateMediaInput;
 };
+
 
 export type MutationCreateNodeArgs = {
   input: CreateNodeInput;
 };
 
+
 export type MutationCreatePlaceholderArgs = {
   input: CreatePlaceholderInput;
 };
+
 
 export type MutationCreatePlacementArgs = {
   input: CreatePlacementInput;
 };
 
+
 export type MutationCreateRenderingArgs = {
   input: CreateRenderingInput;
 };
+
+
+export type MutationCreateSiteArgs = {
+  input: CreateSiteInput;
+};
+
 
 export type MutationCreateTemplateArgs = {
   input: CreateNodeInput;
 };
 
+
 export type MutationCreateTemplateFieldArgs = {
   input: CreateTemplateFieldInput;
 };
+
 
 export type MutationDeleteFieldTypeArgs = {
   id: Scalars['UUID']['input'];
 };
 
+
 export type MutationDeleteItemArgs = {
   id: Scalars['UUID']['input'];
 };
+
+
+export type MutationDeleteLanguageArgs = {
+  id: Scalars['UUID']['input'];
+};
+
 
 export type MutationDeleteLayoutArgs = {
   id: Scalars['UUID']['input'];
 };
 
+
+export type MutationDeleteLocaleArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
 export type MutationDeleteMediaArgs = {
   id: Scalars['UUID']['input'];
 };
+
 
 export type MutationDeleteNodeArgs = {
   id: Scalars['UUID']['input'];
 };
 
+
 export type MutationDeletePlaceholderArgs = {
   id: Scalars['UUID']['input'];
 };
+
 
 export type MutationDeletePlacementArgs = {
   id: Scalars['UUID']['input'];
 };
 
+
 export type MutationDeleteRenderingArgs = {
   id: Scalars['UUID']['input'];
 };
+
+
+export type MutationDeleteSiteArgs = {
+  id: Scalars['UUID']['input'];
+};
+
 
 export type MutationDeleteTemplateArgs = {
   id: Scalars['UUID']['input'];
 };
 
+
 export type MutationDeleteTemplateFieldArgs = {
   id: Scalars['UUID']['input'];
 };
+
 
 export type MutationMoveNodeArgs = {
   nodeId: Scalars['UUID']['input'];
   parentId: Scalars['UUID']['input'];
 };
 
+
 export type MutationPublishArgs = {
   input: PublishItemInput;
 };
 
+
 export type MutationTemplateDesignerArgs = {
   input: TemplateDesignerInput;
 };
+
 
 export type MutationUpdateFieldTypeArgs = {
   id: Scalars['UUID']['input'];
   input: UpdateFieldTypeInput;
 };
 
+
 export type MutationUpdateItemArgs = {
   input: UpdateItemInput;
   itemNodeId: Scalars['UUID']['input'];
 };
+
 
 export type MutationUpdateItemFieldArgs = {
   id: Scalars['UUID']['input'];
   input: ItemFieldInput;
 };
 
+
+export type MutationUpdateLanguageArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateLanguageInput;
+};
+
+
 export type MutationUpdateLayoutArgs = {
   input: UpdateLayoutInput;
   layoutNodeId: Scalars['UUID']['input'];
 };
 
+
+export type MutationUpdateLocaleArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateLocaleInput;
+};
+
+
 export type MutationUpdateMediaArgs = {
   input: UpdateMediaInput;
 };
+
 
 export type MutationUpdateMediaUploadSignatureArgs = {
   id?: InputMaybe<Scalars['UUID']['input']>;
   nodeId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
+
 export type MutationUpdateNodeArgs = {
   id: Scalars['UUID']['input'];
   input: UpdateNodeInput;
 };
+
 
 export type MutationUpdatePlaceholderArgs = {
   input: UpdatePlaceholderInput;
   placeholderNodeId: Scalars['UUID']['input'];
 };
 
+
 export type MutationUpdatePlacementArgs = {
   id: Scalars['UUID']['input'];
   input: UpdatePlacementInput;
 };
+
 
 export type MutationUpdateRenderingArgs = {
   input: UpdateRenderingInput;
   renderingNodeId: Scalars['UUID']['input'];
 };
 
+
+export type MutationUpdateSiteArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateSiteInput;
+};
+
+
 export type MutationUpdateTemplateArgs = {
   id: Scalars['UUID']['input'];
   input: UpdateTemplateInput;
 };
+
 
 export type MutationUpdateTemplateFieldArgs = {
   input: UpdateTemplateFieldInput;
@@ -391,6 +521,7 @@ export type NodeType =
   | 'MEDIA'
   | 'PLACEHOLDER'
   | 'RENDERING'
+  | 'SITE'
   | 'TEMPLATE'
   | 'TEMPLATE_FIELD'
   | 'TEMPLATE_FIELD_GROUP';
@@ -427,7 +558,10 @@ export type PlacementOrder = {
   position: PlacementPosition;
 };
 
-export type PlacementPosition = 'AFTER' | 'FIRST' | 'LAST';
+export type PlacementPosition =
+  | 'AFTER'
+  | 'FIRST'
+  | 'LAST';
 
 export type Presentation = {
   __typename: 'Presentation';
@@ -513,7 +647,10 @@ export type PublishJobQueryInput = {
   sort?: InputMaybe<PublishJobSortInput>;
 };
 
-export type PublishJobSortField = 'CREATED_AT' | 'DATASOURCE' | 'STATUS';
+export type PublishJobSortField =
+  | 'CREATED_AT'
+  | 'DATASOURCE'
+  | 'STATUS';
 
 export type PublishJobSortInput = {
   descending?: Scalars['Boolean']['input'];
@@ -527,7 +664,11 @@ export type PublishJobs = {
   totalCount: Scalars['Int']['output'];
 };
 
-export type PublishStatus = 'COMPLETED' | 'FAILED' | 'QUEUED' | 'RUNNING';
+export type PublishStatus =
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'QUEUED'
+  | 'RUNNING';
 
 export type Query = {
   __typename: 'Query';
@@ -536,8 +677,12 @@ export type Query = {
   getValidDatasourceItems?: Maybe<Array<Item>>;
   item?: Maybe<Item>;
   itemField?: Maybe<ItemField>;
+  language?: Maybe<Language>;
+  languages: Array<Language>;
   layout?: Maybe<Layout>;
   layouts: Array<Layout>;
+  locale?: Maybe<Locale>;
+  locales: Array<Locale>;
   media?: Maybe<Media>;
   node?: Maybe<Node>;
   nodes: Array<Node>;
@@ -549,26 +694,39 @@ export type Query = {
   publishJobs: PublishJobs;
   rendering?: Maybe<Rendering>;
   renderings: Array<Rendering>;
+  site?: Maybe<Site>;
+  sites: Array<Site>;
   template?: Maybe<Template>;
   templateField?: Maybe<TemplateField>;
 };
+
 
 export type QueryFieldTypeArgs = {
   id: Scalars['UUID']['input'];
 };
 
+
 export type QueryGetValidDatasourceItemsArgs = {
   nodeId: Scalars['UUID']['input'];
 };
+
 
 export type QueryItemArgs = {
   nodeId?: InputMaybe<Scalars['UUID']['input']>;
   path?: InputMaybe<Scalars['String']['input']>;
 };
 
+
 export type QueryItemFieldArgs = {
   id: Scalars['UUID']['input'];
 };
+
+
+export type QueryLanguageArgs = {
+  code?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['UUID']['input']>;
+};
+
 
 export type QueryLayoutArgs = {
   id?: InputMaybe<Scalars['UUID']['input']>;
@@ -576,11 +734,19 @@ export type QueryLayoutArgs = {
   path?: InputMaybe<Scalars['String']['input']>;
 };
 
+
 export type QueryLayoutsArgs = {
   ids?: InputMaybe<Array<Scalars['UUID']['input']>>;
   nodeIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
   paths?: InputMaybe<Array<Scalars['String']['input']>>;
 };
+
+
+export type QueryLocaleArgs = {
+  code?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['UUID']['input']>;
+};
+
 
 export type QueryMediaArgs = {
   id?: InputMaybe<Scalars['UUID']['input']>;
@@ -588,15 +754,18 @@ export type QueryMediaArgs = {
   path?: InputMaybe<Scalars['String']['input']>;
 };
 
+
 export type QueryNodeArgs = {
   id?: InputMaybe<Scalars['UUID']['input']>;
   path?: InputMaybe<Scalars['String']['input']>;
 };
 
+
 export type QueryNodesArgs = {
   ids?: InputMaybe<Array<Scalars['UUID']['input']>>;
   paths?: InputMaybe<Array<Scalars['String']['input']>>;
 };
+
 
 export type QueryPlaceholderArgs = {
   id?: InputMaybe<Scalars['UUID']['input']>;
@@ -605,26 +774,32 @@ export type QueryPlaceholderArgs = {
   path?: InputMaybe<Scalars['String']['input']>;
 };
 
+
 export type QueryPlacementArgs = {
   id: Scalars['UUID']['input'];
 };
 
+
 export type QueryPlacementsOfItemArgs = {
   itemId: Scalars['UUID']['input'];
 };
+
 
 export type QueryPlacementsOfItemAndPlaceholderArgs = {
   itemId: Scalars['UUID']['input'];
   placeholderKey: Scalars['String']['input'];
 };
 
+
 export type QueryPublishJobArgs = {
   id: Scalars['UUID']['input'];
 };
 
+
 export type QueryPublishJobsArgs = {
   input: PublishJobQueryInput;
 };
+
 
 export type QueryRenderingArgs = {
   id?: InputMaybe<Scalars['UUID']['input']>;
@@ -632,17 +807,27 @@ export type QueryRenderingArgs = {
   path?: InputMaybe<Scalars['String']['input']>;
 };
 
+
 export type QueryRenderingsArgs = {
   ids?: InputMaybe<Array<Scalars['UUID']['input']>>;
   nodeIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
   paths?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
+
+export type QuerySiteArgs = {
+  id?: InputMaybe<Scalars['UUID']['input']>;
+  nodeId?: InputMaybe<Scalars['UUID']['input']>;
+  path?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type QueryTemplateArgs = {
   nodeId?: InputMaybe<Scalars['UUID']['input']>;
   path?: InputMaybe<Scalars['String']['input']>;
   templateId?: InputMaybe<Scalars['UUID']['input']>;
 };
+
 
 export type QueryTemplateFieldArgs = {
   nodeId?: InputMaybe<Scalars['UUID']['input']>;
@@ -665,7 +850,25 @@ export type Rendering = {
   updatedAt: Scalars['DateTime']['output'];
 };
 
-export type StorageType = 'BOOLEAN' | 'DATETIME' | 'FLOAT' | 'INTEGER' | 'JSON' | 'STRING' | 'UUID';
+export type Site = {
+  __typename: 'Site';
+  createdAt: Scalars['DateTime']['output'];
+  defaultLocale: Locale;
+  defaultLocaleId: Scalars['UUID']['output'];
+  id: Scalars['UUID']['output'];
+  node: Node;
+  nodeId: Scalars['UUID']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type StorageType =
+  | 'BOOLEAN'
+  | 'DATETIME'
+  | 'FLOAT'
+  | 'INTEGER'
+  | 'JSON'
+  | 'STRING'
+  | 'UUID';
 
 export type Template = {
   __typename: 'Template';
@@ -742,9 +945,21 @@ export type UpdateItemInput = {
   node?: InputMaybe<UpdateNodeInput>;
 };
 
+export type UpdateLanguageInput = {
+  code?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  nativeName?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type UpdateLayoutInput = {
   node?: InputMaybe<UpdateNodeInput>;
   placeholderIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
+};
+
+export type UpdateLocaleInput = {
+  code?: InputMaybe<Scalars['String']['input']>;
+  languageId?: InputMaybe<Scalars['UUID']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type UpdateMediaInput = {
@@ -783,6 +998,11 @@ export type UpdateRenderingInput = {
   node?: InputMaybe<UpdateNodeInput>;
   parametersTemplateId?: InputMaybe<Scalars['UUID']['input']>;
   placeholderIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
+};
+
+export type UpdateSiteInput = {
+  defaultLocaleId?: InputMaybe<Scalars['UUID']['input']>;
+  node?: InputMaybe<UpdateNodeInput>;
 };
 
 export type UpdateTemplateFieldInput = {

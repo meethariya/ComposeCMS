@@ -22,6 +22,7 @@ export type NodeType =
   | 'MEDIA'
   | 'PLACEHOLDER'
   | 'RENDERING'
+  | 'SITE'
   | 'TEMPLATE'
   | 'TEMPLATE_FIELD'
   | 'TEMPLATE_FIELD_GROUP';

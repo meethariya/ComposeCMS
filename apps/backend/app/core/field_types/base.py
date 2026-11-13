@@ -36,6 +36,7 @@ class NodeType(StrEnum):
     RENDERING = "rendering"
     PLACEHOLDER = "placeholder"
     LAYOUT = "layout"
+    SITE = "site"
 
 
 @dataclass(frozen=True)

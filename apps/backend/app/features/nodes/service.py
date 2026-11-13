@@ -6,9 +6,12 @@ from sqlalchemy.orm import selectinload
 from app.core.CopyableService import CopyableService, CopyContext
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.field_types.base import NodeType
+from app.features.language.models import Locale
+from app.features.language.repository import LocaleRepository
 from app.features.layout.models import Layout
 from app.features.placeholder.models import Placeholder
 from app.features.rendering.models import Rendering
+from app.features.site.models import Site
 from app.features.templates.models import Template, TemplateField
 
 from .graphql import CreateNodeInput, NodeTypeType, UpdateNodeInput
@@ -24,9 +27,25 @@ if TYPE_CHECKING:
 class NodeService(CopyableService):
     node_types = frozenset({NodeType.FOLDER})
 
-    def __init__(self, node_repository: NodeRepository, node_util: NodeUtil):
+    def __init__(
+        self,
+        node_repository: NodeRepository,
+        node_util: NodeUtil,
+        locale_repository: LocaleRepository,
+    ):
         self.node_repository = node_repository
         self.node_util = node_util
+        self.locale_repository = locale_repository
+
+    async def _get_default_site_locale(self) -> Locale:
+        locale = await self.locale_repository.get_by_code("en-en")
+        if locale is not None:
+            return locale
+
+        locales = await self.locale_repository.get_all()
+        if not locales:
+            raise ConflictError("No locales present.")
+        return locales[0]
 
     async def create(self, node: CreateNodeInput) -> NodeTypeType:
         """Creates a node in the content tree."""
@@ -36,8 +55,11 @@ class NodeService(CopyableService):
         node_model = await self.node_util.create_node(node_model)
 
         # create object based on node_type
-        other_obj: Template | TemplateField | Rendering | Placeholder | Layout | None = None
-        if node_model.node_type == NodeType.TEMPLATE:
+        other_obj: Template | TemplateField | Rendering | Placeholder | Layout | Site | None = None
+        if node_model.node_type == NodeType.SITE:
+            site_locale = await self._get_default_site_locale()
+            other_obj = Site(node=node_model, default_locale=site_locale)
+        elif node_model.node_type == NodeType.TEMPLATE:
             other_obj = Template(node=node_model)
         elif node_model.node_type == NodeType.TEMPLATE_FIELD:
             all_field_types = await self.node_util.get_all_field_types()

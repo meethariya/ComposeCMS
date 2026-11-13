@@ -27,6 +27,8 @@ from app.features.publisher.repository import PublishBatchRepository, PublishJob
 from app.features.publisher.service import PublishJobService
 from app.features.rendering.repository import RenderingRepository
 from app.features.rendering.service import RenderingService
+from app.features.site.repository import SiteRepository
+from app.features.site.service import SiteService
 from app.features.templates.repository import TemplateFieldRepository, TemplateRepository
 from app.features.templates.service import (
     TemplateFieldGroupService,
@@ -56,6 +58,7 @@ class ServiceFactory:
         self._publish_batch_repository = PublishBatchRepository(db)
         self._language_repository = LanguageRepository(db)
         self._locale_repository = LocaleRepository(db)
+        self._site_repository = SiteRepository(db)
 
         # Utilities
         self._node_util: NodeUtil | None = None
@@ -91,6 +94,7 @@ class ServiceFactory:
 
         self._language: LanguageService | None = None
         self._locale: LocaleService | None = None
+        self._site: SiteService | None = None
 
     # -------------------------------------------------------------------------
     # Utilities
@@ -157,6 +161,7 @@ class ServiceFactory:
             self._nodes = NodeService(
                 self._node_repo,
                 self.node_util,
+                self._locale_repository,
             )
 
         return self._nodes
@@ -265,6 +270,7 @@ class ServiceFactory:
                     self.rendering,
                     self.placeholder,
                     self.layout,
+                    self.site,
                 ),
             )
 
@@ -381,9 +387,24 @@ class ServiceFactory:
     @property
     def locale(self) -> LocaleService:
         if self._locale is None:
-            self._locale = LocaleService(self._locale_repository)
+            self._locale = LocaleService(self._locale_repository, self._language_repository)
 
         return self._locale
+
+    # -------------------------------------------------------------------------
+    # Site
+    # -------------------------------------------------------------------------
+
+    @property
+    def site(self) -> SiteService:
+        if self._site is None:
+            self._site = SiteService(
+                self._site_repository,
+                self._locale_repository,
+                self.node_util,
+            )
+
+        return self._site
 
 
 class EdgeServiceFactory:

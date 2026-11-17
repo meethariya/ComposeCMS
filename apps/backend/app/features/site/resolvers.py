@@ -53,3 +53,11 @@ class SiteMutation:
     @strawberry.mutation
     async def delete_site(self, info: Info["Context"], id: UUID) -> bool:
         return await info.context.services.site.delete(id)
+
+    @strawberry.mutation
+    async def add_locale(self, info: Info["Context"], site_id: UUID, locale_id: UUID) -> SiteType:
+        return await info.context.services.site.add_locale(site_id, locale_id)
+
+    @strawberry.mutation
+    async def remove_locale(self, info: Info["Context"], site_id: UUID, locale_id: UUID) -> None:
+        await info.context.services.site.remove_locale(site_id, locale_id)

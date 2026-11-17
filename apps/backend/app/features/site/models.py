@@ -2,6 +2,7 @@ from uuid import UUID
 
 from sqlalchemy import (
     ForeignKey,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -24,3 +25,34 @@ class Site(Base):
         ForeignKey("locales.id", ondelete="RESTRICT"), nullable=False
     )
     default_locale: Mapped[Locale] = relationship("Locale", lazy="joined")
+
+    locales: Mapped[list[Locale]] = relationship(
+        "Locale",
+        secondary=lambda: SiteLocale.__table__,
+        primaryjoin="Site.id == SiteLocale.site_id",
+        secondaryjoin="Locale.id == SiteLocale.locale_id",
+        viewonly=True,
+        order_by="SiteLocale.created_at",
+    )
+
+
+class SiteLocale(Base):
+    __tablename__ = "site_locales"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "site_id",
+            "locale_id",
+            name="uq_site_locale",
+        ),
+    )
+
+    site_id: Mapped[UUID] = mapped_column(
+        ForeignKey("sites.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    site: Mapped[Site] = relationship("Site", lazy="joined")
+
+    locale_id: Mapped[UUID] = mapped_column(
+        ForeignKey("locales.id", ondelete="CASCADE"), nullable=False
+    )
+    locale: Mapped[Locale] = relationship("Locale", lazy="joined")

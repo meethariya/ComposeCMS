@@ -1,10 +1,14 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 import strawberry
 
 from app.features.language.graphql import LocaleType
 from app.features.nodes.graphql import CreateNodeInput, NodeTypeType, UpdateNodeInput
+
+if TYPE_CHECKING:
+    from app.graphql.context import Context
 
 
 @strawberry.type(name="Site")
@@ -16,6 +20,10 @@ class SiteType:
 
     default_locale_id: UUID
     default_locale: LocaleType
+
+    @strawberry.field
+    async def locales(self, info: strawberry.Info["Context"]) -> list["LocaleType"]:
+        return await info.context.services.site.get_all_locales(self.id)
 
     created_at: datetime
     updated_at: datetime

@@ -1,13 +1,13 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.base import ExecutableOption
 
 from app.db import BaseRepository
 from app.features.nodes.models import Node
 
-from .models import Site
+from .models import Site, SiteLocale
 
 
 class SiteRepository(BaseRepository[Site]):
@@ -27,3 +27,19 @@ class SiteRepository(BaseRepository[Site]):
             stmt = stmt.options(*options)
         result = await self.db.execute(stmt)
         return result.scalars().first()
+
+
+class SiteLocaleRepository(BaseRepository[SiteLocale]):
+    def __init__(self, db: AsyncSession):
+        super().__init__(db, SiteLocale)
+
+    async def get_all_by_site(self, site_id: UUID) -> list[SiteLocale]:
+        stmt = select(self.model).where(self.model.site_id == site_id)
+        result = await self.db.execute(stmt)
+        return list(result.scalars().unique().all())
+
+    async def remove_by_site_and_locale(self, site_id: UUID, locale_id: UUID) -> None:
+        stmt = delete(self.model).where(
+            self.model.site_id == site_id, self.model.locale_id == locale_id
+        )
+        await self.db.execute(stmt)

@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, override
 from uuid import UUID
 
+from sqlalchemy.orm import selectinload
 from strawberry import UNSET
 
 from app.core.CopyableService import CopyableService, CopyContext
@@ -10,13 +11,15 @@ from app.features.nodes.mapper import create_input_to_model
 from app.features.nodes.util import NodeUtil
 
 from .mapper import site_model_to_type
-from .models import Site
+from .models import Site, SiteLocale
 
 if TYPE_CHECKING:
+    from app.features.language.graphql import LocaleType
+    from app.features.language.mapper import locale_model_to_type
     from app.features.language.repository import LocaleRepository
 
     from .graphql import CreateSiteInput, SiteType, UpdateSiteInput
-    from .repository import SiteRepository
+    from .repository import SiteLocaleRepository, SiteRepository
 
 
 class SiteService(CopyableService):
@@ -26,11 +29,13 @@ class SiteService(CopyableService):
         self,
         site_repository: "SiteRepository",
         locale_repository: "LocaleRepository",
+        site_locale_repository: "SiteLocaleRepository",
         node_util: NodeUtil,
     ):
         self.site_repository = site_repository
         self.locale_repository = locale_repository
         self.node_util = node_util
+        self.site_locale_repository = site_locale_repository
 
     async def create(self, input: "CreateSiteInput") -> "SiteType":
         locale = await self.locale_repository.get_by_id(input.default_locale_id)
@@ -104,19 +109,50 @@ class SiteService(CopyableService):
         await self.site_repository.db.commit()
         return True
 
+    async def add_locale(self, site_id: UUID, locale_id: UUID) -> "SiteType":
+        site = await self.site_repository.get_by_id(site_id)
+        if site is None:
+            raise NotFoundError("Site not found", site_id=f"{site_id}")
+
+        locale = await self.locale_repository.get_by_id(locale_id)
+        if locale is None:
+            raise NotFoundError("Locale not found", locale_id=f"{locale_id}")
+
+        site_locale = await self.site_locale_repository.create(
+            SiteLocale(site_id=site_id, locale_id=locale_id)
+        )
+
+        await self.site_locale_repository.db.commit()
+        return site_model_to_type(site_locale.site)
+
+    async def get_all_locales(self, site_id: UUID) -> list["LocaleType"]:
+        site_locales = await self.site_locale_repository.get_all_by_site(site_id)
+        return [locale_model_to_type(site_locale.locale) for site_locale in site_locales]
+
+    async def remove_locale(self, site_id: UUID, locale_id: UUID) -> None:
+        await self.site_locale_repository.remove_by_site_and_locale(site_id, locale_id)
+        await self.site_locale_repository.db.commit()
+
     @override
     async def copy(self, context: CopyContext) -> None:
         parent_node = await self.node_util.get_by_id(context.parent_node_id)
         if parent_node is None or parent_node[0].node_type != NodeType.FOLDER:
             raise ConflictError("Can copy a site inside folder only.")
 
-        site = await self.site_repository.get_by_node_id(context.original_node_id)
+        site = await self.site_repository.get_by_node_id(
+            context.original_node_id, selectinload(Site.locales)
+        )
         if site is None:
             raise NotFoundError("Site not found", field="Site")
 
         new_site = self.node_util.clone_model_instance(
             site,
-            {"id", "created_at", "updated_at", "node_id"},
+            {"id", "created_at", "updated_at", "node_id", "locales"},
         )
         new_site.node_id = context.new_node.id
-        await self.site_repository.create(new_site)
+        new_site = await self.site_repository.create(new_site)
+
+        # copy all the locales as well
+        await self.site_locale_repository.create_all(
+            [SiteLocale(site_id=new_site.id, locale_id=locale.id) for locale in site.locales]
+        )

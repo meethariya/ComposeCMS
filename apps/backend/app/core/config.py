@@ -27,6 +27,7 @@ class Settings(BaseSettings):
         populate_by_name=True,
     )
     environment: Environment = Field(default_factory=_environment_from_env_file)
+    is_seeder: bool = False
 
     database_url: PostgresDsn
     edge_database_url: PostgresDsn

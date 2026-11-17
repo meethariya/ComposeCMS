@@ -18,6 +18,7 @@ dependencies = [
     "alembic",
     "python-dotenv",
     "pydantic-settings",
+    "rich",
     "bleach",
     "cloudinary",
 ]

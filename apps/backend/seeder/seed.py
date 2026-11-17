@@ -1,515 +1,456 @@
-"""Idempotent seeder for Sitecore-like content.
+"""Project-driven backend seeder.
 
-Usage:
-    python -m apps.backend.seeder.seed
-
-This script uses the project's AsyncSessionLocal factory so it will run against the same DB as the app.
+Run from apps/backend with either:
+    python -m seeder
 """
-import sys
+
+from __future__ import annotations
+
+import argparse
 import asyncio
-from typing import Any, Optional
+import posixpath
+import sys
+from typing import Any
 
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from rich.progress import BarColumn, Progress, TaskProgressColumn, TextColumn
+from sqlalchemy import MetaData, select, text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.field_types import StorageType
-from app.db.database import AsyncSessionLocal
-from app.features.templates.models import (
-    FieldType,
-    Template,
-    TemplateField,
-    TemplateBaseTemplates,
-)
-from app.features.items.models import Item, ItemField
+from app.core import validate_node_name
+from app.core.exceptions import NotFoundError
+from app.core.field_types.base import NodeType, StorageType
+from app.db.database import AsyncSessionLocal, EdgeAsyncSessionLocal
+from app.db.edge_models import EdgeBase
+from app.db.models import Base
+from app.features.field_types.graphql import CreateFieldTypeInput
+from app.features.field_types.models import FieldType
+from app.features.items.graphql import ItemInput
+from app.features.language.graphql import CreateLanguageInput, CreateLocaleInput, LocaleType
+from app.features.language.models import Language, Locale
+from app.features.nodes.graphql import CreateNodeInput
+from app.features.nodes.models import Node
+from app.features.site.graphql import CreateSiteInput
 from app.graphql.services import ServiceFactory
-from app.features.templates.graphql import (
-    FieldTypeInput,
-    TemplateFieldInput,
-    TemplateInput,
-    TemplateType,
-)
-from app.features.items.graphql import ItemInput, ItemFieldInput, ItemType
+
+try:
+    from .cli import prompt_mode, prompt_project_name
+    from .config import build_seed_config, default_field_types, normalize_seed_name
+except ImportError:  # pragma: no cover - supports direct module execution
+    from seeder.cli import prompt_mode, prompt_project_name
+    from seeder.config import build_seed_config, default_field_types, normalize_seed_name
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
-FIELD_TYPES = [
-    {
-        "name": "single_line_text",
-        "display_name": "Single-Line Text",
-        "description": "A single line of text.",
-        "storage_type": StorageType.STRING,
-    },
-    {
-        "name": "multi_line_text",
-        "display_name": "Multi-Line Text",
-        "description": "Multiple lines of text.",
-        "storage_type": StorageType.STRING,
-    },
-    {
-        "name": "rich_text",
-        "display_name": "Rich Text",
-        "description": "Rich text with HTML content.",
-        "storage_type": StorageType.STRING,
-    },
-    {
-        "name": "checkbox",
-        "display_name": "Checkbox",
-        "description": "A boolean checkbox field.",
-        "storage_type": StorageType.BOOLEAN,
-    },
-    {
-        "name": "integer",
-        "display_name": "Integer",
-        "description": "An integer field.",
-        "storage_type": StorageType.INTEGER,
-    },
-    {
-        "name": "number",
-        "display_name": "Number",
-        "description": "A floating point number.",
-        "storage_type": StorageType.FLOAT,
-    },
-    {
-        "name": "date",
-        "display_name": "Date",
-        "description": "A date field.",
-        "storage_type": StorageType.DATETIME,
-    },
-    {
-        "name": "datetime",
-        "display_name": "DateTime",
-        "description": "A datetime field.",
-        "storage_type": StorageType.DATETIME,
-    },
-    {
-        "name": "image",
-        "display_name": "Image",
-        "description": "An image field.",
-        "storage_type": StorageType.JSON,
-    },
-    {
-        "name": "general_link",
-        "display_name": "General Link",
-        "description": "A general link field.",
-        "storage_type": StorageType.JSON,
-    },
-    {
-        "name": "file",
-        "display_name": "File",
-        "description": "A file upload field.",
-        "storage_type": StorageType.JSON,
-    },
-    {
-        "name": "droplink",
-        "display_name": "Droplink",
-        "description": "A droplink to another item.",
-        "storage_type": StorageType.UUID,
-    },
-    {
-        "name": "droptree",
-        "display_name": "Droptree",
-        "description": "A droptree to another item.",
-        "storage_type": StorageType.UUID,
-    },
-    {
-        "name": "multilist",
-        "display_name": "Multilist",
-        "description": "A multilist of linked items.",
-        "storage_type": StorageType.JSON,
-    },
-    {
-        "name": "treelist",
-        "display_name": "Treelist",
-        "description": "A treelist of linked items.",
-        "storage_type": StorageType.JSON,
-    },
-]
+NODE_KIND_TO_TYPE = {
+    "folder": NodeType.FOLDER,
+    "item": NodeType.ITEM,
+    "template": NodeType.TEMPLATE,
+    "site": NodeType.SITE,
+    "layout": NodeType.LAYOUT,
+    "rendering": NodeType.RENDERING,
+    "placeholder": NodeType.PLACEHOLDER,
+}
+
+STORAGE_TYPE_BY_NAME = {
+    "string": StorageType.STRING,
+    "boolean": StorageType.BOOLEAN,
+    "integer": StorageType.INTEGER,
+    "float": StorageType.FLOAT,
+    "datetime": StorageType.DATETIME,
+    "json": StorageType.JSON,
+    "uuid": StorageType.UUID,
+}
 
 
-async def get_field_type(session, name: str) -> Optional[FieldType]:
-    result = await session.execute(select(FieldType).where(FieldType.name == name))
-    return result.scalars().first()
+def _node_id(entity: Any) -> Any:
+    if entity is None:
+        raise ValueError("Cannot resolve node id from null entity.")
+    if hasattr(entity, "node_id"):
+        return entity.node_id
+    if hasattr(entity, "node") and entity.node is not None:
+        return entity.node.id
+    if hasattr(entity, "id"):
+        return entity.id
+    raise TypeError(f"Unsupported seeder entity: {type(entity)!r}")
 
 
-async def get_template_by_name(session, name: str) -> Optional[Template]:
-    result = await session.execute(select(Template).where(Template.name == name))
-    return result.scalars().first()
+async def get_or_create_default_locale(session, services: ServiceFactory) -> LocaleType:
+    locale = (await session.execute(select(Locale).where(Locale.code == "en-us"))).scalars().first()
+    if locale is not None:
+        return locale
 
-
-async def get_template_field(session, template_id, name: str) -> Optional[TemplateField]:
-    result = await session.execute(
-        select(TemplateField).where(TemplateField.template_id == template_id, TemplateField.name == name)
+    language = (
+        (await session.execute(select(Language).where(Language.code == "en"))).scalars().first()
     )
-    return result.scalars().first()
+    if language is None:
+        language = await services.language.create(
+            CreateLanguageInput(name="English", native_name="English", code="en")
+        )
+        await session.commit()
+
+    locale = await services.locale.create(
+        CreateLocaleInput(language_id=language.id, code="en-us", name="English (US)")
+    )
+    await session.commit()
+    return locale
 
 
-async def get_item_by_path(session, path: str) -> Optional[Item]:
-    result = await session.execute(select(Item).where(Item.path == path))
-    return result.scalars().first()
-
-
-async def ensure_field_types(factory: ServiceFactory, session) -> list[FieldTypeInput]:
-    created = []
-    for field_type in FIELD_TYPES:
-        existing = await get_field_type(session, field_type["name"])
-        if existing:
-            print(f"FieldType exists: {field_type['name']}")
+async def ensure_default_field_types(session, services: ServiceFactory) -> None:
+    for field in default_field_types():
+        existing = (
+            (await session.execute(select(FieldType).where(FieldType.name == field["name"])))
+            .scalars()
+            .first()
+        )
+        if existing is not None:
             continue
 
-        input_data = FieldTypeInput(
-            name=field_type["name"],
-            display_name=field_type["display_name"],
-            description=field_type["description"],
-            storage_type=field_type["storage_type"],
-        )
-        created_type = await factory.field_types.create(input_data)
-        print(f"Created FieldType: {created_type.name}")
-        created.append(created_type)
-
-    return created
-
-
-async def ensure_template(factory: ServiceFactory, session, name: str, display_name: str, description: Optional[str] = None) -> TemplateType:
-    existing = await get_template_by_name(session, name)
-    if existing:
-        updated = await factory.templates.update(
-            existing.id,
-            TemplateInput(name=name, display_name=display_name, description=description),
-        )
-        if updated is None:
-            raise RuntimeError(f"Failed to update template: {name}")
-        print(f"Template exists: {name}")
-        return updated
-
-    created = await factory.templates.create(
-        TemplateInput(name=name, display_name=display_name, description=description)
-    )
-    print(f"Created Template: {name}")
-    return created
-
-
-async def ensure_template_field(
-    factory: ServiceFactory,
-    session,
-    template_id,
-    field_type_name: str,
-    name: str,
-    display_name: str,
-    sort_order: int = 0,
-    default_value: Any = None,
-    source: Optional[str] = None,
-    is_required: bool = False,
-) -> Any:
-    existing = await get_template_field(session, template_id, name)
-    field_type = await get_field_type(session, field_type_name)
-    if not field_type:
-        raise RuntimeError(f"FieldType not found: {field_type_name}")
-
-    input_data = TemplateFieldInput(
-        template_id=template_id,
-        field_type_id=field_type.id,
-        name=name,
-        display_name=display_name,
-        description=None,
-        source=source,
-        default_value=default_value,
-        sort_order=sort_order,
-        is_shared=False,
-        is_unversioned=False,
-        is_required=is_required,
-        regex=None,
-        min_length=None,
-        max_length=None,
-        min_value=None,
-        max_value=None,
-    )
-
-    if existing:
-        updated = await factory.template_fields.update(existing.id, input_data)
-        if updated is None:
-            raise RuntimeError(f"Failed to update template field: {name} on template {template_id}")
-        print(f"TemplateField exists: {template_id}/{name}")
-        return updated
-
-    created = await factory.template_fields.create(input_data)
-    print(f"Created TemplateField: {template_id}/{name}")
-    return created
-
-
-async def ensure_base_template(factory: ServiceFactory, session, template_id, base_template_id):
-    result = await session.execute(
-        select(TemplateBaseTemplates).where(
-            TemplateBaseTemplates.template_id == template_id,
-            TemplateBaseTemplates.base_template_id == base_template_id,
-        )
-    )
-    existing = result.scalars().first()
-    if existing:
-        print(f"Base template already attached: {template_id} -> {base_template_id}")
-        return
-
-    success = await factory.templates.add_base_template(template_id, [base_template_id])
-    if not success:
-        raise RuntimeError(f"Unable to attach base template {base_template_id} to {template_id}")
-    print(f"Attached base template: {template_id} -> {base_template_id}")
-
-
-async def ensure_item(factory: ServiceFactory, session, name: str, display_name: str, template_id, parent_id=None, sort_order: int = 0, description: Optional[str] = None) -> ItemType:
-    if parent_id:
-        parent = await session.get(Item, parent_id)
-        if not parent:
-            raise RuntimeError(f"Parent item not found: {parent_id}")
-        path = f"{parent.path}/{name}"
-    else:
-        path = f"/{name}"
-
-    existing = await get_item_by_path(session, path)
-    if existing:
-        updated = await factory.items.update(
-            existing.id,
-            ItemInput(
-                name=existing.name,
-                display_name=display_name,
-                description=description,
-                sort_order=sort_order,
-                template_id=template_id,
-                parent_id=parent_id,
-            ),
-        )
-        if updated is None:
-            raise RuntimeError(f"Failed to update item: {path}")
-        print(f"Item exists: {path}")
-        return updated
-
-    created = await factory.items.create(
-        ItemInput(
-            name=name,
-            display_name=display_name,
-            description=description,
-            sort_order=sort_order,
-            template_id=template_id,
-            parent_id=parent_id,
-        )
-    )
-    print(f"Created Item: {path} (template_id={template_id})")
-    return created
-
-
-async def set_item_field(factory: ServiceFactory, item_id, template_field_name: str, value: Any) -> None:
-    fields = await factory.item_fields.get_by_item_id(item_id)
-    item_field = next(
-        (field for field in fields if field.template_field.name == template_field_name),
-        None,
-    )
-    if not item_field:
-        raise RuntimeError(f"Item field not found: {template_field_name} for item {item_id}")
-
-    await factory.item_fields.update(
-        item_field.id,
-        ItemFieldInput(
-            item_id=item_id,
-            template_field_id=item_field.template_field_id,
-            value=value,
-        ),
-    )
-    print(f"Updated ItemField: {item_id} / {template_field_name} = {value}")
-
-
-async def seed():
-    async with AsyncSessionLocal() as session:
-        factory = ServiceFactory(session)
-
-        await ensure_field_types(factory, session)
-
-        t_standard = await ensure_template(factory, session, "standard_template", "Standard Template")
-        t_content = await ensure_template(factory, session, "content_page", "Content Page")
-        t_home = await ensure_template(factory, session, "home", "Home")
-        t_article = await ensure_template(factory, session, "article", "Article")
-        t_product = await ensure_template(factory, session, "product", "Product")
-        t_category = await ensure_template(factory, session, "category", "Category")
-        t_author = await ensure_template(factory, session, "author", "Author")
-
-        await ensure_base_template(factory, session, t_content.id, t_standard.id)
-        await ensure_base_template(factory, session, t_home.id, t_content.id)
-        await ensure_base_template(factory, session, t_article.id, t_content.id)
-        await ensure_base_template(factory, session, t_product.id, t_content.id)
-        await ensure_base_template(factory, session, t_author.id, t_content.id)
-
-        await ensure_template_field(
-            factory,
-            session,
-            t_standard.id,
-            "single_line_text",
-            "title",
-            "Title",
-            sort_order=10,
-        )
-        await ensure_template_field(
-            factory,
-            session,
-            t_standard.id,
-            "single_line_text",
-            "navigation_title",
-            "Navigation Title",
-            sort_order=20,
-        )
-        await ensure_template_field(
-            factory,
-            session,
-            t_standard.id,
-            "single_line_text",
-            "workflow",
-            "Workflow",
-            sort_order=30,
+        await services.field_types.create(
+            CreateFieldTypeInput(
+                name=field["name"],
+                display_name=field["display_name"],
+                description=field["description"],
+                storage_type=STORAGE_TYPE_BY_NAME[field["storage_type"]],
+            )
         )
 
-        await ensure_template_field(
-            factory,
-            session,
-            t_content.id,
-            "single_line_text",
-            "seo_title",
-            "SEO Title",
-            sort_order=10,
-        )
-        await ensure_template_field(
-            factory,
-            session,
-            t_content.id,
-            "multi_line_text",
-            "seo_description",
-            "SEO Description",
-            sort_order=20,
-        )
-        await ensure_template_field(
-            factory,
-            session,
-            t_content.id,
-            "checkbox",
-            "hide_from_navigation",
-            "Hide From Navigation",
-            sort_order=30,
-        )
+    await session.commit()
 
-        await ensure_template_field(
-            factory,
-            session,
-            t_article.id,
-            "rich_text",
-            "body",
-            "Body",
-            sort_order=10,
-        )
-        await ensure_template_field(
-            factory,
-            session,
-            t_article.id,
-            "droplink",
-            "author",
-            "Author",
-            sort_order=20,
-        )
-        await ensure_template_field(
-            factory,
-            session,
-            t_article.id,
-            "date",
-            "publish_date",
-            "Publish Date",
-            sort_order=30,
-        )
-        await ensure_template_field(
-            factory,
-            session,
-            t_article.id,
-            "image",
-            "thumbnail",
-            "Thumbnail",
-            sort_order=40,
-        )
 
-        await ensure_template_field(
-            factory,
-            session,
-            t_product.id,
-            "number",
-            "price",
-            "Price",
-            sort_order=10,
-        )
-        await ensure_template_field(
-            factory,
-            session,
-            t_product.id,
-            "single_line_text",
-            "sku",
-            "SKU",
-            sort_order=20,
-        )
-        await ensure_template_field(
-            factory,
-            session,
-            t_product.id,
-            "multilist",
-            "gallery",
-            "Gallery",
-            sort_order=30,
-        )
+def build_truncate_statement(metadata: MetaData, session: AsyncSession) -> str | None:
+    identifier_preparer = session.get_bind().dialect.identifier_preparer
+    table_names = [
+        identifier_preparer.format_table(table)
+        for table in metadata.tables.values()
+        if table.name != "alembic_version"
+    ]
+    if not table_names:
+        return None
+    return f"TRUNCATE TABLE {', '.join(table_names)} RESTART IDENTITY CASCADE"
 
-        home = await ensure_item(factory, session, "home", "Home", t_home.id)
-        about = await ensure_item(factory, session, "about", "About", t_content.id, parent_id=home.id)
 
-        authors_folder = await ensure_item(factory, session, "authors", "Authors", t_content.id, parent_id=home.id)
-        author_john = await ensure_item(factory, session, "john-doe", "John Doe", t_author.id, parent_id=authors_folder.id)
-        author_jane = await ensure_item(factory, session, "jane-doe", "Jane Doe", t_author.id, parent_id=authors_folder.id)
-
-        blog = await ensure_item(factory, session, "blog", "Blog", t_content.id, parent_id=home.id)
-        a1 = await ensure_item(factory, session, "first-article", "First Article", t_article.id, parent_id=blog.id)
-        a2 = await ensure_item(factory, session, "second-article", "Second Article", t_article.id, parent_id=blog.id)
-        a3 = await ensure_item(factory, session, "third-article", "Third Article", t_article.id, parent_id=blog.id)
-
-        products = await ensure_item(factory, session, "products", "Products", t_content.id, parent_id=home.id)
-        p1 = await ensure_item(factory, session, "laptop", "Laptop", t_product.id, parent_id=products.id)
-        p2 = await ensure_item(factory, session, "keyboard", "Keyboard", t_product.id, parent_id=products.id)
-        p3 = await ensure_item(factory, session, "mouse", "Mouse", t_product.id, parent_id=products.id)
-
-        await set_item_field(factory, home.id, "title", "Welcome to our site")
-        await set_item_field(factory, about.id, "title", "About Us")
-
-        await set_item_field(factory, a1.id, "title", "Hello World")
-        await set_item_field(factory, a1.id, "body", "<p>This is the first article body.</p>")
-        await set_item_field(factory, a1.id, "author", str(author_john.id))
-        await set_item_field(factory, a1.id, "publish_date", "2026-08-01")
-        await set_item_field(factory, a1.id, "thumbnail", {
-            "image_url" : "https://fastly.picsum.photos/id/290/300/200.jpg?hmac=6wTaiPU-UNW8ZmnxHgmvWbYgKDagHVBX4zGoQLKf3ZE",
-            "image_base64" : None,
-            "alt": "landscape image",
-            "width" : None,
-            "height" : None,
-            "ratio" : 1.5,
-        })
-
-        await set_item_field(factory, p1.id, "title", "Ultra Laptop")
-        await set_item_field(factory, p1.id, "price", 1299.99)
-        await set_item_field(factory, p1.id, "sku", "LAP-001")
-        await set_item_field(factory, p1.id, "gallery", [])
-
-        await set_item_field(factory, author_john.id, "title", "John Doe")
-        await set_item_field(factory, author_jane.id, "title", "Jane Doe")
-
-        try:
+async def clear_database(
+    session_factory: async_sessionmaker[AsyncSession],
+    metadata: MetaData,
+) -> None:
+    async with session_factory() as session:
+        statement = build_truncate_statement(metadata, session)
+        if statement is not None:
+            await session.execute(text(statement))
             await session.commit()
-        except IntegrityError as exc:
-            await session.rollback()
-            raise
-
-        print("Seeding complete.")
 
 
-def main():
-    asyncio.run(seed())
+async def ensure_spec_tree(
+    services: ServiceFactory,
+    spec_list: list[Any],
+    parent_id: Any | None,
+    parent_path: str,
+    root_path: str,
+    project_name: str,
+    default_locale_id: Any,
+    template_paths: set[str] | None = None,
+) -> None:
+    if template_paths is None:
+        template_paths = set()
+
+    for spec in spec_list:
+        path = posixpath.join(parent_path, spec.name) if parent_path != "/" else "/" + spec.name
+        kind = spec.kind.lower()
+        node_parent_id = parent_id
+
+        if kind == "folder":
+            existing = await services.nodes.node_repository.get_by_path(path)
+            if existing is None:
+                created = await services.nodes.create(
+                    CreateNodeInput(
+                        name=spec.name,
+                        display_name=spec.display_name or spec.name,
+                        description=spec.description,
+                        sort_order=spec.sort_order,
+                        parent_id=node_parent_id,
+                        node_type=NODE_KIND_TO_TYPE[kind],
+                    )
+                )
+                node_parent_id = _node_id(created)
+            else:
+                node_parent_id = existing.node.id
+        elif kind == "site":
+            existing = await services.nodes.node_repository.get_by_path(path)
+            if existing is None:
+                site = await services.site.create(
+                    CreateSiteInput(
+                        node=CreateNodeInput(
+                            name=spec.name,
+                            display_name=spec.display_name or spec.name,
+                            description=spec.description,
+                            sort_order=spec.sort_order,
+                            parent_id=node_parent_id,
+                            node_type=NODE_KIND_TO_TYPE[kind],
+                        ),
+                        default_locale_id=default_locale_id,
+                    )
+                )
+                node_parent_id = site.node_id
+            else:
+                node_parent_id = existing.node.id
+        elif kind == "template":
+            try:
+                existing = await services.templates.get_by_path(path)
+            except NotFoundError:
+                existing = None
+            if existing is None:
+                created = await services.templates.create(
+                    CreateNodeInput(
+                        name=spec.name,
+                        display_name=spec.display_name or spec.name,
+                        description=spec.description,
+                        sort_order=spec.sort_order,
+                        parent_id=node_parent_id,
+                        node_type=NODE_KIND_TO_TYPE[kind],
+                    )
+                )
+                node_parent_id = created.node.id
+                template_paths.add(path)
+            else:
+                node_parent_id = existing.node.id
+                template_paths.add(path)
+        elif kind in {"rendering", "placeholder", "layout"}:
+            existing = await services.nodes.node_repository.get_by_path(path)
+            if existing is not None:
+                node_parent_id = existing.node.id
+            elif kind == "placeholder":
+                existing_placeholder = await services.placeholder.get_by_key(spec.name)
+                if existing_placeholder is not None:
+                    node_parent_id = existing_placeholder.node_id
+                    print(
+                        f"Reusing placeholder '{spec.name}' at '{existing_placeholder.node.path}'."
+                    )
+                else:
+                    created = await services.nodes.create(
+                        CreateNodeInput(
+                            name=spec.name,
+                            display_name=spec.display_name or spec.name,
+                            description=spec.description,
+                            sort_order=spec.sort_order,
+                            parent_id=node_parent_id,
+                            node_type=NODE_KIND_TO_TYPE[kind],
+                        )
+                    )
+                    node_parent_id = _node_id(created)
+            else:
+                created = await services.nodes.create(
+                    CreateNodeInput(
+                        name=spec.name,
+                        display_name=spec.display_name or spec.name,
+                        description=spec.description,
+                        sort_order=spec.sort_order,
+                        parent_id=node_parent_id,
+                        node_type=NODE_KIND_TO_TYPE[kind],
+                    )
+                )
+                node_parent_id = _node_id(created)
+        elif kind == "item":
+            if not spec.template_name:
+                raise ValueError(f"Seed item '{spec.name}' is missing a template reference.")
+            template_path = posixpath.join(
+                root_path, "templates", "features", project_name, spec.template_name
+            )
+            try:
+                template = await services.templates.get_by_path(template_path)
+                if template is None:
+                    raise ValueError(f"Template not found for item seed: {template_path}")
+            except NotFoundError as exc:
+                raise ValueError(f"Template not found for item seed: {template_path}") from exc
+
+            existing = await services.items.get_by_path(path)
+            if existing is None:
+                item = await services.items.create(
+                    ItemInput(
+                        node=CreateNodeInput(
+                            name=spec.name,
+                            display_name=spec.display_name or spec.name,
+                            description=spec.description,
+                            sort_order=spec.sort_order,
+                            parent_id=node_parent_id,
+                            node_type=NodeType.ITEM,
+                        ),
+                        template_id=template.id,
+                    )
+                )
+                node_parent_id = item.node_id
+            else:
+                node_parent_id = existing.node_id
+        else:
+            raise ValueError(f"Unsupported seed node type: {kind!r}")
+
+        if spec.children:
+            await ensure_spec_tree(
+                services,
+                spec.children,
+                node_parent_id,
+                path,
+                root_path,
+                project_name,
+                default_locale_id,
+                template_paths,
+            )
+
+
+async def seed(mode: str, project_name: str) -> None:
+    project_name = normalize_seed_name(project_name)
+    validate_node_name(project_name)
+    config = build_seed_config(project_name)
+    branches = sorted(config, key=lambda spec: spec.name != "templates")
+
+    with Progress(
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        TaskProgressColumn(),
+        transient=False,
+    ) as progress:
+        task_id = progress.add_task("Starting seeder", total=6 + len(branches))
+        progress.refresh()
+
+        if mode == "clean":
+            await clear_database(AsyncSessionLocal, Base.metadata)
+            progress.update(
+                task_id,
+                advance=1,
+                description="Authoring database cleaned",
+                refresh=True,
+            )
+            await clear_database(EdgeAsyncSessionLocal, EdgeBase.metadata)
+            progress.update(
+                task_id,
+                advance=1,
+                description="Edge database cleaned",
+                refresh=True,
+            )
+        else:
+            progress.update(
+                task_id,
+                advance=1,
+                description="Patch mode: authoring data preserved",
+                refresh=True,
+            )
+            progress.update(
+                task_id,
+                advance=1,
+                description="Patch mode: edge data preserved",
+                refresh=True,
+            )
+
+        async with AsyncSessionLocal() as session:
+            services = ServiceFactory(session)
+            root_result = await session.execute(select(Node).where(Node.parent_id.is_(None)))
+            root_node = root_result.scalar_one_or_none()
+            root_created = root_node is None and mode == "clean"
+            if root_created:
+                await services.nodes.create(
+                    CreateNodeInput(
+                        name="root",
+                        display_name="Root",
+                        parent_id=None,
+                        node_type=NodeType.FOLDER,
+                    )
+                )
+                root_result = await session.execute(select(Node).where(Node.parent_id.is_(None)))
+                root_node = root_result.scalar_one_or_none()
+            if root_node is None:
+                raise ValueError("Cannot seed because the database has no root node.")
+            progress.update(
+                task_id,
+                advance=1,
+                description="Root node created" if root_created else "Root node verified",
+                refresh=True,
+            )
+
+            await ensure_default_field_types(session, services)
+            progress.update(
+                task_id,
+                advance=1,
+                description="Field types created or verified",
+                refresh=True,
+            )
+            locale = await get_or_create_default_locale(session, services)
+            progress.update(
+                task_id,
+                advance=1,
+                description="Default language and locale created or verified",
+                refresh=True,
+            )
+
+            section_messages = {
+                "templates": "Templates created or verified",
+                "content": "Content, site, and items created or verified",
+                "layout": "Layouts, renderings, and placeholders created or verified",
+                "media-library": "Media library created or verified",
+                "system": "System settings created or verified",
+            }
+            for branch in branches:
+                await ensure_spec_tree(
+                    services,
+                    [branch],
+                    parent_id=root_node.id,
+                    parent_path=root_node.path,
+                    root_path=root_node.path,
+                    project_name=project_name,
+                    default_locale_id=locale.id,
+                )
+                progress.update(
+                    task_id,
+                    advance=1,
+                    description=section_messages.get(
+                        branch.name, f"{branch.display_name or branch.name} section created"
+                    ),
+                    refresh=True,
+                )
+
+            await session.commit()
+        progress.update(
+            task_id,
+            advance=1,
+            description=f"Seeding complete for '{project_name}'",
+            refresh=True,
+        )
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Seed ComposeCMS project data.")
+    parser.add_argument("--project", dest="project_name", help="Project name to seed.")
+    parser.add_argument(
+        "--mode",
+        choices=["clean", "patch"],
+        help="clean removes the project and recreates it; patch leaves existing nodes in place.",
+    )
+    parser.add_argument(
+        "--no-prompt",
+        action="store_true",
+        help="Do not prompt when project or mode are provided through flags.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+
+    project_name = args.project_name
+    mode = args.mode
+
+    if not project_name and not args.no_prompt:
+        project_name = prompt_project_name()
+    elif not project_name:
+        raise SystemExit("A project name is required when --no-prompt is used.")
+
+    if not mode and not args.no_prompt:
+        mode = prompt_mode()
+    elif not mode:
+        raise SystemExit("A seeding mode is required when --no-prompt is used.")
+
+    asyncio.run(seed(mode, project_name))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -1,7 +1,5 @@
-"""Seeder package for ComposeCMS backend.
+"""Project-driven backend seeder.
 
-Run the seeder with:
-    python -m apps.backend.seeder.seed
-
-It uses the application's AsyncSession factory so it respects the same database URL and settings.
+Run from apps/backend with either:
+    python -m seeder
 """

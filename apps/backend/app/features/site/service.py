@@ -46,6 +46,10 @@ class SiteService(CopyableService):
         node_model.node_type = NodeType.SITE
         node = await self.node_util.create_node(node_model)
 
+        existing_parent_site = await self.node_util.get_ancestor_site(node.id)
+        if existing_parent_site is not None:
+            raise ValidationError("A site cannot be created under another site.")
+
         site = await self.site_repository.create(
             Site(
                 node=node,
@@ -117,6 +121,12 @@ class SiteService(CopyableService):
         locale = await self.locale_repository.get_by_id(locale_id)
         if locale is None:
             raise NotFoundError("Locale not found", locale_id=f"{locale_id}")
+
+        existing_record = await self.site_locale_repository.get_by_site_and_locale(
+            site_id, locale_id
+        )
+        if existing_record is not None:
+            raise ConflictError("This locale is already present for the given site.")
 
         site_locale = await self.site_locale_repository.create(
             SiteLocale(site_id=site_id, locale_id=locale_id)

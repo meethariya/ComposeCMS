@@ -228,6 +228,8 @@ type Mutation {
   createSite(input: CreateSiteInput!): Site!
   updateSite(id: UUID!, input: UpdateSiteInput!): Site!
   deleteSite(id: UUID!): Boolean!
+  addLocale(siteId: UUID!, localeId: UUID!): Site!
+  removeLocale(siteId: UUID!, localeId: UUID!): Void
 }
 
 type Node {
@@ -450,6 +452,7 @@ type Site {
   defaultLocale: Locale!
   createdAt: DateTime!
   updatedAt: DateTime!
+  locales: [Locale!]!
 }
 
 enum StorageType {
@@ -625,3 +628,6 @@ type UploadSignature {
   cloudName: String!
   folder: String!
 }
+
+"""Represents NULL values"""
+scalar Void

@@ -27,7 +27,7 @@ from app.features.publisher.repository import PublishBatchRepository, PublishJob
 from app.features.publisher.service import PublishJobService
 from app.features.rendering.repository import RenderingRepository
 from app.features.rendering.service import RenderingService
-from app.features.site.repository import SiteRepository
+from app.features.site.repository import SiteLocaleRepository, SiteRepository
 from app.features.site.service import SiteService
 from app.features.templates.repository import TemplateFieldRepository, TemplateRepository
 from app.features.templates.service import (
@@ -59,6 +59,7 @@ class ServiceFactory:
         self._language_repository = LanguageRepository(db)
         self._locale_repository = LocaleRepository(db)
         self._site_repository = SiteRepository(db)
+        self._site_locale_repository = SiteLocaleRepository(db)
 
         # Utilities
         self._node_util: NodeUtil | None = None
@@ -401,6 +402,7 @@ class ServiceFactory:
             self._site = SiteService(
                 self._site_repository,
                 self._locale_repository,
+                self._site_locale_repository,
                 self.node_util,
             )
 

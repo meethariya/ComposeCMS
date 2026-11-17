@@ -38,6 +38,13 @@ class SiteLocaleRepository(BaseRepository[SiteLocale]):
         result = await self.db.execute(stmt)
         return list(result.scalars().unique().all())
 
+    async def get_by_site_and_locale(self, site_id: UUID, locale_id: UUID) -> SiteLocale | None:
+        stmt = select(self.model).where(
+            self.model.site_id == site_id, self.model.locale_id == locale_id
+        )
+        result = await self.db.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def remove_by_site_and_locale(self, site_id: UUID, locale_id: UUID) -> None:
         stmt = delete(self.model).where(
             self.model.site_id == site_id, self.model.locale_id == locale_id

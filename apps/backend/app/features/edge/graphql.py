@@ -11,7 +11,10 @@ from strawberry.scalars import JSON
 from .pydantic_models import (
     ItemDatasourceModel,
     ItemFieldModel,
+    PageLanguageModel,
+    PageLocaleModel,
     PageRouteModel,
+    PageSiteModel,
     PageTemplateModel,
 )
 
@@ -36,6 +39,21 @@ class ItemDatasource:
     published_at: datetime
 
 
+@strawberry.experimental.pydantic.type(PageLanguageModel, all_fields=True)
+class PageLanguage:
+    pass
+
+
+@strawberry.experimental.pydantic.type(PageLocaleModel, all_fields=True)
+class PageLocale:
+    pass
+
+
+@strawberry.experimental.pydantic.type(PageSiteModel, all_fields=True)
+class PageSite:
+    pass
+
+
 @strawberry.type
 class PageContext:
     id: UUID
@@ -48,6 +66,8 @@ class PageContext:
     layoutName: str
 
     fields: list[ItemField]
+
+    site: PageSite
 
 
 @strawberry.type

@@ -33,6 +33,29 @@ class PageTemplateModel(BaseModel):
     path: str
 
 
+class PageLanguageModel(BaseModel):
+    name: str
+    native_name: str | None
+    code: str
+
+
+class PageLocaleModel(BaseModel):
+    language: PageLanguageModel
+    code: str
+    name: str
+
+
+class PageSiteModel(BaseModel):
+    id: UUID
+
+    node_id: UUID
+    name: str
+    display_name: str
+    description: str | None
+
+    default_locale: PageLocaleModel
+
+
 class PageContextModel(BaseModel):
     id: UUID
     name: str
@@ -42,6 +65,8 @@ class PageContextModel(BaseModel):
     template: PageTemplateModel
 
     layout_name: str
+
+    site: PageSiteModel
 
 
 class PageRouteModel(BaseModel):

@@ -1,13 +1,15 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import exists, select
+from sqlalchemy import CTE, exists, select
 from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 from sqlalchemy.sql.base import ExecutableOption
 
+from app.core.field_types.base import NodeType
 from app.db.repository import BaseRepository
+from app.features.site.models import Site
 
 from .models import Node
 
@@ -16,6 +18,31 @@ from .models import Node
 class NodeQueryResult:
     node: Node
     has_children: bool
+
+
+async def _site_tree(node_id: UUID) -> CTE:
+    site_tree = (
+        select(
+            Node.id.label("node_id"),
+            Node.parent_id.label("parent_id"),
+            Node.node_type.label("node_type"),
+        )
+        .where(Node.id == select(Node.parent_id).where(Node.id == node_id).scalar_subquery())
+        .cte("site_tree", recursive=True)
+    )
+
+    site_tree = site_tree.union_all(
+        select(
+            Node.id,
+            Node.parent_id,
+            Node.node_type,
+        ).join(
+            site_tree,
+            Node.id == site_tree.c.parent_id,
+        )
+    )
+
+    return site_tree
 
 
 class NodeRepository(BaseRepository[Node]):
@@ -156,3 +183,15 @@ class NodeRepository(BaseRepository[Node]):
     async def delete_all(self, nodes: list[Node]) -> None:
         for node in nodes:
             await self.db.delete(node)
+
+    async def get_ancestor_site(self, node_id: UUID) -> Site | None:
+        site_tree = await _site_tree(node_id)
+
+        stmt = (
+            select(Site)
+            .join(site_tree, Site.node_id == site_tree.c.node_id)
+            .where(site_tree.c.node_type == NodeType.SITE)
+            .limit(1)
+        )
+
+        return await self.db.scalar(stmt)

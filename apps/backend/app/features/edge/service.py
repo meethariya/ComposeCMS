@@ -9,6 +9,7 @@ from .graphql import (
     PageContext,
     PagePlaceholder,
     PageRoute,
+    PageSite,
     PageTemplate,
 )
 from .models import PublishedItem, PublishedPage
@@ -115,6 +116,7 @@ class PublishedPageService:
                 fields=[ItemField.from_pydantic(field) for field in current_page_item.fields]
                 if current_page_item and current_page_item.fields
                 else [],
+                site=PageSite.from_pydantic(page_model.presentation.context.site),
             ),
             publishedAt=page_model.published_at,
             placeholders=[

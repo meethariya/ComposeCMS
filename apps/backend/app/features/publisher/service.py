@@ -19,9 +19,12 @@ from app.features.edge.pydantic_models import (
     ComponentModel,
     ItemFieldModel,
     PageContextModel,
+    PageLanguageModel,
+    PageLocaleModel,
     PageModel,
     PagePlaceholderModel,
     PageRouteModel,
+    PageSiteModel,
     PageTemplateModel,
 )
 from app.features.edge.service import PublishedPageService
@@ -426,6 +429,12 @@ class PublishJobService:
     ) -> tuple["PageModel", set[UUID]]:
         placeholders, datasource_ids = await self._build_placeholders(item.id, layout.placeholders)
 
+        site = await self.node_util.get_ancestor_site(item.node_id)
+        if site is None:
+            raise ValidationError(
+                "The above Page is not part of a Site. Move it under a site before publishing"
+            )
+
         page = PageModel(
             context=PageContextModel(
                 id=item.id,
@@ -438,6 +447,22 @@ class PublishJobService:
                     name=item.template.node.name,
                     display_name=item.template.node.display_name,
                     path=item.template.node.path,
+                ),
+                site=PageSiteModel(
+                    id=site.id,
+                    node_id=site.node_id,
+                    name=site.node.name,
+                    display_name=site.node.display_name,
+                    description=site.node.description,
+                    default_locale=PageLocaleModel(
+                        name=site.default_locale.name,
+                        code=site.default_locale.code,
+                        language=PageLanguageModel(
+                            code=site.default_locale.language.code,
+                            name=site.default_locale.language.name,
+                            native_name=site.default_locale.language.native_name,
+                        ),
+                    ),
                 ),
             ),
             route=PageRouteModel(path=item.node.path),

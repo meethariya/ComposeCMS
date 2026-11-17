@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from app.features.media.repository import MediaRepository
     from app.features.placeholder.repository import PlaceholderRepository
     from app.features.rendering.repository import RenderingRepository
+    from app.features.site.models import Site
 
 T = TypeVar("T")
 
@@ -290,3 +291,6 @@ class NodeUtil:
         validate_node_name(key)
         if not await self.placeholder_repository.is_key_available(key):
             raise ConflictError(f"{key} is already taken, please use unique key")
+
+    async def get_ancestor_site(self, item_node_id: UUID) -> Site | None:
+        return await self.node_repository.get_ancestor_site(item_node_id)

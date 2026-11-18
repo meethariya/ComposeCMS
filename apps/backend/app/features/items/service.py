@@ -157,6 +157,23 @@ class ItemService(CopyableService):
 
         return item_to_schema(item, has_children)
 
+    async def assign_template(self, item_node_id: UUID, template_id: UUID) -> ItemType:
+        """Assigns an existing template to an item without changing its node."""
+        item = await self.item_repository.get_by_node_id(item_node_id)
+        if item is None:
+            raise NotFoundError("Item not found", field="Item")
+
+        template = await self.template_util.template_repository.get_by_id(template_id)
+        if template is None:
+            raise NotFoundError("Template not found", field="Template")
+
+        if item.template_id != template.id:
+            item.template_id = template.id
+            item = await self.item_repository.update(item)
+            await self.item_repository.db.commit()
+
+        return item_to_schema(item, False)
+
     async def get_by_template_id(self, template_id: UUID) -> list["ItemType"]:
         """Get all items of a template."""
         return [

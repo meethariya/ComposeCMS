@@ -266,9 +266,9 @@ def build_seed_config(project_name: str) -> list[SeedNodeSpec]:
                     ],
                 ),
                 SeedNodeSpec(
-                    name="features",
+                    name="project",
                     kind="folder",
-                    display_name="Features",
+                    display_name="Project",
                     children=[
                         SeedNodeSpec(
                             name=project_name,

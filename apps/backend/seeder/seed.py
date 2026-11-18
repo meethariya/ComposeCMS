@@ -27,9 +27,15 @@ from app.features.field_types.models import FieldType
 from app.features.items.graphql import ItemInput
 from app.features.language.graphql import CreateLanguageInput, CreateLocaleInput, LocaleType
 from app.features.language.models import Language, Locale
+from app.features.layout.graphql import UpdateLayoutInput
 from app.features.nodes.graphql import CreateNodeInput
 from app.features.nodes.models import Node
 from app.features.site.graphql import CreateSiteInput
+from app.features.templates.graphql import (
+    CreateTemplateFieldInput,
+    UpdateTemplateFieldInput,
+    UpdateTemplateInput,
+)
 from app.graphql.services import ServiceFactory
 
 try:
@@ -61,6 +67,85 @@ STORAGE_TYPE_BY_NAME = {
     "json": StorageType.JSON,
     "uuid": StorageType.UUID,
 }
+
+
+def template_field_definitions(
+    project_name: str,
+) -> dict[str, list[tuple[str, list[tuple[str, str]]]]]:
+    """Field groups and field types for the templates owned by this seeder."""
+    return {
+        "system/standard-template": [
+            ("Metadata", [("Title", "single_line_text"), ("Description", "multi_line_text")])
+        ],
+        "system/page": [
+            (
+                "Metadata",
+                [
+                    ("Title", "single_line_text"),
+                    ("Description", "multi_line_text"),
+                    ("Keywords", "single_line_text"),
+                ],
+            )
+        ],
+        "feature/image/image": [("Image", [("Image", "image"), ("Alt Text", "single_line_text")])],
+        "feature/title/title": [
+            ("Content", [("Text", "single_line_text"), ("Level", "single_line_text")])
+        ],
+        "feature/rich-text/rich-text": [("Content", [("Text", "rich_text")])],
+        "feature/background-container/background-container": [
+            ("Styling", [("Background Color", "single_line_text"), ("Padding", "number")])
+        ],
+        "feature/media-text/media-text": [
+            (
+                "Content",
+                [("Title", "single_line_text"), ("Description", "multi_line_text")],
+            ),
+            ("Media", [("Image", "image"), ("Image Position", "single_line_text")]),
+        ],
+        "feature/column-control/column-control": [
+            ("Configuration", [("Columns", "integer"), ("Column Gap", "number")])
+        ],
+        f"project/{project_name}/page": [
+            (
+                "Content",
+                [("Title", "single_line_text"), ("Body", "rich_text")],
+            ),
+            ("Metadata", [("Description", "multi_line_text"), ("Keywords", "single_line_text")]),
+        ],
+        f"project/{project_name}/home": [
+            (
+                "Hero",
+                [
+                    ("Title", "single_line_text"),
+                    ("Subtitle", "single_line_text"),
+                    ("Hero Image", "image"),
+                ],
+            ),
+            ("Content", [("Body", "rich_text")]),
+        ],
+        f"project/{project_name}/article": [
+            (
+                "Content",
+                [
+                    ("Title", "single_line_text"),
+                    ("Body", "rich_text"),
+                    ("Featured Image", "image"),
+                ],
+            ),
+            ("Metadata", [("Published Date", "date"), ("Summary", "multi_line_text")]),
+        ],
+        f"project/{project_name}/author": [
+            (
+                "Profile",
+                [
+                    ("Name", "single_line_text"),
+                    ("Bio", "multi_line_text"),
+                    ("Portrait", "image"),
+                ],
+            ),
+            ("Metadata", [("Email", "single_line_text")]),
+        ],
+    }
 
 
 def _node_id(entity: Any) -> Any:
@@ -254,7 +339,7 @@ async def ensure_spec_tree(
             if not spec.template_name:
                 raise ValueError(f"Seed item '{spec.name}' is missing a template reference.")
             template_path = posixpath.join(
-                root_path, "templates", "features", project_name, spec.template_name
+                root_path, "templates", "project", project_name, spec.template_name
             )
             try:
                 template = await services.templates.get_by_path(template_path)
@@ -280,6 +365,7 @@ async def ensure_spec_tree(
                 )
                 node_parent_id = item.node_id
             else:
+                await services.items.assign_template(existing.node_id, template.id)
                 node_parent_id = existing.node_id
         else:
             raise ValueError(f"Unsupported seed node type: {kind!r}")
@@ -295,6 +381,143 @@ async def ensure_spec_tree(
                 default_locale_id,
                 template_paths,
             )
+
+
+async def ensure_template_fields(
+    services: ServiceFactory,
+    session: AsyncSession,
+    root_path: str,
+    project_name: str,
+) -> None:
+    field_type_rows = (await session.execute(select(FieldType))).scalars().all()
+    field_type_ids = {field_type.name: field_type.id for field_type in field_type_rows}
+
+    for template_suffix, groups in template_field_definitions(project_name).items():
+        template_path = posixpath.join(root_path, "templates", template_suffix)
+        try:
+            template = await services.templates.get_by_path(template_path)
+        except NotFoundError as exc:
+            raise ValueError(f"Template not found for field seed: {template_path}") from exc
+        if template is None:
+            raise ValueError(f"Template not found for field seed: {template_path}")
+
+        for group_index, (group_name, fields) in enumerate(groups):
+            group_slug = normalize_seed_name(group_name)
+            group_path = posixpath.join(template_path, group_slug)
+            group_node = await services.nodes.get_by_path(group_path)
+            if group_node is None:
+                group_node = await services.nodes.create(
+                    CreateNodeInput(
+                        name=group_slug,
+                        display_name=group_name,
+                        parent_id=template.node.id,
+                        node_type=NodeType.TEMPLATE_FIELD_GROUP,
+                        sort_order=group_index,
+                    )
+                )
+            elif group_node.node_type != NodeType.TEMPLATE_FIELD_GROUP:
+                raise ValueError(f"Expected a template field group at '{group_path}'.")
+
+            for field_index, (field_label, field_type_name) in enumerate(fields):
+                field_type_id = field_type_ids.get(field_type_name)
+                if field_type_id is None:
+                    raise ValueError(f"Required field type '{field_type_name}' is missing.")
+
+                field_slug = normalize_seed_name(field_label)
+                field_path = posixpath.join(group_path, field_slug)
+                try:
+                    existing_field = await services.template_fields.get_by_path(field_path)
+                except NotFoundError:
+                    existing_field = None
+
+                if existing_field is None:
+                    await services.template_fields.create(
+                        CreateTemplateFieldInput(
+                            field_type_id=field_type_id,
+                            node=CreateNodeInput(
+                                name=field_slug,
+                                display_name=field_label,
+                                parent_id=group_node.id,
+                                node_type=NodeType.TEMPLATE_FIELD,
+                                sort_order=field_index,
+                            ),
+                            is_shared=False,
+                            is_unversioned=False,
+                            is_required=False,
+                        )
+                    )
+                elif existing_field.field_type.id != field_type_id:
+                    await services.template_fields.update(
+                        UpdateTemplateFieldInput(
+                            id=existing_field.id,
+                            field_type_id=field_type_id,
+                        )
+                    )
+
+
+async def ensure_default_layout_configuration(services: ServiceFactory, root_path: str) -> None:
+    layout_path = posixpath.join(root_path, "layout", "layouts", "system", "default-layout")
+    layout = await services.layout.get_by_path(layout_path)
+    if layout is None:
+        raise ValueError(f"Default Layout not found at '{layout_path}'.")
+
+    placeholder_keys = ("headless-header", "headless-main", "headless-footer")
+    placeholders = []
+    for key in placeholder_keys:
+        placeholder = await services.placeholder.get_by_key(key)
+        if placeholder is None:
+            raise ValueError(f"System placeholder '{key}' is missing.")
+        placeholders.append(placeholder)
+
+    ordered_ids = [placeholder.id for placeholder in placeholders]
+    current_ids = [placeholder.id for placeholder in layout.placeholders]
+    if current_ids != ordered_ids:
+        await services.layout.update(
+            layout.node_id,
+            UpdateLayoutInput(placeholder_ids=ordered_ids),
+        )
+
+    template_path = posixpath.join(root_path, "templates", "system", "page")
+    template = await services.templates.get_by_path(template_path)
+    if template is None:
+        raise ValueError(f"System Page template not found at '{template_path}'.")
+    if template.layout_id != layout.id:
+        await services.templates.update(
+            template.id,
+            UpdateTemplateInput(layout_id=layout.id),
+        )
+
+
+async def remove_obsolete_project_templates(
+    services: ServiceFactory, root_path: str, project_name: str
+) -> None:
+    legacy_project_path = posixpath.join(root_path, "templates", "features", project_name)
+    legacy_project = await services.nodes.get_by_path(legacy_project_path)
+    if legacy_project is None:
+        return
+
+    for template_name in ("home", "page", "article", "author"):
+        template_path = posixpath.join(legacy_project_path, template_name)
+        try:
+            template = await services.templates.get_by_path(template_path)
+        except NotFoundError:
+            continue
+        if template is None:
+            continue
+
+        # Keep any legacy template still used by items outside the seeded sample tree.
+        if await services.items.get_by_template_id(template.id):
+            continue
+        await services.nodes.delete(template.node.id)
+
+    legacy_project = await services.nodes.get_by_path(legacy_project_path)
+    if legacy_project is not None and not await services.nodes.get_children(legacy_project.id):
+        await services.nodes.delete(legacy_project.id)
+
+    legacy_features_path = posixpath.join(root_path, "templates", "features")
+    legacy_features = await services.nodes.get_by_path(legacy_features_path)
+    if legacy_features is not None and not await services.nodes.get_children(legacy_features.id):
+        await services.nodes.delete(legacy_features.id)
 
 
 async def seed(mode: str, project_name: str) -> None:
@@ -406,6 +629,10 @@ async def seed(mode: str, project_name: str) -> None:
                     ),
                     refresh=True,
                 )
+
+            await ensure_default_layout_configuration(services, root_node.path)
+            await ensure_template_fields(services, session, root_node.path, project_name)
+            await remove_obsolete_project_templates(services, root_node.path, project_name)
 
             await session.commit()
         progress.update(

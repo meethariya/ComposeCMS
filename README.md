@@ -161,6 +161,9 @@ From the repository root, create/activate the project's Python virtual environme
 Typical development commands, run from `apps/backend/`:
 
 ```bash
+# Run the seeder
+python -m seeder
+
 # Start the API (use the project's configured environment)
 uvicorn app.main:app --reload
 

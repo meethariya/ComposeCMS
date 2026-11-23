@@ -1,530 +1,936 @@
-"""Project-driven backend seeder.
-
-Run from apps/backend with either:
-    python -m seeder
-"""
-
-from __future__ import annotations
-
-import argparse
 import asyncio
 import posixpath
 import sys
-from typing import Any
+from typing import Literal
 
-from rich.progress import BarColumn, Progress, TaskProgressColumn, TextColumn
-from sqlalchemy import MetaData, select, text
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from rich.progress import BarColumn, Progress, TaskID, TaskProgressColumn, TextColumn
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import validate_node_name
 from app.core.exceptions import NotFoundError
-from app.core.field_types.base import NodeType, StorageType
-from app.db.database import AsyncSessionLocal, EdgeAsyncSessionLocal
+from app.core.field_types.base import NodeType
 from app.db.edge_models import EdgeBase
 from app.db.models import Base
 from app.features.field_types.graphql import CreateFieldTypeInput
 from app.features.field_types.models import FieldType
-from app.features.items.graphql import ItemInput
-from app.features.language.graphql import CreateLanguageInput, CreateLocaleInput, LocaleType
+from app.features.language.graphql import CreateLanguageInput, CreateLocaleInput
 from app.features.language.models import Language, Locale
-from app.features.layout.graphql import UpdateLayoutInput
-from app.features.nodes.graphql import CreateNodeInput
+from app.features.layout.graphql import CreateLayoutInput, LayoutType, UpdateLayoutInput
+from app.features.nodes.graphql import CreateNodeInput, NodeTypeType
 from app.features.nodes.models import Node
+from app.features.placeholder.graphql import CreatePlaceholderInput, PlaceholderType
+from app.features.rendering.graphql import CreateRenderingInput, UpdateRenderingInput
 from app.features.site.graphql import CreateSiteInput
 from app.features.templates.graphql import (
-    CreateTemplateFieldInput,
-    UpdateTemplateFieldInput,
+    TemplateDesignerFieldInput,
+    TemplateDesignerGroupInput,
+    TemplateDesignerInput,
+    TemplateType,
     UpdateTemplateInput,
 )
 from app.graphql.services import ServiceFactory
 
-try:
-    from .cli import prompt_mode, prompt_project_name
-    from .config import build_seed_config, default_field_types, normalize_seed_name
-except ImportError:  # pragma: no cover - supports direct module execution
-    from seeder.cli import prompt_mode, prompt_project_name
-    from seeder.config import build_seed_config, default_field_types, normalize_seed_name
+from .config import create_db_session
+from .util import (
+    DEFAULT_FIELD_TYPES,
+    EXCLUDED_TABLES,
+    STORAGE_TYPE_BY_NAME,
+    normalize_seed_name,
+    rendering_definitions,
+    template_field_definitions,
+)
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
-NODE_KIND_TO_TYPE = {
-    "folder": NodeType.FOLDER,
-    "item": NodeType.ITEM,
-    "template": NodeType.TEMPLATE,
-    "site": NodeType.SITE,
-    "layout": NodeType.LAYOUT,
-    "rendering": NodeType.RENDERING,
-    "placeholder": NodeType.PLACEHOLDER,
-}
 
-STORAGE_TYPE_BY_NAME = {
-    "string": StorageType.STRING,
-    "boolean": StorageType.BOOLEAN,
-    "integer": StorageType.INTEGER,
-    "float": StorageType.FLOAT,
-    "datetime": StorageType.DATETIME,
-    "json": StorageType.JSON,
-    "uuid": StorageType.UUID,
-}
-
-
-def template_field_definitions(
+async def ensure_site(
+    db: AsyncSession,
+    services: ServiceFactory,
+    progress: Progress,
+    task_id: TaskID,
     project_name: str,
-) -> dict[str, list[tuple[str, list[tuple[str, str]]]]]:
-    """Field groups and field types for the templates owned by this seeder."""
-    return {
-        "system/standard-template": [
-            ("Metadata", [("Title", "single_line_text"), ("Description", "multi_line_text")])
-        ],
-        "system/page": [
-            (
-                "Metadata",
-                [
-                    ("Title", "single_line_text"),
-                    ("Description", "multi_line_text"),
-                    ("Keywords", "single_line_text"),
-                ],
-            )
-        ],
-        "feature/image/image": [("Image", [("Image", "image"), ("Alt Text", "single_line_text")])],
-        "feature/title/title": [
-            ("Content", [("Text", "single_line_text"), ("Level", "single_line_text")])
-        ],
-        "feature/rich-text/rich-text": [("Content", [("Text", "rich_text")])],
-        "feature/background-container/background-container": [
-            ("Styling", [("Background Color", "single_line_text"), ("Padding", "number")])
-        ],
-        "feature/media-text/media-text": [
-            (
-                "Content",
-                [("Title", "single_line_text"), ("Description", "multi_line_text")],
-            ),
-            ("Media", [("Image", "image"), ("Image Position", "single_line_text")]),
-        ],
-        "feature/column-control/column-control": [
-            ("Configuration", [("Columns", "integer"), ("Column Gap", "number")])
-        ],
-        f"project/{project_name}/page": [
-            (
-                "Content",
-                [("Title", "single_line_text"), ("Body", "rich_text")],
-            ),
-            ("Metadata", [("Description", "multi_line_text"), ("Keywords", "single_line_text")]),
-        ],
-        f"project/{project_name}/home": [
-            (
-                "Hero",
-                [
-                    ("Title", "single_line_text"),
-                    ("Subtitle", "single_line_text"),
-                    ("Hero Image", "image"),
-                ],
-            ),
-            ("Content", [("Body", "rich_text")]),
-        ],
-        f"project/{project_name}/article": [
-            (
-                "Content",
-                [
-                    ("Title", "single_line_text"),
-                    ("Body", "rich_text"),
-                    ("Featured Image", "image"),
-                ],
-            ),
-            ("Metadata", [("Published Date", "date"), ("Summary", "multi_line_text")]),
-        ],
-        f"project/{project_name}/author": [
-            (
-                "Profile",
-                [
-                    ("Name", "single_line_text"),
-                    ("Bio", "multi_line_text"),
-                    ("Portrait", "image"),
-                ],
-            ),
-            ("Metadata", [("Email", "single_line_text")]),
-        ],
-    }
+) -> None:
+    try:
+        collection_folder = await services.nodes.get_by_path(
+            posixpath.join("root", "content", "collections")
+        )
+    except NotFoundError:
+        collection_folder = None
 
+    if collection_folder is None:
+        raise ValueError("Collection folder not found")
 
-def _node_id(entity: Any) -> Any:
-    if entity is None:
-        raise ValueError("Cannot resolve node id from null entity.")
-    if hasattr(entity, "node_id"):
-        return entity.node_id
-    if hasattr(entity, "node") and entity.node is not None:
-        return entity.node.id
-    if hasattr(entity, "id"):
-        return entity.id
-    raise TypeError(f"Unsupported seeder entity: {type(entity)!r}")
+    try:
+        en_us_locale = await services.locale.get_by_code("en-us")
+    except NotFoundError:
+        en_us_locale = None
 
+    if en_us_locale is None:
+        raise ValueError("Default locale not found")
 
-async def get_or_create_default_locale(session, services: ServiceFactory) -> LocaleType:
-    locale = (await session.execute(select(Locale).where(Locale.code == "en-us"))).scalars().first()
-    if locale is not None:
-        return locale
-
-    language = (
-        (await session.execute(select(Language).where(Language.code == "en"))).scalars().first()
+    await services.site.create(
+        CreateSiteInput(
+            node=CreateNodeInput(
+                name=project_name,
+                display_name=project_name,
+                description=f"Site for {project_name}. Contains all pages under this.",
+                node_type=NodeType.SITE,
+                parent_id=collection_folder.id,
+                sort_order=0,
+            ),
+            default_locale_id=en_us_locale.id,
+        )
     )
+
+    await db.commit()
+
+    progress.update(
+        task_id,
+        advance=1,
+        description="Site created",
+        refresh=True,
+    )
+
+
+async def assign_layout_to_template(
+    db: AsyncSession,
+    services: ServiceFactory,
+    progress: Progress,
+    task_id: TaskID,
+    layout: LayoutType,
+) -> None:
+    try:
+        template = await services.templates.get_by_path(
+            posixpath.join("root", "templates", "system", "page")
+        )
+    except NotFoundError:
+        template = None
+
+    if template is None:
+        raise ValueError("Page template not found")
+
+    await services.templates.update(template.id, UpdateTemplateInput(layout_id=layout.id))
+
+    await db.commit()
+
+    progress.update(
+        task_id,
+        advance=1,
+        description="Assigned headless layout to page template",
+        refresh=True,
+    )
+
+
+async def ensure_layout(
+    db: AsyncSession,
+    services: ServiceFactory,
+    progress: Progress,
+    task_id: TaskID,
+) -> LayoutType:
+    try:
+        layout = await services.layout.get_by_path(
+            posixpath.join("root", "layout", "layouts", "system", "headless")
+        )
+    except NotFoundError:
+        layout = None
+
+    if layout is None:
+        layout_parent = await services.nodes.get_by_path(
+            posixpath.join(
+                "root",
+                "layout",
+                "layouts",
+                "system",
+            )
+        )
+        if layout_parent is None:
+            raise ValueError("Layout parent folder not found.")
+
+        layout = await services.layout.create(
+            CreateLayoutInput(
+                node=CreateNodeInput(
+                    name="headless",
+                    display_name="Headless layout",
+                    description="Default layout for all headless pages",
+                    node_type=NodeType.LAYOUT,
+                    parent_id=layout_parent.id,
+                    sort_order=0,
+                )
+            )
+        )
+
+        headless_header = await services.placeholder.get_by_key("headless-header")
+        headless_main = await services.placeholder.get_by_key("headless-main")
+        headless_footer = await services.placeholder.get_by_key("headless-footer")
+
+        if headless_header is None or headless_main is None or headless_footer is None:
+            raise ValueError("headless placeholders not found")
+
+        await services.layout.update(
+            layout.node_id,
+            UpdateLayoutInput(
+                placeholder_ids=[headless_header.id, headless_main.id, headless_footer.id]
+            ),
+        )
+
+    await db.commit()
+
+    progress.update(
+        task_id,
+        advance=1,
+        description="Layout created",
+        refresh=True,
+    )
+
+    return layout
+
+
+async def ensure_renderings(
+    db: AsyncSession,
+    services: ServiceFactory,
+    progress: Progress,
+    task_id: TaskID,
+) -> None:
+    base_progress = progress.tasks[task_id].completed
+    feature_rendering_folder = await services.nodes.get_by_path(
+        posixpath.join("root", "layout", "renderings", "feature")
+    )
+    if feature_rendering_folder is None:
+        raise ValueError("Feature rendering folder not found.")
+
+    renderings_data = rendering_definitions()
+
+    for index, rendering_data in enumerate(renderings_data, start=1):
+        rendering = await services.rendering.get_by_component_name(rendering_data["component_name"])
+        if rendering is None:
+            datasource_template_id = None
+            if "datasource_template_path" in rendering_data:
+                datasource_template = await services.templates.get_by_path(
+                    posixpath.join(
+                        "root", "templates", "feature", rendering_data["datasource_template_path"]
+                    )
+                )
+                if datasource_template is None:
+                    datasource_template_path = rendering_data["datasource_template_path"]
+                    raise ValueError(f"Datasource template '{datasource_template_path}' not found.")
+                datasource_template_id = datasource_template.id
+
+            parameters_template_id = None
+            if "parameters_template_path" in rendering_data:
+                parameters_template = await services.templates.get_by_path(
+                    posixpath.join(
+                        "root", "templates", "feature", rendering_data["parameters_template_path"]
+                    )
+                )
+                if parameters_template is None:
+                    parameters_template_path = rendering_data["parameters_template_path"]
+                    raise ValueError(f"Parameters template '{parameters_template_path}' not found.")
+                parameters_template_id = parameters_template.id
+
+            rendering = await services.rendering.create(
+                CreateRenderingInput(
+                    node=CreateNodeInput(
+                        name=rendering_data["name"],
+                        display_name=rendering_data["display_name"],
+                        description=rendering_data["description"],
+                        sort_order=rendering_data["sort_order"],
+                        parent_id=feature_rendering_folder.id,
+                        node_type=NodeType.RENDERING,
+                    ),
+                    component_name=rendering_data["component_name"],
+                    datasource_template_id=datasource_template_id,
+                    parameters_template_id=parameters_template_id,
+                )
+            )
+
+            if rendering_data["placeholder_keys"]:
+                placeholder_ids = []
+
+                for placeholder_key in rendering_data["placeholder_keys"]:
+                    placeholder = await services.placeholder.get_by_key(placeholder_key)
+                    if placeholder is None:
+                        raise ValueError(f"Placeholder '{placeholder_key}' not found.")
+                    placeholder_ids.append(placeholder.id)
+
+                await services.rendering.update(
+                    rendering.node_id, UpdateRenderingInput(placeholder_ids=placeholder_ids)
+                )
+
+        progress.update(
+            task_id,
+            completed=base_progress + (index / len(renderings_data)),
+            description=(
+                f"Created Rendering {rendering_data['component_name']}: "
+                f"{index}/{len(renderings_data)}"
+            ),
+            refresh=True,
+        )
+
+    await db.commit()
+
+
+async def ensure_placeholders(
+    db: AsyncSession,
+    services: ServiceFactory,
+    progress: Progress,
+    task_id: TaskID,
+) -> None:
+    base_progress = progress.tasks[task_id].completed
+    total_placeholders = 5
+
+    async def validate_placeholder_and_increment_progress(
+        key: str,
+        display_name: str,
+        parent_node: Node | NodeTypeType,
+        description: str,
+        order: int,
+        progress_count: int,
+    ) -> PlaceholderType:
+        placeholder = await services.placeholder.get_by_key(key)
+        if placeholder is None:
+            placeholder = await services.placeholder.create(
+                CreatePlaceholderInput(
+                    node=CreateNodeInput(
+                        name=key,
+                        display_name=display_name,
+                        parent_id=parent_node.id,
+                        node_type=NodeType.PLACEHOLDER,
+                        description=description,
+                        sort_order=order,
+                    ),
+                    key=key,
+                )
+            )
+        progress.update(
+            task_id,
+            completed=base_progress + (progress_count / total_placeholders),
+            description=f"Created Placeholders {key}: {progress_count}/{total_placeholders}",
+            refresh=True,
+        )
+        return placeholder
+
+    system_placeholder_folder = await services.nodes.get_by_path(
+        posixpath.join("root", "layout", "placeholders", "system")
+    )
+    if system_placeholder_folder is None:
+        raise ValueError("System placeholder folder not found.")
+
+    await validate_placeholder_and_increment_progress(
+        "headless-header",
+        "Headless Header",
+        system_placeholder_folder,
+        "Placeholder for the headless header.",
+        0,
+        1,
+    )
+
+    await validate_placeholder_and_increment_progress(
+        "headless-main",
+        "Headless Main",
+        system_placeholder_folder,
+        "Placeholder for the headless main.",
+        100,
+        2,
+    )
+
+    await validate_placeholder_and_increment_progress(
+        "headless-footer",
+        "Headless Footer",
+        system_placeholder_folder,
+        "Placeholder for the headless footer.",
+        200,
+        3,
+    )
+
+    feature_placeholder_folder = await services.nodes.get_by_path(
+        posixpath.join("root", "layout", "placeholders", "feature")
+    )
+    if feature_placeholder_folder is None:
+        raise ValueError("Feature placeholder folder not found.")
+
+    await validate_placeholder_and_increment_progress(
+        "background-container",
+        "Background Container",
+        feature_placeholder_folder,
+        "Placeholder for the background container.",
+        0,
+        4,
+    )
+
+    await validate_placeholder_and_increment_progress(
+        "column-control",
+        "Column Control",
+        feature_placeholder_folder,
+        "Placeholder for the column control.",
+        100,
+        5,
+    )
+
+    await db.commit()
+
+
+async def fetch_or_create_template(
+    services: ServiceFactory, root: Node, template_path: str
+) -> TemplateType:
+    try:
+        template = await services.templates.get_by_path(
+            posixpath.join(root.path, "templates", template_path)
+        )
+    except NotFoundError:
+        template = None
+
+    if template is None:
+        parent_path = posixpath.join(root.path, "templates", template_path.rsplit("/", 1)[0])
+        template_parent = await services.nodes.get_by_path(parent_path)
+        if template_parent is None:
+            raise ValueError(f"Parent node for template '{template_path}' not found.")
+
+        template = await services.templates.create(
+            CreateNodeInput(
+                name=normalize_seed_name(template_path.split("/")[-1]),
+                display_name=template_path.split("/")[-1],
+                parent_id=template_parent.id,
+                node_type=NodeType.TEMPLATE,
+            )
+        )
+
+    return template
+
+
+async def ensure_templates(
+    db: AsyncSession,
+    services: ServiceFactory,
+    progress: Progress,
+    task_id: TaskID,
+    project_name: str,
+) -> None:
+    root = (await db.execute(select(Node).where(Node.parent_id.is_(None)))).scalar_one()
+
+    field_types = (await db.execute(select(FieldType))).scalars().all()
+    field_type_ids = {field.name: field.id for field in field_types}
+
+    templates = template_field_definitions(project_name)
+    total_templates = len(templates)
+    base_progress = progress.tasks[task_id].completed
+
+    for count, (template_path, groups) in enumerate(templates.items(), start=1):
+        designer_groups = []
+
+        template = await fetch_or_create_template(services, root, template_path)
+
+        for group_name, fields in groups:
+            designer_fields = []
+
+            for field_name, field_type_name in fields:
+                field_type_id = field_type_ids.get(field_type_name)
+                if field_type_id is None:
+                    raise ValueError(f"Field type '{field_type_name}' not found.")
+
+                designer_fields.append(
+                    TemplateDesignerFieldInput(
+                        name=normalize_seed_name(field_name),
+                        field_type_id=field_type_id,
+                        source=None,
+                        is_shared=False,
+                        is_unversioned=False,
+                    )
+                )
+
+            designer_groups.append(
+                TemplateDesignerGroupInput(
+                    name=normalize_seed_name(group_name),
+                    fields=designer_fields,
+                )
+            )
+
+        await services.templates.template_designer(
+            TemplateDesignerInput(
+                template_id=template.id,
+                groups=designer_groups,
+            )
+        )
+
+        progress.update(
+            task_id,
+            completed=base_progress + (count / total_templates),
+            description=f"Templates: {count}/{total_templates}",
+            refresh=True,
+        )
+
+    await db.commit()
+
+
+async def validate_path_and_create_folder(
+    db: AsyncSession, services: ServiceFactory, path: str, create_node: CreateNodeInput
+) -> Node | NodeTypeType:
+    db_node = (await db.execute(select(Node).where(Node.path.is_(path)))).scalar_one_or_none()
+
+    if db_node is None:
+        db_node = await services.nodes.create(create_node)
+
+    return db_node
+
+
+async def ensure_folder_structure(
+    db: AsyncSession,
+    services: ServiceFactory,
+    progress: Progress,
+    task_id: TaskID,
+    project_name: str,
+) -> None:
+    base_progress = progress.tasks[task_id].completed
+    total_folders = 23
+
+    async def validate_and_increment_progress(
+        name: str,
+        display_name: str,
+        parent_node: Node | NodeTypeType | None,
+        order: int,
+        description: str,
+        progress_count: int,
+        progress_description: str,
+    ) -> Node | NodeTypeType:
+        node = await validate_path_and_create_folder(
+            db,
+            services,
+            f"/{name}" if parent_node is None else f"{parent_node.path}/{name}",
+            CreateNodeInput(
+                name=name,
+                display_name=display_name,
+                parent_id=parent_node.id if parent_node is not None else None,
+                node_type=NodeType.FOLDER,
+                sort_order=order,
+                description=description,
+            ),
+        )
+        progress.update(
+            task_id,
+            completed=base_progress + (progress_count / total_folders),
+            description=progress_description,
+            refresh=True,
+        )
+
+        return node
+
+    root_node = await validate_and_increment_progress(
+        "root",
+        "Root",
+        None,
+        0,
+        "Root node of the complete content tree.",
+        1,
+        "Folder creation: Created root",
+    )
+
+    content_node = await validate_and_increment_progress(
+        "content",
+        "Content",
+        root_node,
+        0,
+        "Contains all the content, including datasources, sites & pages",
+        2,
+        "Folder creation: Created content",
+    )
+
+    await validate_and_increment_progress(
+        "collection",
+        "Collection",
+        content_node,
+        0,
+        "Collection of all the sites",
+        3,
+        "Folder creation: Created collection",
+    )
+
+    template_node = await validate_and_increment_progress(
+        "templates",
+        "Templates",
+        root_node,
+        100,
+        "Contains all the templates",
+        4,
+        "Folder creation: Created templates",
+    )
+
+    await validate_and_increment_progress(
+        "system",
+        "System",
+        template_node,
+        0,
+        "Contains all the system templates",
+        5,
+        "Folder creation: Created system template",
+    )
+
+    feature_template_node = await validate_and_increment_progress(
+        "feature",
+        "Feature",
+        template_node,
+        100,
+        "Contains all the feature templates",
+        6,
+        "Folder creation: Created feature template",
+    )
+
+    await validate_and_increment_progress(
+        "image",
+        "Image",
+        feature_template_node,
+        0,
+        "Templates for the image rendering",
+        7,
+        "Folder creation: Created image feature template",
+    )
+
+    await validate_and_increment_progress(
+        "title",
+        "Title",
+        feature_template_node,
+        100,
+        "Templates for the title rendering",
+        8,
+        "Folder creation: Created title feature template",
+    )
+
+    await validate_and_increment_progress(
+        "rich-text",
+        "Rich Text",
+        feature_template_node,
+        200,
+        "Templates for the rich text rendering",
+        9,
+        "Folder creation: Created rich text feature template",
+    )
+
+    await validate_and_increment_progress(
+        "background-container",
+        "Background Container",
+        feature_template_node,
+        300,
+        "Templates for the background container rendering",
+        10,
+        "Folder creation: Created background container feature template",
+    )
+
+    await validate_and_increment_progress(
+        "media-text",
+        "Media Text",
+        feature_template_node,
+        400,
+        "Templates for the media text rendering",
+        11,
+        "Folder creation: Created media text feature template",
+    )
+
+    await validate_and_increment_progress(
+        "column-control",
+        "Column Control",
+        feature_template_node,
+        500,
+        "Templates for the column control rendering",
+        12,
+        "Folder creation: Created column control feature template",
+    )
+
+    await validate_and_increment_progress(
+        project_name,
+        project_name,
+        template_node,
+        200,
+        f"Contains all the {project_name} templates",
+        13,
+        f"Folder creation: Created {project_name} template",
+    )
+
+    layout_node = await validate_and_increment_progress(
+        "layout",
+        "Layout",
+        root_node,
+        200,
+        "Contains all the layouts, renderings and placeholders",
+        14,
+        "Folder creation: Created layout",
+    )
+
+    layouts_layout_node = await validate_and_increment_progress(
+        "layouts",
+        "Layouts",
+        layout_node,
+        0,
+        "Contains all the layouts",
+        15,
+        "Folder creation: Created layouts",
+    )
+
+    await validate_and_increment_progress(
+        "system",
+        "System",
+        layouts_layout_node,
+        0,
+        "Contains all the system layouts",
+        16,
+        "Folder creation: Created system layouts",
+    )
+
+    await validate_and_increment_progress(
+        project_name,
+        project_name,
+        layouts_layout_node,
+        100,
+        f"Contains all the {project_name} layouts",
+        17,
+        f"Folder creation: Created {project_name} layouts",
+    )
+
+    rendering_layout_node = await validate_and_increment_progress(
+        "renderings",
+        "Renderings",
+        layout_node,
+        100,
+        "Contains all the renderings",
+        18,
+        "Folder creation: Created renderings",
+    )
+
+    await validate_and_increment_progress(
+        "feature",
+        "Feature",
+        rendering_layout_node,
+        0,
+        "Contains all the feature renderings",
+        19,
+        "Folder creation: Created feature renderings",
+    )
+
+    await validate_and_increment_progress(
+        project_name,
+        project_name,
+        rendering_layout_node,
+        100,
+        f"Contains all the {project_name} renderings",
+        20,
+        f"Folder creation: Created {project_name} renderings",
+    )
+
+    placeholder_layout_node = await validate_and_increment_progress(
+        "placeholders",
+        "Placeholders",
+        layout_node,
+        200,
+        "Contains all the placeholders",
+        21,
+        "Folder creation: Created placeholders",
+    )
+
+    await validate_and_increment_progress(
+        project_name,
+        project_name,
+        rendering_layout_node,
+        100,
+        f"Contains all the {project_name} renderings",
+        22,
+        f"Folder creation: Created {project_name} renderings",
+    )
+
+    placeholder_layout_node = await validate_and_increment_progress(
+        "placeholders",
+        "Placeholders",
+        layout_node,
+        200,
+        "Contains all the placeholders",
+        23,
+        "Folder creation: Created placeholders",
+    )
+
+    await validate_and_increment_progress(
+        "system",
+        "System",
+        placeholder_layout_node,
+        0,
+        "Contains all the system placeholders",
+        24,
+        "Folder creation: Created system placeholders",
+    )
+
+    await validate_and_increment_progress(
+        "feature",
+        "Feature",
+        placeholder_layout_node,
+        100,
+        "Contains all the feature placeholders",
+        25,
+        "Folder creation: Created feature placeholders",
+    )
+
+    await validate_and_increment_progress(
+        project_name,
+        project_name,
+        placeholder_layout_node,
+        200,
+        f"Contains all the {project_name} placeholders",
+        26,
+        f"Folder creation: Created {project_name} placeholders",
+    )
+
+    media_node = await validate_and_increment_progress(
+        "media",
+        "Media Library",
+        root_node,
+        300,
+        "Contains all the media assets, including images, videos, and documents.",
+        27,
+        "Folder creation: Created media library",
+    )
+
+    await validate_and_increment_progress(
+        "system",
+        "System",
+        media_node,
+        0,
+        "Contains all the system media assets",
+        28,
+        "Folder creation: Created system media folder",
+    )
+
+    await validate_and_increment_progress(
+        project_name,
+        project_name,
+        media_node,
+        100,
+        f"Contains all the {project_name} media assets",
+        29,
+        f"Folder creation: Created {project_name} media folder",
+    )
+
+    system_node = await validate_and_increment_progress(
+        "system",
+        "System",
+        root_node,
+        400,
+        "Contains all the system configuration.",
+        30,
+        "Folder creation: Created system folder",
+    )
+
+    await validate_and_increment_progress(
+        "settings",
+        "Settings",
+        system_node,
+        0,
+        "Contains all the system configuration.",
+        31,
+        "Folder creation: Created settings folder",
+    )
+
+    await db.commit()
+
+
+async def ensure_default_locale(
+    db: AsyncSession, services: ServiceFactory, progress: Progress, task_id: TaskID
+) -> None:
+    language = (await db.execute(select(Language).where(Language.code == "en"))).scalars().first()
+
     if language is None:
         language = await services.language.create(
             CreateLanguageInput(name="English", native_name="English", code="en")
         )
-        await session.commit()
 
-    locale = await services.locale.create(
-        CreateLocaleInput(language_id=language.id, code="en-us", name="English (US)")
+    progress.update(
+        task_id,
+        advance=0.5,
+        description="Created english language.",
+        refresh=True,
     )
-    await session.commit()
-    return locale
 
-
-async def ensure_default_field_types(session, services: ServiceFactory) -> None:
-    for field in default_field_types():
-        existing = (
-            (await session.execute(select(FieldType).where(FieldType.name == field["name"])))
-            .scalars()
-            .first()
+    locale = (await db.execute(select(Locale).where(Locale.code == "en-us"))).scalars().first()
+    if locale is None:
+        locale = await services.locale.create(
+            CreateLocaleInput(language_id=language.id, code="en-us", name="English (US)")
         )
-        if existing is not None:
-            continue
 
-        await services.field_types.create(
-            CreateFieldTypeInput(
-                name=field["name"],
-                display_name=field["display_name"],
-                description=field["description"],
-                storage_type=STORAGE_TYPE_BY_NAME[field["storage_type"]],
+    await db.commit()
+
+    progress.update(
+        task_id,
+        advance=0.5,
+        description="Created English (US) locale.",
+        refresh=True,
+    )
+
+
+async def ensure_default_field_types(
+    db: AsyncSession, services: ServiceFactory, progress: Progress, task_id: TaskID
+) -> None:
+    base_progress = progress.tasks[task_id].completed
+    default_field_len = len(DEFAULT_FIELD_TYPES)
+
+    # Fetch all existing names in 1 query instead of N queries
+    existing_names = set((await db.execute(select(FieldType.name))).scalars().all())
+
+    for index, field in enumerate(DEFAULT_FIELD_TYPES):
+        if field["name"] not in existing_names:
+            await services.field_types.create(
+                CreateFieldTypeInput(
+                    name=field["name"],
+                    display_name=field["display_name"],
+                    description=field["description"],
+                    storage_type=STORAGE_TYPE_BY_NAME[field["storage_type"]],
+                )
             )
+
+        progress.update(
+            task_id,
+            completed=base_progress + ((index + 1) / default_field_len),
+            description=f"Creating field type {index + 1}/{default_field_len}",
+            refresh=True,
         )
 
-    await session.commit()
+    await db.commit()
 
 
-def build_truncate_statement(metadata: MetaData, session: AsyncSession) -> str | None:
-    identifier_preparer = session.get_bind().dialect.identifier_preparer
-    table_names = [
-        identifier_preparer.format_table(table)
-        for table in metadata.tables.values()
-        if table.name != "alembic_version"
-    ]
+async def clear_database(db: AsyncSession, db_type: Literal["EDGE", "NEON"]) -> None:
+    if db_type == "NEON":
+        table_names = [name for name in Base.metadata.tables.keys() if name not in EXCLUDED_TABLES]
+    else:
+        table_names = [
+            name for name in EdgeBase.metadata.tables.keys() if name not in EXCLUDED_TABLES
+        ]
     if not table_names:
-        return None
-    return f"TRUNCATE TABLE {', '.join(table_names)} RESTART IDENTITY CASCADE"
-
-
-async def clear_database(
-    session_factory: async_sessionmaker[AsyncSession],
-    metadata: MetaData,
-) -> None:
-    async with session_factory() as session:
-        statement = build_truncate_statement(metadata, session)
-        if statement is not None:
-            await session.execute(text(statement))
-            await session.commit()
-
-
-async def ensure_spec_tree(
-    services: ServiceFactory,
-    spec_list: list[Any],
-    parent_id: Any | None,
-    parent_path: str,
-    root_path: str,
-    project_name: str,
-    default_locale_id: Any,
-    template_paths: set[str] | None = None,
-) -> None:
-    if template_paths is None:
-        template_paths = set()
-
-    for spec in spec_list:
-        path = posixpath.join(parent_path, spec.name) if parent_path != "/" else "/" + spec.name
-        kind = spec.kind.lower()
-        node_parent_id = parent_id
-
-        if kind == "folder":
-            existing = await services.nodes.node_repository.get_by_path(path)
-            if existing is None:
-                created = await services.nodes.create(
-                    CreateNodeInput(
-                        name=spec.name,
-                        display_name=spec.display_name or spec.name,
-                        description=spec.description,
-                        sort_order=spec.sort_order,
-                        parent_id=node_parent_id,
-                        node_type=NODE_KIND_TO_TYPE[kind],
-                    )
-                )
-                node_parent_id = _node_id(created)
-            else:
-                node_parent_id = existing.node.id
-        elif kind == "site":
-            existing = await services.nodes.node_repository.get_by_path(path)
-            if existing is None:
-                site = await services.site.create(
-                    CreateSiteInput(
-                        node=CreateNodeInput(
-                            name=spec.name,
-                            display_name=spec.display_name or spec.name,
-                            description=spec.description,
-                            sort_order=spec.sort_order,
-                            parent_id=node_parent_id,
-                            node_type=NODE_KIND_TO_TYPE[kind],
-                        ),
-                        default_locale_id=default_locale_id,
-                    )
-                )
-                node_parent_id = site.node_id
-            else:
-                node_parent_id = existing.node.id
-        elif kind == "template":
-            try:
-                existing = await services.templates.get_by_path(path)
-            except NotFoundError:
-                existing = None
-            if existing is None:
-                created = await services.templates.create(
-                    CreateNodeInput(
-                        name=spec.name,
-                        display_name=spec.display_name or spec.name,
-                        description=spec.description,
-                        sort_order=spec.sort_order,
-                        parent_id=node_parent_id,
-                        node_type=NODE_KIND_TO_TYPE[kind],
-                    )
-                )
-                node_parent_id = created.node.id
-                template_paths.add(path)
-            else:
-                node_parent_id = existing.node.id
-                template_paths.add(path)
-        elif kind in {"rendering", "placeholder", "layout"}:
-            existing = await services.nodes.node_repository.get_by_path(path)
-            if existing is not None:
-                node_parent_id = existing.node.id
-            elif kind == "placeholder":
-                existing_placeholder = await services.placeholder.get_by_key(spec.name)
-                if existing_placeholder is not None:
-                    node_parent_id = existing_placeholder.node_id
-                    print(
-                        f"Reusing placeholder '{spec.name}' at '{existing_placeholder.node.path}'."
-                    )
-                else:
-                    created = await services.nodes.create(
-                        CreateNodeInput(
-                            name=spec.name,
-                            display_name=spec.display_name or spec.name,
-                            description=spec.description,
-                            sort_order=spec.sort_order,
-                            parent_id=node_parent_id,
-                            node_type=NODE_KIND_TO_TYPE[kind],
-                        )
-                    )
-                    node_parent_id = _node_id(created)
-            else:
-                created = await services.nodes.create(
-                    CreateNodeInput(
-                        name=spec.name,
-                        display_name=spec.display_name or spec.name,
-                        description=spec.description,
-                        sort_order=spec.sort_order,
-                        parent_id=node_parent_id,
-                        node_type=NODE_KIND_TO_TYPE[kind],
-                    )
-                )
-                node_parent_id = _node_id(created)
-        elif kind == "item":
-            if not spec.template_name:
-                raise ValueError(f"Seed item '{spec.name}' is missing a template reference.")
-            template_path = posixpath.join(
-                root_path, "templates", "project", project_name, spec.template_name
-            )
-            try:
-                template = await services.templates.get_by_path(template_path)
-                if template is None:
-                    raise ValueError(f"Template not found for item seed: {template_path}")
-            except NotFoundError as exc:
-                raise ValueError(f"Template not found for item seed: {template_path}") from exc
-
-            existing = await services.items.get_by_path(path)
-            if existing is None:
-                item = await services.items.create(
-                    ItemInput(
-                        node=CreateNodeInput(
-                            name=spec.name,
-                            display_name=spec.display_name or spec.name,
-                            description=spec.description,
-                            sort_order=spec.sort_order,
-                            parent_id=node_parent_id,
-                            node_type=NodeType.ITEM,
-                        ),
-                        template_id=template.id,
-                    )
-                )
-                node_parent_id = item.node_id
-            else:
-                await services.items.assign_template(existing.node_id, template.id)
-                node_parent_id = existing.node_id
-        else:
-            raise ValueError(f"Unsupported seed node type: {kind!r}")
-
-        if spec.children:
-            await ensure_spec_tree(
-                services,
-                spec.children,
-                node_parent_id,
-                path,
-                root_path,
-                project_name,
-                default_locale_id,
-                template_paths,
-            )
-
-
-async def ensure_template_fields(
-    services: ServiceFactory,
-    session: AsyncSession,
-    root_path: str,
-    project_name: str,
-) -> None:
-    field_type_rows = (await session.execute(select(FieldType))).scalars().all()
-    field_type_ids = {field_type.name: field_type.id for field_type in field_type_rows}
-
-    for template_suffix, groups in template_field_definitions(project_name).items():
-        template_path = posixpath.join(root_path, "templates", template_suffix)
-        try:
-            template = await services.templates.get_by_path(template_path)
-        except NotFoundError as exc:
-            raise ValueError(f"Template not found for field seed: {template_path}") from exc
-        if template is None:
-            raise ValueError(f"Template not found for field seed: {template_path}")
-
-        for group_index, (group_name, fields) in enumerate(groups):
-            group_slug = normalize_seed_name(group_name)
-            group_path = posixpath.join(template_path, group_slug)
-            group_node = await services.nodes.get_by_path(group_path)
-            if group_node is None:
-                group_node = await services.nodes.create(
-                    CreateNodeInput(
-                        name=group_slug,
-                        display_name=group_name,
-                        parent_id=template.node.id,
-                        node_type=NodeType.TEMPLATE_FIELD_GROUP,
-                        sort_order=group_index,
-                    )
-                )
-            elif group_node.node_type != NodeType.TEMPLATE_FIELD_GROUP:
-                raise ValueError(f"Expected a template field group at '{group_path}'.")
-
-            for field_index, (field_label, field_type_name) in enumerate(fields):
-                field_type_id = field_type_ids.get(field_type_name)
-                if field_type_id is None:
-                    raise ValueError(f"Required field type '{field_type_name}' is missing.")
-
-                field_slug = normalize_seed_name(field_label)
-                field_path = posixpath.join(group_path, field_slug)
-                try:
-                    existing_field = await services.template_fields.get_by_path(field_path)
-                except NotFoundError:
-                    existing_field = None
-
-                if existing_field is None:
-                    await services.template_fields.create(
-                        CreateTemplateFieldInput(
-                            field_type_id=field_type_id,
-                            node=CreateNodeInput(
-                                name=field_slug,
-                                display_name=field_label,
-                                parent_id=group_node.id,
-                                node_type=NodeType.TEMPLATE_FIELD,
-                                sort_order=field_index,
-                            ),
-                            is_shared=False,
-                            is_unversioned=False,
-                            is_required=False,
-                        )
-                    )
-                elif existing_field.field_type.id != field_type_id:
-                    await services.template_fields.update(
-                        UpdateTemplateFieldInput(
-                            id=existing_field.id,
-                            field_type_id=field_type_id,
-                        )
-                    )
-
-
-async def ensure_default_layout_configuration(services: ServiceFactory, root_path: str) -> None:
-    layout_path = posixpath.join(root_path, "layout", "layouts", "system", "default-layout")
-    layout = await services.layout.get_by_path(layout_path)
-    if layout is None:
-        raise ValueError(f"Default Layout not found at '{layout_path}'.")
-
-    placeholder_keys = ("headless-header", "headless-main", "headless-footer")
-    placeholders = []
-    for key in placeholder_keys:
-        placeholder = await services.placeholder.get_by_key(key)
-        if placeholder is None:
-            raise ValueError(f"System placeholder '{key}' is missing.")
-        placeholders.append(placeholder)
-
-    ordered_ids = [placeholder.id for placeholder in placeholders]
-    current_ids = [placeholder.id for placeholder in layout.placeholders]
-    if current_ids != ordered_ids:
-        await services.layout.update(
-            layout.node_id,
-            UpdateLayoutInput(placeholder_ids=ordered_ids),
-        )
-
-    template_path = posixpath.join(root_path, "templates", "system", "page")
-    template = await services.templates.get_by_path(template_path)
-    if template is None:
-        raise ValueError(f"System Page template not found at '{template_path}'.")
-    if template.layout_id != layout.id:
-        await services.templates.update(
-            template.id,
-            UpdateTemplateInput(layout_id=layout.id),
-        )
-
-
-async def remove_obsolete_project_templates(
-    services: ServiceFactory, root_path: str, project_name: str
-) -> None:
-    legacy_project_path = posixpath.join(root_path, "templates", "features", project_name)
-    legacy_project = await services.nodes.get_by_path(legacy_project_path)
-    if legacy_project is None:
         return
-
-    for template_name in ("home", "page", "article", "author"):
-        template_path = posixpath.join(legacy_project_path, template_name)
-        try:
-            template = await services.templates.get_by_path(template_path)
-        except NotFoundError:
-            continue
-        if template is None:
-            continue
-
-        # Keep any legacy template still used by items outside the seeded sample tree.
-        if await services.items.get_by_template_id(template.id):
-            continue
-        await services.nodes.delete(template.node.id)
-
-    legacy_project = await services.nodes.get_by_path(legacy_project_path)
-    if legacy_project is not None and not await services.nodes.get_children(legacy_project.id):
-        await services.nodes.delete(legacy_project.id)
-
-    legacy_features_path = posixpath.join(root_path, "templates", "features")
-    legacy_features = await services.nodes.get_by_path(legacy_features_path)
-    if legacy_features is not None and not await services.nodes.get_children(legacy_features.id):
-        await services.nodes.delete(legacy_features.id)
+    quoted = ", ".join(f'"{name}"' for name in table_names)
+    await db.execute(text(f"TRUNCATE TABLE {quoted} RESTART IDENTITY CASCADE"))
+    await db.commit()
 
 
-async def seed(mode: str, project_name: str) -> None:
-    project_name = normalize_seed_name(project_name)
-    validate_node_name(project_name)
-    config = build_seed_config(project_name)
-    branches = sorted(config, key=lambda spec: spec.name != "templates")
+async def clear_db_step(
+    db: AsyncSession, progress: Progress, task_id: TaskID, mode: Literal["CLEAN", "PATCH"]
+) -> None:
+    if mode == "CLEAN":
+        await clear_database(db, "NEON")
+        progress.update(
+            task_id,
+            advance=0.5,
+            description="Clean mode: Authoring database cleaned",
+            refresh=True,
+        )
+        await clear_database(db, "EDGE")
+        progress.update(
+            task_id,
+            advance=0.5,
+            description="Clean mode: Edge database cleaned",
+            refresh=True,
+        )
+    else:
+        progress.update(
+            task_id,
+            advance=1,
+            description="Patch mode: data preserved",
+            refresh=True,
+        )
+
+
+async def seed(mode: Literal["CLEAN", "PATCH"], project_name: str) -> None:
 
     with Progress(
         TextColumn("[progress.description]{task.description}"),
@@ -532,152 +938,28 @@ async def seed(mode: str, project_name: str) -> None:
         TaskProgressColumn(),
         transient=False,
     ) as progress:
-        task_id = progress.add_task("Starting seeder", total=6 + len(branches))
+        task_id = progress.add_task("Starting seeder", total=14)
         progress.refresh()
 
-        if mode == "clean":
-            await clear_database(AsyncSessionLocal, Base.metadata)
-            progress.update(
-                task_id,
-                advance=1,
-                description="Authoring database cleaned",
-                refresh=True,
-            )
-            await clear_database(EdgeAsyncSessionLocal, EdgeBase.metadata)
-            progress.update(
-                task_id,
-                advance=1,
-                description="Edge database cleaned",
-                refresh=True,
-            )
-        else:
-            progress.update(
-                task_id,
-                advance=1,
-                description="Patch mode: authoring data preserved",
-                refresh=True,
-            )
-            progress.update(
-                task_id,
-                advance=1,
-                description="Patch mode: edge data preserved",
-                refresh=True,
-            )
+        async for db in create_db_session():
+            services = ServiceFactory(db)
 
-        async with AsyncSessionLocal() as session:
-            services = ServiceFactory(session)
-            root_result = await session.execute(select(Node).where(Node.parent_id.is_(None)))
-            root_node = root_result.scalar_one_or_none()
-            root_created = root_node is None and mode == "clean"
-            if root_created:
-                await services.nodes.create(
-                    CreateNodeInput(
-                        name="root",
-                        display_name="Root",
-                        parent_id=None,
-                        node_type=NodeType.FOLDER,
-                    )
-                )
-                root_result = await session.execute(select(Node).where(Node.parent_id.is_(None)))
-                root_node = root_result.scalar_one_or_none()
-            if root_node is None:
-                raise ValueError("Cannot seed because the database has no root node.")
-            progress.update(
-                task_id,
-                advance=1,
-                description="Root node created" if root_created else "Root node verified",
-                refresh=True,
-            )
+            await clear_db_step(db, progress, task_id, mode)
 
-            await ensure_default_field_types(session, services)
-            progress.update(
-                task_id,
-                advance=1,
-                description="Field types created or verified",
-                refresh=True,
-            )
-            locale = await get_or_create_default_locale(session, services)
-            progress.update(
-                task_id,
-                advance=1,
-                description="Default language and locale created or verified",
-                refresh=True,
-            )
+            await ensure_default_field_types(db, services, progress, task_id)
 
-            section_messages = {
-                "templates": "Templates created or verified",
-                "content": "Content, site, and items created or verified",
-                "layout": "Layouts, renderings, and placeholders created or verified",
-                "media-library": "Media library created or verified",
-                "system": "System settings created or verified",
-            }
-            for branch in branches:
-                await ensure_spec_tree(
-                    services,
-                    [branch],
-                    parent_id=root_node.id,
-                    parent_path=root_node.path,
-                    root_path=root_node.path,
-                    project_name=project_name,
-                    default_locale_id=locale.id,
-                )
-                progress.update(
-                    task_id,
-                    advance=1,
-                    description=section_messages.get(
-                        branch.name, f"{branch.display_name or branch.name} section created"
-                    ),
-                    refresh=True,
-                )
+            await ensure_default_locale(db, services, progress, task_id)
 
-            await ensure_default_layout_configuration(services, root_node.path)
-            await ensure_template_fields(services, session, root_node.path, project_name)
-            await remove_obsolete_project_templates(services, root_node.path, project_name)
+            await ensure_folder_structure(db, services, progress, task_id, project_name)
 
-            await session.commit()
-        progress.update(
-            task_id,
-            advance=1,
-            description=f"Seeding complete for '{project_name}'",
-            refresh=True,
-        )
+            await ensure_templates(db, services, progress, task_id, project_name)
 
+            await ensure_placeholders(db, services, progress, task_id)
 
-def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Seed ComposeCMS project data.")
-    parser.add_argument("--project", dest="project_name", help="Project name to seed.")
-    parser.add_argument(
-        "--mode",
-        choices=["clean", "patch"],
-        help="clean removes the project and recreates it; patch leaves existing nodes in place.",
-    )
-    parser.add_argument(
-        "--no-prompt",
-        action="store_true",
-        help="Do not prompt when project or mode are provided through flags.",
-    )
-    return parser.parse_args(argv)
+            await ensure_renderings(db, services, progress, task_id)
 
+            layout = await ensure_layout(db, services, progress, task_id)
 
-def main(argv: list[str] | None = None) -> int:
-    args = parse_args(argv)
+            await assign_layout_to_template(db, services, progress, task_id, layout)
 
-    project_name = args.project_name
-    mode = args.mode
-
-    if not project_name and not args.no_prompt:
-        project_name = prompt_project_name()
-    elif not project_name:
-        raise SystemExit("A project name is required when --no-prompt is used.")
-
-    if not mode and not args.no_prompt:
-        mode = prompt_mode()
-    elif not mode:
-        raise SystemExit("A seeding mode is required when --no-prompt is used.")
-
-    asyncio.run(seed(mode, project_name))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+            await ensure_site(db, services, progress, task_id, project_name)

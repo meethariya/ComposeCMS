@@ -2,6 +2,7 @@ import asyncio
 import posixpath
 import sys
 from typing import Literal
+from uuid import UUID
 
 from rich.progress import BarColumn, Progress, TaskID, TaskProgressColumn, TextColumn
 from sqlalchemy import select, text
@@ -13,6 +14,7 @@ from app.db.edge_models import EdgeBase
 from app.db.models import Base
 from app.features.field_types.graphql import CreateFieldTypeInput
 from app.features.field_types.models import FieldType
+from app.features.items.graphql import ItemInput
 from app.features.language.graphql import CreateLanguageInput, CreateLocaleInput
 from app.features.language.models import Language, Locale
 from app.features.layout.graphql import CreateLayoutInput, LayoutType, UpdateLayoutInput
@@ -20,7 +22,7 @@ from app.features.nodes.graphql import CreateNodeInput, NodeTypeType
 from app.features.nodes.models import Node
 from app.features.placeholder.graphql import CreatePlaceholderInput, PlaceholderType
 from app.features.rendering.graphql import CreateRenderingInput, UpdateRenderingInput
-from app.features.site.graphql import CreateSiteInput
+from app.features.site.graphql import CreateSiteInput, SiteType
 from app.features.templates.graphql import (
     TemplateDesignerFieldInput,
     TemplateDesignerGroupInput,
@@ -44,13 +46,239 @@ if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 
+async def fetch_template(
+    services: ServiceFactory, root: Node, template_path: str
+) -> TemplateType | None:
+    try:
+        template = await services.templates.get_by_path(
+            posixpath.join(root.path, "templates", template_path)
+        )
+    except NotFoundError:
+        template = None
+
+    return template
+
+
+async def ensure_datasources_for_placements(
+    db: AsyncSession,
+    services: ServiceFactory,
+    progress: Progress,
+    task_id: TaskID,
+    home_page_data: Node | NodeTypeType,
+    project_name: str,
+) -> None: ...
+
+
+async def ensure_pages(
+    db: AsyncSession,
+    services: ServiceFactory,
+    progress: Progress,
+    task_id: TaskID,
+    home: Node | NodeTypeType,
+    project_name: str,
+) -> Node | NodeTypeType:
+    base_progress = progress.tasks[task_id].completed
+    total_pages = 3
+
+    root = (await db.execute(select(Node).where(Node.parent_id.is_(None)))).scalar_one()
+
+    home_template = await fetch_template(services, root, f"{project_name}/home")
+    if home_template is None:
+        raise ValueError("Home template not found")
+
+    home_page = await services.items.create(
+        ItemInput(
+            node=CreateNodeInput(
+                name="home",
+                display_name="Home",
+                description="Home page",
+                node_type=NodeType.ITEM,
+                parent_id=home.id,
+                sort_order=0,
+            ),
+            template_id=home_template.id,
+        )
+    )
+    home_page_data = await validate_path_and_create_folder(
+        db,
+        services,
+        f"{home_page.node.path}/data",
+        CreateNodeInput(
+            name="data",
+            display_name="Data",
+            parent_id=home_page.node.id,
+            node_type=NodeType.FOLDER,
+            sort_order=0,
+            description="Contains all the datasources for Home Page",
+        ),
+    )
+    progress.update(
+        task_id,
+        completed=base_progress + (1 / total_pages),
+        description=f"Page creation: Created home. {1}/{total_pages}",
+        refresh=True,
+    )
+
+    article_template = await fetch_template(services, root, f"{project_name}/article")
+    if article_template is None:
+        raise ValueError("Article template not found")
+
+    await services.items.create(
+        ItemInput(
+            node=CreateNodeInput(
+                name="article",
+                display_name="Article",
+                description="Articles page",
+                node_type=NodeType.ITEM,
+                parent_id=home_page.node.id,
+                sort_order=100,
+            ),
+            template_id=article_template.id,
+        )
+    )
+    progress.update(
+        task_id,
+        completed=base_progress + (2 / total_pages),
+        description=f"Page creation: Created article. {2}/{total_pages}",
+        refresh=True,
+    )
+
+    author_template = await fetch_template(services, root, f"{project_name}/author")
+    if author_template is None:
+        raise ValueError("Author template not found")
+
+    await services.items.create(
+        ItemInput(
+            node=CreateNodeInput(
+                name="author",
+                display_name="Author",
+                description="Authors page",
+                node_type=NodeType.ITEM,
+                parent_id=home_page.node.id,
+                sort_order=200,
+            ),
+            template_id=author_template.id,
+        )
+    )
+
+    await db.commit()
+
+    progress.update(
+        task_id,
+        completed=base_progress + (3 / total_pages),
+        description=f"Page creation: Created author. {3}/{total_pages}",
+        refresh=True,
+    )
+
+    return home_page_data
+
+
+async def validate_path_and_create_folder(
+    db: AsyncSession, services: ServiceFactory, path: str, create_node: CreateNodeInput
+) -> Node | NodeTypeType:
+    db_node = (await db.execute(select(Node).where(Node.path.is_(path)))).scalar_one_or_none()
+
+    if db_node is None:
+        db_node = await services.nodes.create(create_node)
+
+    return db_node
+
+
+async def ensure_folders_under_site(
+    db: AsyncSession, services: ServiceFactory, progress: Progress, task_id: TaskID, site: SiteType
+) -> Node | NodeTypeType:
+    base_progress = progress.tasks[task_id].completed
+    total_folders = 6
+
+    async def validate_and_increment_progress(
+        name: str,
+        display_name: str,
+        order: int,
+        description: str,
+        progress_count: int,
+    ) -> Node | NodeTypeType:
+        node = await validate_path_and_create_folder(
+            db,
+            services,
+            f"{site.node.path}/{name}",
+            CreateNodeInput(
+                name=name,
+                display_name=display_name,
+                parent_id=site.node.id,
+                node_type=NodeType.FOLDER,
+                sort_order=order,
+                description=description,
+            ),
+        )
+        progress.update(
+            task_id,
+            completed=base_progress + (progress_count / total_folders),
+            description=f"Site Folder creation: Created {display_name}",
+            refresh=True,
+        )
+
+        return node
+
+    home = await validate_and_increment_progress(
+        "home",
+        "Home",
+        0,
+        "Contains all the pages",
+        1,
+    )
+
+    await validate_and_increment_progress(
+        "media",
+        "Media",
+        100,
+        "Contains all the media assets of this site.",
+        2,
+    )
+
+    await validate_and_increment_progress(
+        "data",
+        "Data",
+        200,
+        "Contains all the common datasources of this site.",
+        3,
+    )
+
+    await validate_and_increment_progress(
+        "dictionary",
+        "Dictionary",
+        300,
+        "Dictionary for this site.",
+        4,
+    )
+
+    await validate_and_increment_progress(
+        "presentation",
+        "Presentation",
+        400,
+        "Contains all the presentation config for this site.",
+        5,
+    )
+
+    await validate_and_increment_progress(
+        "settings",
+        "Settings",
+        500,
+        "Contains all the settings for this site.",
+        6,
+    )
+
+    await db.commit()
+
+    return home
+
+
 async def ensure_site(
     db: AsyncSession,
     services: ServiceFactory,
     progress: Progress,
     task_id: TaskID,
     project_name: str,
-) -> None:
+) -> SiteType:
     try:
         collection_folder = await services.nodes.get_by_path(
             posixpath.join("root", "content", "collections")
@@ -69,7 +297,7 @@ async def ensure_site(
     if en_us_locale is None:
         raise ValueError("Default locale not found")
 
-    await services.site.create(
+    site = await services.site.create(
         CreateSiteInput(
             node=CreateNodeInput(
                 name=project_name,
@@ -91,6 +319,8 @@ async def ensure_site(
         description="Site created",
         refresh=True,
     )
+
+    return site
 
 
 async def assign_layout_to_template(
@@ -343,29 +573,36 @@ async def ensure_placeholders(
         3,
     )
 
-    feature_placeholder_folder = await services.nodes.get_by_path(
-        posixpath.join("root", "layout", "placeholders", "feature")
+    bg_con_placeholder_folder = await services.nodes.get_by_path(
+        posixpath.join("root", "layout", "placeholders", "feature", "background-container")
     )
-    if feature_placeholder_folder is None:
-        raise ValueError("Feature placeholder folder not found.")
+    if bg_con_placeholder_folder is None:
+        raise ValueError("Feature background container placeholder folder not found.")
 
     await validate_placeholder_and_increment_progress(
         "background-container",
         "Background Container",
-        feature_placeholder_folder,
+        bg_con_placeholder_folder,
         "Placeholder for the background container.",
         0,
         4,
     )
 
-    await validate_placeholder_and_increment_progress(
-        "column-control",
-        "Column Control",
-        feature_placeholder_folder,
-        "Placeholder for the column control.",
-        100,
-        5,
+    col_con_placeholder_folder = await services.nodes.get_by_path(
+        posixpath.join("root", "layout", "placeholders", "feature", "column-container")
     )
+    if col_con_placeholder_folder is None:
+        raise ValueError("Feature column container placeholder folder not found.")
+
+    for i in range(12):
+        await validate_placeholder_and_increment_progress(
+            f"column-control-{i + 1}",
+            f"Column Control {i + 1}",
+            col_con_placeholder_folder,
+            "Placeholder for the column control 1.",
+            (i + 1) * 100,
+            5,
+        )
 
     await db.commit()
 
@@ -373,12 +610,7 @@ async def ensure_placeholders(
 async def fetch_or_create_template(
     services: ServiceFactory, root: Node, template_path: str
 ) -> TemplateType:
-    try:
-        template = await services.templates.get_by_path(
-            posixpath.join(root.path, "templates", template_path)
-        )
-    except NotFoundError:
-        template = None
+    template = await fetch_template(services, root, template_path)
 
     if template is None:
         parent_path = posixpath.join(root.path, "templates", template_path.rsplit("/", 1)[0])
@@ -396,6 +628,77 @@ async def fetch_or_create_template(
         )
 
     return template
+
+
+async def ensure_template_base_templates(
+    db: AsyncSession,
+    services: ServiceFactory,
+    progress: Progress,
+    task_id: TaskID,
+    project_name: str,
+) -> None:
+    base_progress = progress.tasks[task_id].completed
+    total_template_updates = 4
+
+    async def update_template_and_progress(
+        template: TemplateType,
+        base_template_ids: list[UUID],
+        progress_step: int,
+        progress_description: str,
+    ) -> TemplateType:
+        updated_template = await services.templates.update(
+            template.id, UpdateTemplateInput(base_templates=base_template_ids)
+        )
+
+        if updated_template is None:
+            raise ValueError(f"Template: {template.node.name} not found")
+
+        progress.update(
+            task_id,
+            completed=base_progress + (progress_step / total_template_updates),
+            description=progress_description,
+            refresh=True,
+        )
+
+        return updated_template
+
+    root = (await db.execute(select(Node).where(Node.parent_id.is_(None)))).scalar_one()
+
+    seo_template = await fetch_template(services, root, "system/seo")
+    if seo_template is None:
+        raise ValueError("SEO template not found")
+
+    page_template = await fetch_template(services, root, "system/page")
+    if page_template is None:
+        raise ValueError("Page template not found")
+
+    page_template = await update_template_and_progress(
+        page_template, [seo_template.id], 1, "Added SEO as base template for page."
+    )
+
+    home_template = await fetch_template(services, root, f"{project_name}/home")
+    article_template = await fetch_template(services, root, f"{project_name}/article")
+    author_template = await fetch_template(services, root, f"{project_name}/author")
+
+    if home_template is None:
+        raise ValueError("Home template not found")
+    home_template = await update_template_and_progress(
+        home_template, [page_template.id], 2, "Added Page as base template for Home."
+    )
+
+    if article_template is None:
+        raise ValueError("Article template not found")
+    article_template = await update_template_and_progress(
+        article_template, [page_template.id], 3, "Added Page as base template for Article."
+    )
+
+    if author_template is None:
+        raise ValueError("Author template not found")
+    author_template = await update_template_and_progress(
+        author_template, [page_template.id], 4, "Added Page as base template for Author."
+    )
+
+    await db.commit()
 
 
 async def ensure_templates(
@@ -461,17 +764,6 @@ async def ensure_templates(
     await db.commit()
 
 
-async def validate_path_and_create_folder(
-    db: AsyncSession, services: ServiceFactory, path: str, create_node: CreateNodeInput
-) -> Node | NodeTypeType:
-    db_node = (await db.execute(select(Node).where(Node.path.is_(path)))).scalar_one_or_none()
-
-    if db_node is None:
-        db_node = await services.nodes.create(create_node)
-
-    return db_node
-
-
 async def ensure_folder_structure(
     db: AsyncSession,
     services: ServiceFactory,
@@ -480,7 +772,7 @@ async def ensure_folder_structure(
     project_name: str,
 ) -> None:
     base_progress = progress.tasks[task_id].completed
-    total_folders = 23
+    total_folders = 33
 
     async def validate_and_increment_progress(
         name: str,
@@ -753,7 +1045,7 @@ async def ensure_folder_structure(
         "Folder creation: Created system placeholders",
     )
 
-    await validate_and_increment_progress(
+    feature_placeholder = await validate_and_increment_progress(
         "feature",
         "Feature",
         placeholder_layout_node,
@@ -764,12 +1056,32 @@ async def ensure_folder_structure(
     )
 
     await validate_and_increment_progress(
+        "background-container",
+        "Background Container",
+        feature_placeholder,
+        0,
+        "Contains placeholder for background container rendering",
+        26,
+        "Folder creation: Created background-container placeholders",
+    )
+
+    await validate_and_increment_progress(
+        "column-container",
+        "Column Container",
+        feature_placeholder,
+        100,
+        "Contains placeholders for column container rendering",
+        27,
+        "Folder creation: Created column-container placeholders",
+    )
+
+    await validate_and_increment_progress(
         project_name,
         project_name,
         placeholder_layout_node,
         200,
         f"Contains all the {project_name} placeholders",
-        26,
+        28,
         f"Folder creation: Created {project_name} placeholders",
     )
 
@@ -779,7 +1091,7 @@ async def ensure_folder_structure(
         root_node,
         300,
         "Contains all the media assets, including images, videos, and documents.",
-        27,
+        29,
         "Folder creation: Created media library",
     )
 
@@ -789,7 +1101,7 @@ async def ensure_folder_structure(
         media_node,
         0,
         "Contains all the system media assets",
-        28,
+        30,
         "Folder creation: Created system media folder",
     )
 
@@ -799,7 +1111,7 @@ async def ensure_folder_structure(
         media_node,
         100,
         f"Contains all the {project_name} media assets",
-        29,
+        31,
         f"Folder creation: Created {project_name} media folder",
     )
 
@@ -809,7 +1121,7 @@ async def ensure_folder_structure(
         root_node,
         400,
         "Contains all the system configuration.",
-        30,
+        32,
         "Folder creation: Created system folder",
     )
 
@@ -819,7 +1131,7 @@ async def ensure_folder_structure(
         system_node,
         0,
         "Contains all the system configuration.",
-        31,
+        33,
         "Folder creation: Created settings folder",
     )
 
@@ -938,7 +1250,7 @@ async def seed(mode: Literal["CLEAN", "PATCH"], project_name: str) -> None:
         TaskProgressColumn(),
         transient=False,
     ) as progress:
-        task_id = progress.add_task("Starting seeder", total=14)
+        task_id = progress.add_task("Starting seeder", total=16)
         progress.refresh()
 
         async for db in create_db_session():
@@ -954,6 +1266,8 @@ async def seed(mode: Literal["CLEAN", "PATCH"], project_name: str) -> None:
 
             await ensure_templates(db, services, progress, task_id, project_name)
 
+            await ensure_template_base_templates(db, services, progress, task_id, project_name)
+
             await ensure_placeholders(db, services, progress, task_id)
 
             await ensure_renderings(db, services, progress, task_id)
@@ -962,4 +1276,14 @@ async def seed(mode: Literal["CLEAN", "PATCH"], project_name: str) -> None:
 
             await assign_layout_to_template(db, services, progress, task_id, layout)
 
-            await ensure_site(db, services, progress, task_id, project_name)
+            site = await ensure_site(db, services, progress, task_id, project_name)
+
+            site_home = await ensure_folders_under_site(db, services, progress, task_id, site)
+
+            home_page_data = await ensure_pages(
+                db, services, progress, task_id, site_home, project_name
+            )
+
+            await ensure_datasources_for_placements(
+                db, services, progress, task_id, home_page_data, project_name
+            )

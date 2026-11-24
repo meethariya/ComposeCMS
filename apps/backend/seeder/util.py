@@ -120,18 +120,41 @@ def template_field_definitions(
 ) -> dict[str, list[tuple[str, list[tuple[str, str]]]]]:
     """Field groups and field types for the templates owned by this seeder."""
     return {
-        "system/standard-template": [
-            ("Metadata", [("Title", "single_line_text"), ("Description", "multi_line_text")])
-        ],
-        "system/page": [
+        "system/seo": [
             (
                 "Metadata",
                 [
-                    ("Title", "single_line_text"),
-                    ("Description", "multi_line_text"),
-                    ("Keywords", "single_line_text"),
+                    ("Meta Title", "single_line_text"),
+                    ("Meta Description", "multi_line_text"),
+                    ("Meta Keywords", "single_line_text"),
                 ],
-            )
+            ),
+            (
+                "Social",
+                [
+                    ("Open Graph Title", "single_line_text"),
+                    ("Open Graph Description", "multi_line_text"),
+                    ("Open Graph Image", "image"),
+                    ("Twitter Card Type", "single_line_text"),
+                ],
+            ),
+        ],
+        "system/page": [
+            (
+                "Content",
+                [
+                    ("Page Title", "single_line_text"),
+                    ("Page Content", "rich_text"),
+                    ("Featured Image", "image"),
+                ],
+            ),
+            (
+                "Navigation",
+                [
+                    ("Show in Navigation", "checkbox"),
+                    ("Navigation Order", "integer"),
+                ],
+            ),
         ],
         "feature/image/image": [("Image", [("Image", "image"), ("Alt Text", "single_line_text")])],
         "feature/title/title": [
@@ -151,45 +174,38 @@ def template_field_definitions(
         "feature/column-control/column-control": [
             ("Configuration", [("Columns", "integer"), ("Column Gap", "number")])
         ],
-        f"{project_name}/page": [
-            (
-                "Content",
-                [("Title", "single_line_text"), ("Body", "rich_text")],
-            ),
-            ("Metadata", [("Description", "multi_line_text"), ("Keywords", "single_line_text")]),
-        ],
         f"{project_name}/home": [
             (
                 "Hero",
                 [
-                    ("Title", "single_line_text"),
-                    ("Subtitle", "single_line_text"),
+                    ("Hero Title", "single_line_text"),
+                    ("Hero Description", "multi_line_text"),
                     ("Hero Image", "image"),
+                    ("Hero CTA", "general_link"),
                 ],
             ),
-            ("Content", [("Body", "rich_text")]),
         ],
         f"{project_name}/article": [
             (
-                "Content",
+                "Article Details",
                 [
-                    ("Title", "single_line_text"),
-                    ("Body", "rich_text"),
-                    ("Featured Image", "image"),
+                    ("Author", "droplink"),
+                    ("Publication Date", "datetime"),
+                    ("Reading Time", "integer"),
+                    ("Article Body", "rich_text"),
                 ],
             ),
-            ("Metadata", [("Published Date", "date"), ("Summary", "multi_line_text")]),
         ],
         f"{project_name}/author": [
             (
                 "Profile",
                 [
-                    ("Name", "single_line_text"),
-                    ("Bio", "multi_line_text"),
-                    ("Portrait", "image"),
+                    ("Full Name", "single_line_text"),
+                    ("Biography", "rich_text"),
+                    ("Profile Picture", "image"),
+                    ("Email", "single_line_text"),
                 ],
             ),
-            ("Metadata", [("Email", "single_line_text")]),
         ],
     }
 
@@ -259,6 +275,19 @@ def rendering_definitions() -> list[RenderingDefinition]:
             "sort_order": 500,
             "component_name": "ColumnControl",
             "datasource_template_path": "column-control/column-control",
-            "placeholder_keys": ["column-control"],
+            "placeholder_keys": [
+                "column-control-1"
+                "column-control-2"
+                "column-control-3"
+                "column-control-4"
+                "column-control-5"
+                "column-control-6"
+                "column-control-7"
+                "column-control-8"
+                "column-control-9"
+                "column-control-10"
+                "column-control-11"
+                "column-control-12"
+            ],
         },
     ]

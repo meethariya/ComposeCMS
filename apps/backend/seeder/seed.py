@@ -7,6 +7,7 @@ from uuid import UUID
 from rich.progress import BarColumn, Progress, TaskID, TaskProgressColumn, TextColumn
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
+from strawberry.scalars import JSON
 
 from app.core.exceptions import NotFoundError
 from app.core.field_types.base import NodeType
@@ -14,7 +15,7 @@ from app.db.edge_models import EdgeBase
 from app.db.models import Base
 from app.features.field_types.graphql import CreateFieldTypeInput
 from app.features.field_types.models import FieldType
-from app.features.items.graphql import ItemInput
+from app.features.items.graphql import ItemFieldInput, ItemInput
 from app.features.language.graphql import CreateLanguageInput, CreateLocaleInput
 from app.features.language.models import Language, Locale
 from app.features.layout.graphql import CreateLayoutInput, LayoutType, UpdateLayoutInput
@@ -37,6 +38,7 @@ from .util import (
     DEFAULT_FIELD_TYPES,
     EXCLUDED_TABLES,
     STORAGE_TYPE_BY_NAME,
+    datasources_definitions,
     normalize_seed_name,
     rendering_definitions,
     template_field_definitions,
@@ -60,13 +62,72 @@ async def fetch_template(
 
 
 async def ensure_datasources_for_placements(
-    db: AsyncSession,
     services: ServiceFactory,
     progress: Progress,
     task_id: TaskID,
     home_page_data: Node | NodeTypeType,
     project_name: str,
-) -> None: ...
+) -> None:
+    datasource_config = datasources_definitions(project_name)
+    base_progress = progress.tasks[task_id].completed
+    total_datasources = len(datasource_config)
+
+    for index, datasource in enumerate(datasource_config, start=1):
+        rendering = await services.rendering.get_by_component_name(datasource["component_name"])
+        if rendering is None:
+            raise ValueError(f"Rendering {datasource['component_name']} not found")
+
+        datasource_template_id = rendering.datasource_template_id
+        if datasource_template_id is None:
+            raise ValueError(
+                f"No valid datasource for rendering {datasource['component_name']} found."
+            )
+
+        template_fields = await services.templates.util.get_effective_fields(datasource_template_id)
+        field_name_lookup = {field.node.name: field for field in template_fields}
+
+        item = await services.items.create(
+            ItemInput(
+                node=CreateNodeInput(
+                    name=datasource["name"],
+                    display_name=datasource["display_name"],
+                    description=datasource["description"],
+                    sort_order=datasource["sort_order"],
+                    node_type=NodeType.ITEM,
+                    parent_id=home_page_data.id,
+                ),
+                template_id=datasource_template_id,
+            )
+        )
+
+        for field in datasource["fields"]:
+            template_field = field_name_lookup.get(normalize_seed_name(field["name"]), None)
+            if template_field is None:
+                raise ValueError(
+                    f"Template field: {field['name']} not found "
+                    f"for template_id: {datasource_template_id}"
+                )
+            value = field["value"]
+            if isinstance(value, str) and value.startswith("MEDIA:"):
+                media_filename = value.split("MEDIA:", 1)[1]
+                media_node_id: NodeTypeType = (
+                    await services.media.upload_image_and_create_media_node(media_filename)
+                )
+                value = {"media_id": media_node_id.id, "alt": media_filename.split(".")[0]}
+            await services.item_fields.create(
+                ItemFieldInput(
+                    item_id=item.id, template_field_id=template_field.id, value=JSON(value)
+                )
+            )
+
+        progress.update(
+            task_id,
+            completed=base_progress + (index / total_datasources),
+            description=(
+                f"Datasource creation: Created {datasource['name']}. {index}/{total_datasources}"
+            ),
+            refresh=True,
+        )
 
 
 async def ensure_pages(
@@ -1285,5 +1346,5 @@ async def seed(mode: Literal["CLEAN", "PATCH"], project_name: str) -> None:
             )
 
             await ensure_datasources_for_placements(
-                db, services, progress, task_id, home_page_data, project_name
+                services, progress, task_id, home_page_data, project_name
             )

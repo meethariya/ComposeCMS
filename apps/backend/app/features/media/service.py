@@ -1,14 +1,21 @@
+import asyncio
+import posixpath
 import time
+from pathlib import Path
 from typing import override
 from uuid import UUID
 
 import cloudinary
+from cloudinary import uploader
+from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.CopyableService import CopyableService, CopyContext
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.field_types.base import NodeType
+from app.features.nodes.graphql import CreateNodeInput, NodeTypeType
 from app.features.nodes.mapper import create_input_to_model
+from app.features.nodes.models import Node
 from app.features.nodes.util import NodeUtil
 
 from .graphql import CreateMediaInput, MediaType, UpdateMediaInput, UploadSignature
@@ -23,6 +30,67 @@ class MediaService(CopyableService):
     def __init__(self, media_repository: MediaRepository, node_util: NodeUtil):
         self.media_repository = media_repository
         self.node_util = node_util
+
+    async def upload_image_and_create_media_node(self, filename: str) -> NodeTypeType:
+        assets_dir = Path(__file__).resolve().parents[3] / "seeder" / "assets"
+        if not assets_dir.is_dir():
+            raise FileNotFoundError(f"Local image directory not found: {assets_dir}")
+
+        if Path(filename).name != filename or filename in {"", ".", ".."}:
+            raise ValueError(f"Image filename is invalid: {filename!r}")
+
+        local_image_path = assets_dir / filename
+        if not local_image_path.is_file():
+            raise FileNotFoundError(f"Image file not found: {local_image_path}")
+
+        cloudinary.config(
+            cloud_name=settings.cloudinary_cloud_name,
+            api_key=settings.cloudinary_api_key,
+            api_secret=settings.cloudinary_api_secret,
+            secure=True,
+        )
+        upload_result = await asyncio.to_thread(
+            uploader.upload,
+            str(local_image_path),
+            folder="composecms/images",
+        )
+
+        asset_id = upload_result.get("asset_id")
+        public_id = upload_result.get("public_id")
+        secure_url = upload_result.get("secure_url")
+        version = upload_result.get("version")
+        if (
+            not isinstance(asset_id, str)
+            or not isinstance(public_id, str)
+            or not isinstance(secure_url, str)
+            or not isinstance(version, int)
+        ):
+            raise ValueError("Cloudinary upload response is missing required media metadata")
+
+        media_folder = (
+            await self.media_repository.db.execute(
+                select(Node).where(Node.path == posixpath.join("root", "media", "system"))
+            )
+        ).scalar_one_or_none()
+        if media_folder is None:
+            raise NotFoundError("Media system folder not found", field="Parent")
+
+        media = await self.create_media(
+            CreateMediaInput(
+                node=CreateNodeInput(
+                    name=local_image_path.stem,
+                    display_name=local_image_path.stem,
+                    parent_id=media_folder.id,
+                    node_type=NodeType.MEDIA,
+                    sort_order=0,
+                ),
+                asset_id=asset_id,
+                public_id=public_id,
+                secure_url=secure_url,
+                version=version,
+            )
+        )
+        return media.node
 
     async def _get_by_node_id_helper(self, node_id: UUID) -> Media:
         """Gets an media by its node id."""

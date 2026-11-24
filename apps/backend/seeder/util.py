@@ -1,4 +1,4 @@
-from typing import NotRequired, ReadOnly, TypedDict
+from typing import Any, NotRequired, ReadOnly, TypedDict
 
 from app.core.field_types.base import StorageType
 
@@ -288,6 +288,204 @@ def rendering_definitions() -> list[RenderingDefinition]:
                 "column-control-10"
                 "column-control-11"
                 "column-control-12"
+            ],
+        },
+    ]
+
+
+class DatasourceFieldDefinition(TypedDict):
+    group: ReadOnly[str]
+    name: ReadOnly[str]
+    value: ReadOnly[Any]
+
+
+class DatasourceDefinition(TypedDict):
+    component_name: ReadOnly[str]
+    name: ReadOnly[str]
+    display_name: ReadOnly[str]
+    description: ReadOnly[str]
+    sort_order: ReadOnly[int]
+    fields: ReadOnly[list[DatasourceFieldDefinition]]
+
+
+def datasources_definitions(project_name: str) -> list[DatasourceDefinition]:
+    return [
+        {
+            "component_name": "BackgroundContainer",
+            "name": "hero-background",
+            "display_name": "Hero Background",
+            "description": "Background styling for the homepage hero section.",
+            "sort_order": 0,
+            "fields": [
+                {"group": "Styling", "name": "Background Color", "value": "#F1F5F9"},
+                {"group": "Styling", "name": "Padding", "value": 64},
+            ],
+        },
+        {
+            "component_name": "Title",
+            "name": "hero-title",
+            "display_name": "Hero Title",
+            "description": "Homepage hero heading.",
+            "sort_order": 100,
+            "fields": [
+                {"group": "Content", "name": "Text", "value": f"Welcome to {project_name}"},
+                {"group": "Content", "name": "Level", "value": "h1"},
+            ],
+        },
+        {
+            "component_name": "RichText",
+            "name": "hero-description",
+            "display_name": "Hero Description",
+            "description": "Introduction displayed in the homepage hero.",
+            "sort_order": 200,
+            "fields": [
+                {
+                    "group": "Content",
+                    "name": "Text",
+                    "value": (
+                        "<p>A place to explore ideas, discover possibilities "
+                        f"and experience what {project_name} has to offer.</p>"
+                    ),
+                }
+            ],
+        },
+        {
+            "component_name": "MediaText",
+            "name": "introduction",
+            "display_name": "Introduction",
+            "description": "Homepage introduction section.",
+            "sort_order": 300,
+            "fields": [
+                {"group": "Content", "name": "Title", "value": f"Discover {project_name}"},
+                {
+                    "group": "Content",
+                    "name": "Description",
+                    "value": (
+                        "Explore what makes this project useful. "
+                        "A simple introduction to its purpose and vision."
+                    ),
+                },
+                {"group": "Media", "name": "Image", "value": "MEDIA:introduction.jpg"},
+                {"group": "Media", "name": "Image Position", "value": "left"},
+            ],
+        },
+        {
+            "component_name": "ColumnControl",
+            "name": "features",
+            "display_name": "Features",
+            "description": "Three-column homepage features section.",
+            "sort_order": 400,
+            "fields": [
+                {"group": "Configuration", "name": "Columns", "value": 3},
+                {"group": "Configuration", "name": "Column Gap", "value": 24},
+            ],
+        },
+        {
+            "component_name": "Image",
+            "name": "feature-1-image",
+            "display_name": "Simplicity Image",
+            "description": "Image representing simplicity.",
+            "sort_order": 500,
+            "fields": [
+                {"group": "Image", "name": "Image", "value": "MEDIA:productivity.jpg"},
+                {"group": "Image", "name": "Alt Text", "value": "Simplicity"},
+            ],
+        },
+        {
+            "component_name": "Title",
+            "name": "feature-1-title",
+            "display_name": "Simplicity Title",
+            "description": "Title for the simplicity feature.",
+            "sort_order": 600,
+            "fields": [
+                {"group": "Content", "name": "Text", "value": "Simplicity"},
+                {"group": "Content", "name": "Level", "value": "h3"},
+            ],
+        },
+        {
+            "component_name": "RichText",
+            "name": "feature-1-description",
+            "display_name": "Simplicity Description",
+            "description": "Description for the simplicity feature.",
+            "sort_order": 700,
+            "fields": [
+                {
+                    "group": "Content",
+                    "name": "Text",
+                    "value": "<p>Designed with clarity in mind.</p>",
+                }
+            ],
+        },
+        {
+            "component_name": "Image",
+            "name": "feature-2-image",
+            "display_name": "Flexibility Image",
+            "description": "Image representing flexibility.",
+            "sort_order": 800,
+            "fields": [
+                {"group": "Image", "name": "Image", "value": "MEDIA:nature.jpg"},
+                {"group": "Image", "name": "Alt Text", "value": "Flexibility"},
+            ],
+        },
+        {
+            "component_name": "Title",
+            "name": "feature-2-title",
+            "display_name": "Flexibility Title",
+            "description": "Title for the flexibility feature.",
+            "sort_order": 900,
+            "fields": [
+                {"group": "Content", "name": "Text", "value": "Flexibility"},
+                {"group": "Content", "name": "Level", "value": "h3"},
+            ],
+        },
+        {
+            "component_name": "RichText",
+            "name": "feature-2-description",
+            "display_name": "Flexibility Description",
+            "description": "Description for the flexibility feature.",
+            "sort_order": 1000,
+            "fields": [
+                {
+                    "group": "Content",
+                    "name": "Text",
+                    "value": "<p>Built to adapt to changing needs.</p>",
+                }
+            ],
+        },
+        {
+            "component_name": "Image",
+            "name": "feature-3-image",
+            "display_name": "Possibility Image",
+            "description": "Image representing possibility.",
+            "sort_order": 1100,
+            "fields": [
+                {"group": "Image", "name": "Image", "value": "MEDIA:teamwork.jpg"},
+                {"group": "Image", "name": "Alt Text", "value": "Possibility"},
+            ],
+        },
+        {
+            "component_name": "Title",
+            "name": "feature-3-title",
+            "display_name": "Possibility Title",
+            "description": "Title for the possibility feature.",
+            "sort_order": 1200,
+            "fields": [
+                {"group": "Content", "name": "Text", "value": "Possibility"},
+                {"group": "Content", "name": "Level", "value": "h3"},
+            ],
+        },
+        {
+            "component_name": "RichText",
+            "name": "feature-3-description",
+            "display_name": "Possibility Description",
+            "description": "Description for the possibility feature.",
+            "sort_order": 1300,
+            "fields": [
+                {
+                    "group": "Content",
+                    "name": "Text",
+                    "value": "<p>Room to grow and explore.</p>",
+                }
             ],
         },
     ]

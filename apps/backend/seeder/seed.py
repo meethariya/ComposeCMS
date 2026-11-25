@@ -26,8 +26,7 @@ from app.db.models import Base
 from app.features.field_types.graphql import CreateFieldTypeInput
 from app.features.field_types.models import FieldType
 from app.features.items.graphql import ItemFieldInput, ItemInput, ItemType, PublishItemInput
-from app.features.language.graphql import CreateLanguageInput, CreateLocaleInput
-from app.features.language.models import Language, Locale
+from app.features.language.graphql import CreateLanguageInput, CreateLocaleInput, LanguageType
 from app.features.layout.graphql import CreateLayoutInput, LayoutType, UpdateLayoutInput
 from app.features.nodes.graphql import CreateNodeInput, NodeTypeType
 from app.features.nodes.models import Node
@@ -49,6 +48,7 @@ from .config import create_db_session, create_edge_session
 from .util import (
     DEFAULT_FIELD_TYPES,
     EXCLUDED_TABLES,
+    LOCALE_DEFINITIONS,
     STORAGE_TYPE_BY_NAME,
     PlacementDefinition,
     datasources_definitions,
@@ -1362,35 +1362,50 @@ async def ensure_folder_structure(
     await db.commit()
 
 
-async def ensure_default_locale(
-    db: AsyncSession, services: ServiceFactory, progress: Progress, task_id: TaskID
+async def ensure_default_locales(
+    db: AsyncSession,
+    services: ServiceFactory,
+    progress: Progress,
+    task_id: TaskID,
 ) -> None:
-    language = (await db.execute(select(Language).where(Language.code == "en"))).scalars().first()
+    languages: dict[str, LanguageType] = {}
+    locales = {locale.code: locale for locale in await services.locale.get_all()}
 
-    if language is None:
-        language = await services.language.create(
-            CreateLanguageInput(name="English", native_name="English", code="en")
-        )
+    for definition in LOCALE_DEFINITIONS:
+        language_code = definition["language_code"]
+        locale_code = definition["locale_code"]
 
-    progress.update(
-        task_id,
-        advance=0.5,
-        description="Created english language.",
-        refresh=True,
-    )
+        if language_code not in languages:
+            language = await services.language.get_by_code(language_code)
 
-    locale = (await db.execute(select(Locale).where(Locale.code == "en-us"))).scalars().first()
-    if locale is None:
-        locale = await services.locale.create(
-            CreateLocaleInput(language_id=language.id, code="en-us", name="English (US)")
-        )
+            if language is None:
+                language = await services.language.create(
+                    CreateLanguageInput(
+                        name=definition["language_name"],
+                        native_name=definition["native_name"],
+                        code=language_code,
+                    )
+                )
+
+            languages[language_code] = language
+
+        if locale_code not in locales:
+            locale = await services.locale.create(
+                CreateLocaleInput(
+                    language_id=languages[language_code].id,
+                    code=locale_code,
+                    name=definition["locale_name"],
+                )
+            )
+
+            locales[locale_code] = locale
 
     await db.commit()
 
     progress.update(
         task_id,
-        advance=0.5,
-        description="Created English (US) locale.",
+        advance=1,
+        description="Created locales",
         refresh=True,
     )
 
@@ -1491,7 +1506,7 @@ async def seed(mode: Literal["CLEAN", "PATCH"], project_name: str) -> None:
 
             await ensure_default_field_types(db, services, progress, task_id)
 
-            await ensure_default_locale(db, services, progress, task_id)
+            await ensure_default_locales(db, services, progress, task_id)
 
             await ensure_folder_structure(db, services, progress, task_id, project_name)
 

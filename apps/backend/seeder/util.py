@@ -294,6 +294,80 @@ def rendering_definitions() -> list[RenderingDefinition]:
     ]
 
 
+LOCALE_DEFINITIONS = (
+    {
+        "language_name": "English",
+        "native_name": "English",
+        "language_code": "en",
+        "locale_code": "en-us",
+        "locale_name": "English (United States)",
+    },
+    {
+        "language_name": "English",
+        "native_name": "English",
+        "language_code": "en",
+        "locale_code": "en-gb",
+        "locale_name": "English (United Kingdom)",
+    },
+    {
+        "language_name": "Hindi",
+        "native_name": "हिन्दी",
+        "language_code": "hi",
+        "locale_code": "hi-in",
+        "locale_name": "Hindi (India)",
+    },
+    {
+        "language_name": "Chinese",
+        "native_name": "中文",
+        "language_code": "zh",
+        "locale_code": "zh-cn",
+        "locale_name": "Chinese (Simplified, China)",
+    },
+    {
+        "language_name": "Spanish",
+        "native_name": "español",
+        "language_code": "es",
+        "locale_code": "es-es",
+        "locale_name": "Spanish (Spain)",
+    },
+    {
+        "language_name": "Spanish",
+        "native_name": "español",
+        "language_code": "es",
+        "locale_code": "es-mx",
+        "locale_name": "Spanish (Mexico)",
+    },
+    {
+        "language_name": "French",
+        "native_name": "français",
+        "language_code": "fr",
+        "locale_code": "fr-fr",
+        "locale_name": "French (France)",
+    },
+    {
+        "language_name": "German",
+        "native_name": "Deutsch",
+        "language_code": "de",
+        "locale_code": "de-de",
+        "locale_name": "German (Germany)",
+    },
+    {
+        "language_name": "Portuguese",
+        "native_name": "português",
+        "language_code": "pt",
+        "locale_code": "pt-br",
+        "locale_name": "Portuguese (Brazil)",
+    },
+    {
+        "language_name": "Japanese",
+        "native_name": "日本語",
+        "language_code": "ja",
+        "locale_code": "ja-jp",
+        "locale_name": "Japanese (Japan)",
+    },
+)
+
+
 class DatasourceFieldDefinition(TypedDict):
     group: ReadOnly[str]
     name: ReadOnly[str]

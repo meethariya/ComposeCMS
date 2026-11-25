@@ -7,6 +7,7 @@ from strawberry import UNSET
 from app.core.CopyableService import CopyableService, CopyContext
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.core.field_types.base import NodeType
+from app.features.language.mapper import locale_model_to_type
 from app.features.nodes.mapper import create_input_to_model
 from app.features.nodes.util import NodeUtil
 
@@ -15,7 +16,6 @@ from .models import Site, SiteLocale
 
 if TYPE_CHECKING:
     from app.features.language.graphql import LocaleType
-    from app.features.language.mapper import locale_model_to_type
     from app.features.language.repository import LocaleRepository
 
     from .graphql import CreateSiteInput, SiteType, UpdateSiteInput

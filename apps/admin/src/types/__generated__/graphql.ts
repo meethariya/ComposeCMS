@@ -11,6 +11,7 @@ export type Scalars = {
   JSON: { input: JSON; output: JSON; }
   PresentationJSON: { input: Presentation; output: Presentation; }
   UUID: { input: string; output: string; }
+  Void: { input: unknown; output: unknown; }
 };
 
 export type CopyPlacementInput = {
@@ -196,6 +197,7 @@ export type Media = {
 
 export type Mutation = {
   __typename: 'Mutation';
+  addLocale: Site;
   copyNode: Node;
   copyPlacement: Placement;
   createFieldType: FieldType;
@@ -228,6 +230,7 @@ export type Mutation = {
   deleteTemplateField: Scalars['Boolean']['output'];
   moveNode: Node;
   publish: PublishJob;
+  removeLocale?: Maybe<Scalars['Void']['output']>;
   templateDesigner: Template;
   updateFieldType?: Maybe<FieldType>;
   updateItem?: Maybe<Item>;
@@ -244,6 +247,12 @@ export type Mutation = {
   updateSite: Site;
   updateTemplate?: Maybe<Template>;
   updateTemplateField?: Maybe<TemplateField>;
+};
+
+
+export type MutationAddLocaleArgs = {
+  localeId: Scalars['UUID']['input'];
+  siteId: Scalars['UUID']['input'];
 };
 
 
@@ -402,6 +411,12 @@ export type MutationMoveNodeArgs = {
 
 export type MutationPublishArgs = {
   input: PublishItemInput;
+};
+
+
+export type MutationRemoveLocaleArgs = {
+  localeId: Scalars['UUID']['input'];
+  siteId: Scalars['UUID']['input'];
 };
 
 
@@ -856,6 +871,7 @@ export type Site = {
   defaultLocale: Locale;
   defaultLocaleId: Scalars['UUID']['output'];
   id: Scalars['UUID']['output'];
+  locales: Array<Locale>;
   node: Node;
   nodeId: Scalars['UUID']['output'];
   updatedAt: Scalars['DateTime']['output'];

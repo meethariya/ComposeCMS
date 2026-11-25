@@ -5,6 +5,7 @@ import { GetMediaByNodeIdQuery } from '@/graphql/queries/media.generated';
 import { GetFolderQuery } from '@/graphql/queries/nodes.generated';
 import { GetPlaceholderByNodeIdQuery } from '@/graphql/queries/placeholder.generated';
 import { GetRenderingByNodeIdQuery } from '@/graphql/queries/renderings.generated';
+import { GetSiteByNodeIdQuery } from '@/graphql/queries/site.generated';
 import {
   GetTemplateByNodeIdQuery,
   GetTemplateFieldByNodeIdQuery,
@@ -324,5 +325,20 @@ export function buildPlaceholderDefaultValues(
         };
       })
     ),
+  };
+}
+
+export function buildSiteDefaultValues(
+  site?: Omit<NonNullable<GetSiteByNodeIdQuery['site']>, '__typename'>
+): Record<string, unknown> {
+  if (!site) return {};
+
+  return {
+    name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', site.node.name),
+    displayName: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', site.node.displayName),
+    description: allTypeCaster(KnownTypes.MULTI_LINE_TEXT, 'STRING', site.node.description),
+    sortOrder: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', site.node.sortOrder),
+    defaultLocale: allTypeCaster(KnownTypes.DROPLINK, 'UUID', site.defaultLocale.id),
+    allowed_locales: site.locales.map((locale) => locale.id),
   };
 }

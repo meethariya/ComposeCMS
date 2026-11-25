@@ -7,6 +7,7 @@ import { GetLayoutMetaDataDocument } from '@/graphql/queries/layout.generated';
 import { GetMediaMetaDataDocument } from '@/graphql/queries/media.generated';
 import { GetPlaceholderMetaDataDocument } from '@/graphql/queries/placeholder.generated';
 import { GetRenderingMetaDataDocument } from '@/graphql/queries/renderings.generated';
+import { GetSiteMetaDataDocument } from '@/graphql/queries/site.generated';
 import {
   GetTemplateFieldMetaDataDocument,
   GetTemplateMetaDataDocument,
@@ -249,6 +250,38 @@ export function PlaceholderMetadata() {
       <MetadataRow label="Parent" value={placeholder.node.parent} />
       <MetadataRow label="Created on" value={new Date(placeholder.createdAt)} />
       <MetadataRow label="Last updated" value={new Date(placeholder.updatedAt)} />
+    </>
+  );
+}
+
+export function SiteMetadata() {
+  const { node } = useNodeContext();
+
+  const { data, loading, error } = useQuery(GetSiteMetaDataDocument, {
+    variables: { nodeId: node?.id ?? 'DEFAULT-UUID' },
+    skip: !node || node.nodeType !== 'SITE',
+  });
+  const site = data?.site;
+
+  if (loading)
+    return (
+      <>
+        <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
+        <MetadataRowSkeleton />
+      </>
+    );
+  if (error) {
+    showWarning(error);
+    return <Typography>{`Error fetching Layout metadata: ${error.message}`}</Typography>;
+  }
+  if (!site) return <></>;
+
+  return (
+    <>
+      <MetadataRow label="Parent" value={site.node.parent} />
+      <MetadataRow label="Created on" value={new Date(site.createdAt)} />
+      <MetadataRow label="Last updated" value={new Date(site.updatedAt)} />
     </>
   );
 }

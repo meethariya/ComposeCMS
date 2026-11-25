@@ -88,8 +88,5 @@ class ItemFieldRepository(BaseRepository[ItemField]):
         )
         if options:
             stmt = stmt.options(*options)
-        result = (await self.db.execute(stmt)).one_or_none()
-        if result is None:
-            return None
-
-        return result.tuple()[0]
+        result = await self.db.execute(stmt)
+        return result.scalar_one_or_none()

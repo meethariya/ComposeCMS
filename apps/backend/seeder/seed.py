@@ -4,7 +4,17 @@ import sys
 from typing import Literal
 from uuid import UUID
 
-from rich.progress import BarColumn, Progress, TaskID, TaskProgressColumn, TextColumn
+from rich.progress import (
+    BarColumn,
+    Progress,
+    SpinnerColumn,
+    TaskID,
+    TaskProgressColumn,
+    TextColumn,
+    TimeElapsedColumn,
+    TimeRemainingColumn,
+)
+from rich.table import Column
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from strawberry.scalars import JSON
@@ -35,7 +45,7 @@ from app.features.templates.graphql import (
 )
 from app.graphql.services import ServiceFactory
 
-from .config import create_db_session
+from .config import create_db_session, create_edge_session
 from .util import (
     DEFAULT_FIELD_TYPES,
     EXCLUDED_TABLES,
@@ -231,6 +241,13 @@ async def ensure_datasources_for_placements(
                     f"Template field: {field['name']} not found "
                     f"for template_id: {datasource_template_id}"
                 )
+
+            item_field = await services.item_fields.get_by_item_id_and_template_field_id(
+                item.id, template_field.id
+            )
+            if item_field is not None:
+                continue
+
             value = field["value"]
             if isinstance(value, str) and value.startswith("MEDIA:"):
                 media_filename = value.split("MEDIA:", 1)[1]
@@ -481,13 +498,13 @@ async def ensure_site(
     project_name: str,
 ) -> SiteType:
     site = await services.site.get_by_path(
-        posixpath.join("root", "content", "collections", project_name)
+        posixpath.join("/root", "content", "collection", project_name)
     )
 
     if site is None:
         try:
             collection_folder = await services.nodes.get_by_path(
-                posixpath.join("root", "content", "collections")
+                posixpath.join("/root", "content", "collection")
             )
         except NotFoundError:
             collection_folder = None
@@ -538,7 +555,7 @@ async def assign_layout_to_template(
 ) -> None:
     try:
         template = await services.templates.get_by_path(
-            posixpath.join("root", "templates", "system", "page")
+            posixpath.join("/root", "templates", "system", "page")
         )
     except NotFoundError:
         template = None
@@ -566,7 +583,7 @@ async def ensure_layout(
 ) -> LayoutType:
     try:
         layout = await services.layout.get_by_path(
-            posixpath.join("root", "layout", "layouts", "system", "headless")
+            posixpath.join("/root", "layout", "layouts", "system", "headless")
         )
     except NotFoundError:
         layout = None
@@ -574,7 +591,7 @@ async def ensure_layout(
     if layout is None:
         layout_parent = await services.nodes.get_by_path(
             posixpath.join(
-                "root",
+                "/root",
                 "layout",
                 "layouts",
                 "system",
@@ -630,7 +647,7 @@ async def ensure_renderings(
 ) -> None:
     base_progress = progress.tasks[task_id].completed
     feature_rendering_folder = await services.nodes.get_by_path(
-        posixpath.join("root", "layout", "renderings", "feature")
+        posixpath.join("/root", "layout", "renderings", "feature")
     )
     if feature_rendering_folder is None:
         raise ValueError("Feature rendering folder not found.")
@@ -644,7 +661,7 @@ async def ensure_renderings(
             if "datasource_template_path" in rendering_data:
                 datasource_template = await services.templates.get_by_path(
                     posixpath.join(
-                        "root", "templates", "feature", rendering_data["datasource_template_path"]
+                        "/root", "templates", "feature", rendering_data["datasource_template_path"]
                     )
                 )
                 if datasource_template is None:
@@ -656,7 +673,7 @@ async def ensure_renderings(
             if "parameters_template_path" in rendering_data:
                 parameters_template = await services.templates.get_by_path(
                     posixpath.join(
-                        "root", "templates", "feature", rendering_data["parameters_template_path"]
+                        "/root", "templates", "feature", rendering_data["parameters_template_path"]
                     )
                 )
                 if parameters_template is None:
@@ -680,7 +697,7 @@ async def ensure_renderings(
                 )
             )
 
-            if rendering_data["placeholder_keys"]:
+            if len(rendering_data["placeholder_keys"]) > 0:
                 placeholder_ids = []
 
                 for placeholder_key in rendering_data["placeholder_keys"]:
@@ -747,7 +764,7 @@ async def ensure_placeholders(
         return placeholder
 
     system_placeholder_folder = await services.nodes.get_by_path(
-        posixpath.join("root", "layout", "placeholders", "system")
+        posixpath.join("/root", "layout", "placeholders", "system")
     )
     if system_placeholder_folder is None:
         raise ValueError("System placeholder folder not found.")
@@ -780,7 +797,7 @@ async def ensure_placeholders(
     )
 
     bg_con_placeholder_folder = await services.nodes.get_by_path(
-        posixpath.join("root", "layout", "placeholders", "feature", "background-container")
+        posixpath.join("/root", "layout", "placeholders", "feature", "background-container")
     )
     if bg_con_placeholder_folder is None:
         raise ValueError("Feature background container placeholder folder not found.")
@@ -795,7 +812,7 @@ async def ensure_placeholders(
     )
 
     col_con_placeholder_folder = await services.nodes.get_by_path(
-        posixpath.join("root", "layout", "placeholders", "feature", "column-container")
+        posixpath.join("/root", "layout", "placeholders", "feature", "column-container")
     )
     if col_con_placeholder_folder is None:
         raise ValueError("Feature column container placeholder folder not found.")
@@ -815,7 +832,8 @@ async def ensure_placeholders(
 
 async def fetch_or_create_template(
     services: ServiceFactory, root: Node, template_path: str
-) -> TemplateType:
+) -> tuple[TemplateType, bool]:
+    created = False
     template = await fetch_template(services, root, template_path)
 
     if template is None:
@@ -832,8 +850,9 @@ async def fetch_or_create_template(
                 node_type=NodeType.TEMPLATE,
             )
         )
+        created = True
 
-    return template
+    return (template, created)
 
 
 async def ensure_template_base_templates(
@@ -926,44 +945,44 @@ async def ensure_templates(
     for count, (template_path, groups) in enumerate(templates.items(), start=1):
         designer_groups = []
 
-        template = await fetch_or_create_template(services, root, template_path)
+        template, created = await fetch_or_create_template(services, root, template_path)
+        if created:
+            for group_name, fields in groups:
+                designer_fields = []
 
-        for group_name, fields in groups:
-            designer_fields = []
+                for field_name, field_type_name in fields:
+                    field_type_id = field_type_ids.get(field_type_name)
+                    if field_type_id is None:
+                        raise ValueError(f"Field type '{field_type_name}' not found.")
 
-            for field_name, field_type_name in fields:
-                field_type_id = field_type_ids.get(field_type_name)
-                if field_type_id is None:
-                    raise ValueError(f"Field type '{field_type_name}' not found.")
+                    designer_fields.append(
+                        TemplateDesignerFieldInput(
+                            name=normalize_seed_name(field_name),
+                            field_type_id=field_type_id,
+                            source=None,
+                            is_shared=False,
+                            is_unversioned=False,
+                        )
+                    )
 
-                designer_fields.append(
-                    TemplateDesignerFieldInput(
-                        name=normalize_seed_name(field_name),
-                        field_type_id=field_type_id,
-                        source=None,
-                        is_shared=False,
-                        is_unversioned=False,
+                designer_groups.append(
+                    TemplateDesignerGroupInput(
+                        name=normalize_seed_name(group_name),
+                        fields=designer_fields,
                     )
                 )
 
-            designer_groups.append(
-                TemplateDesignerGroupInput(
-                    name=normalize_seed_name(group_name),
-                    fields=designer_fields,
+            await services.templates.template_designer(
+                TemplateDesignerInput(
+                    template_id=template.id,
+                    groups=designer_groups,
                 )
             )
-
-        await services.templates.template_designer(
-            TemplateDesignerInput(
-                template_id=template.id,
-                groups=designer_groups,
-            )
-        )
 
         progress.update(
             task_id,
             completed=base_progress + (count / total_templates),
-            description=f"Templates: {count}/{total_templates}",
+            description=f"Templates creation: {template.node.name}: {count}/{total_templates}",
             refresh=True,
         )
 
@@ -1431,7 +1450,10 @@ async def clear_db_step(
             description="Clean mode: Authoring database cleaned",
             refresh=True,
         )
-        await clear_database(db, "EDGE")
+
+        async for edge_db in create_edge_session():
+            await clear_database(edge_db, "EDGE")
+
         progress.update(
             task_id,
             advance=0.5,
@@ -1449,10 +1471,14 @@ async def clear_db_step(
 
 async def seed(mode: Literal["CLEAN", "PATCH"], project_name: str) -> None:
 
+    desc_col = Column(width=50, no_wrap=True, overflow="ellipsis")
     with Progress(
-        TextColumn("[progress.description]{task.description}"),
-        BarColumn(),
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}", table_column=desc_col),
+        BarColumn(bar_width=40, complete_style="green", finished_style="bold bright_green"),
         TaskProgressColumn(),
+        TimeElapsedColumn(),
+        TimeRemainingColumn(),
         transient=False,
     ) as progress:
         task_id = progress.add_task("Starting seeder", total=16)

@@ -322,6 +322,17 @@ class ItemFieldService:
         item_field_models = await self.item_field_repository.get_by_item_id(item_id)
         return [item_field_to_schema(field) for field in item_field_models]
 
+    async def get_by_item_id_and_template_field_id(
+        self, item_id: UUID, template_field_id: UUID
+    ) -> ItemFieldType | None:
+        """Return the field associatef with the given item ID and template field ID"""
+        item_field = await self.item_field_repository.get_by_item_id_and_template_field_id(
+            item_id, template_field_id
+        )
+        if not item_field:
+            return None
+        return item_field_to_schema(item_field)
+
     async def update(self, item_field_id: UUID, item_field: ItemFieldInput) -> ItemFieldType | None:
         """Updates an item field"""
         item_field_model = await self.item_field_repository.get_by_id(item_field_id)

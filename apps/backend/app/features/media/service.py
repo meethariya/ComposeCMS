@@ -69,7 +69,7 @@ class MediaService(CopyableService):
 
         media_folder = (
             await self.media_repository.db.execute(
-                select(Node).where(Node.path == posixpath.join("root", "media", "system"))
+                select(Node).where(Node.path == posixpath.join("/root", "media", "system"))
             )
         ).scalar_one_or_none()
         if media_folder is None:

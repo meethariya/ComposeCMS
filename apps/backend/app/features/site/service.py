@@ -71,12 +71,9 @@ class SiteService(CopyableService):
 
     async def get_by_path(self, path: str) -> "SiteType | None":
         site = await self.site_repository.get_by_path(path)
-        if site is not None:
-            return site_model_to_type(site)
-
-        if await self.node_util.get_by_path(path) is None:
-            raise NotFoundError("Node not found", field="Node")
-        return None
+        if site is None:
+            return None
+        return site_model_to_type(site)
 
     async def get_all(self) -> list["SiteType"]:
         sites = await self.site_repository.get_all()

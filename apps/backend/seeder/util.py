@@ -277,18 +277,18 @@ def rendering_definitions() -> list[RenderingDefinition]:
             "component_name": "ColumnControl",
             "datasource_template_path": "column-control/column-control",
             "placeholder_keys": [
-                "column-control-1"
-                "column-control-2"
-                "column-control-3"
-                "column-control-4"
-                "column-control-5"
-                "column-control-6"
-                "column-control-7"
-                "column-control-8"
-                "column-control-9"
-                "column-control-10"
-                "column-control-11"
-                "column-control-12"
+                "column-control-1",
+                "column-control-2",
+                "column-control-3",
+                "column-control-4",
+                "column-control-5",
+                "column-control-6",
+                "column-control-7",
+                "column-control-8",
+                "column-control-9",
+                "column-control-10",
+                "column-control-11",
+                "column-control-12",
             ],
         },
     ]

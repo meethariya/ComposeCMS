@@ -1,6 +1,6 @@
 import type { CodegenConfig } from '@graphql-codegen/cli';
 
-const edgeUrl = process.env.COMPOSECMS_EDGE_ENDPOINT ?? 'http://localhost:8000/edge';
+const edgeUrl = process.env.PACKGE_INTERNAL_EDGE_ENDPOINT ?? 'http://localhost:8000/edge';
 
 const config: CodegenConfig = {
   overwrite: true,

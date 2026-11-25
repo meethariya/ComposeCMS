@@ -4,24 +4,51 @@ import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
 
 export interface ComposeCMSClientOptions {
   endpoint: string;
+  sites: readonly ComposeCMSSite[];
+  locales: readonly ComposeCMSLocale[];
+}
+
+export interface ComposeCMSSite {
+  id: string;
+  node: {
+    name: string;
+    displayName: string;
+  };
+  defaultLocale: ComposeCMSLocale;
+}
+
+export interface ComposeCMSLocale {
+  id: string;
+  code: string;
+  name: string;
+  languageId: string;
+  language: {
+    code: string;
+    name: string;
+  };
 }
 
 export class ComposeCMSClient {
   private readonly endpoint: string;
   private readonly client: ApolloClient;
+  readonly sites: readonly ComposeCMSSite[];
+  readonly locales: readonly ComposeCMSLocale[];
 
   constructor(options: ComposeCMSClientOptions) {
     this.endpoint = options.endpoint;
+    this.sites = options.sites;
+    this.locales = options.locales;
     this.client = new ApolloClient({
       cache: new InMemoryCache(),
       link: new HttpLink({
-        uri: options.endpoint,
+        uri: this.endpoint,
       }),
     });
   }
 
   async getPage(path: string): Promise<Page | null> {
-    const resolvedPath = `/root/items${path.trim()}`;
+    path = path.endsWith('/') ? path.slice(0, -1) : path;
+    const resolvedPath = `/root/content/collection/${this.sites[0].node.name}/home/home${path.trim()}`;
 
     const { data, error } = await this.client.query({
       query: GetPageDocument,

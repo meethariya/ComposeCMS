@@ -62,7 +62,20 @@ export type PageContext = {
   id: Scalars['UUID']['output'];
   layoutName: Scalars['String']['output'];
   name: Scalars['String']['output'];
+  site: PageSite;
   template: PageTemplate;
+};
+
+export type PageLanguage = {
+  code: Scalars['String']['output'];
+  name: Scalars['String']['output'];
+  nativeName?: Maybe<Scalars['String']['output']>;
+};
+
+export type PageLocale = {
+  code: Scalars['String']['output'];
+  language: PageLanguage;
+  name: Scalars['String']['output'];
 };
 
 export type PagePlaceholder = {
@@ -72,6 +85,15 @@ export type PagePlaceholder = {
 
 export type PageRoute = {
   path: Scalars['String']['output'];
+};
+
+export type PageSite = {
+  defaultLocale: PageLocale;
+  description?: Maybe<Scalars['String']['output']>;
+  displayName: Scalars['String']['output'];
+  id: Scalars['UUID']['output'];
+  name: Scalars['String']['output'];
+  nodeId: Scalars['UUID']['output'];
 };
 
 export type PageTemplate = {

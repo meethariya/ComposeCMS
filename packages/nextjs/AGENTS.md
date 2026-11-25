@@ -55,6 +55,15 @@ files and writes `src/composecms/renderingRegistry.ts`. Preserve:
 `src/rendering/componentProps.ts` is the public contract between the SDK and
 delivery rendering components.
 
+## Site and Locale Data
+
+`composecms generate` also queries `COMPOSECMS_AUTHORING_ENDPOINT` and writes
+`src/composecms/sites.json` and `src/composecms/locales.json` in the consuming
+website. It loads the consuming Next.js app's `.env*` files before reading the
+endpoint. These files contain the selected site and locale fields from the
+authoring GraphQL schema. Pass the generated arrays to `ComposeCMSClient` as
+the `sites` and `locales` options alongside the delivery `endpoint`.
+
 ## Client Behavior
 
 - Edge requests use the configured published endpoint.

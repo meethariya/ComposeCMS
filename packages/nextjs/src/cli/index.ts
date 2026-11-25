@@ -23,7 +23,7 @@ Usage:
   composecms <command>
 
 Commands:
-  generate    Generate the rendering registry
+  generate    Generate the rendering registry, sites, and locales
   dev         Start ComposeCMS development mode
 `);
       process.exit(command ? 1 : 0);

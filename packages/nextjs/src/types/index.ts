@@ -4,8 +4,11 @@ export type {
   ItemField,
   Page,
   PageContext,
+  PageLanguage,
+  PageLocale,
   PagePlaceholder,
   PageRoute,
+  PageSite,
   PageTemplate,
 } from './__generated__/graphql';
 

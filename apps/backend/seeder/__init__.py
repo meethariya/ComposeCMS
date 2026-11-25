@@ -19,6 +19,6 @@ status:
 - [x] site folder creation
 - [x] pages creation
 - [x] create datasource for placements
-- [ ] add placements to the home page
-- [ ] publish home page
+- [x] add placements to the home page
+- [x] publish home page
 """

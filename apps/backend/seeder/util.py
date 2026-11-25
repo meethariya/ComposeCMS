@@ -1,3 +1,4 @@
+from dataclasses import dataclass, field
 from typing import Any, NotRequired, ReadOnly, TypedDict
 
 from app.core.field_types.base import StorageType
@@ -489,3 +490,64 @@ def datasources_definitions(project_name: str) -> list[DatasourceDefinition]:
             ],
         },
     ]
+
+
+@dataclass(frozen=True)
+class PlacementDefinition:
+    component_name: str
+    datasource_name: str
+    placeholder_key: str
+    children: tuple["PlacementDefinition", ...] = field(default_factory=tuple)
+
+
+def placement_definitions() -> tuple[PlacementDefinition, ...]:
+    return (
+        PlacementDefinition(
+            component_name="BackgroundContainer",
+            datasource_name="hero-background",
+            placeholder_key="headless-main",
+            children=(
+                PlacementDefinition(
+                    component_name="Title",
+                    datasource_name="hero-title",
+                    placeholder_key="background-container",
+                ),
+                PlacementDefinition(
+                    component_name="RichText",
+                    datasource_name="hero-description",
+                    placeholder_key="background-container",
+                ),
+            ),
+        ),
+        PlacementDefinition(
+            component_name="MediaText",
+            datasource_name="introduction",
+            placeholder_key="headless-main",
+        ),
+        PlacementDefinition(
+            component_name="ColumnControl",
+            datasource_name="features",
+            placeholder_key="headless-main",
+            children=tuple(
+                child
+                for index in range(1, 4)
+                for child in (
+                    PlacementDefinition(
+                        "Image",
+                        f"feature-{index}-image",
+                        f"column-control-{index}",
+                    ),
+                    PlacementDefinition(
+                        "Title",
+                        f"feature-{index}-title",
+                        f"column-control-{index}",
+                    ),
+                    PlacementDefinition(
+                        "RichText",
+                        f"feature-{index}-description",
+                        f"column-control-{index}",
+                    ),
+                )
+            ),
+        ),
+    )

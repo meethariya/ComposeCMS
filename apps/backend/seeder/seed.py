@@ -330,9 +330,8 @@ async def ensure_pages(
         refresh=True,
     )
 
-    try:
-        await services.items.get_by_path(f"{home_page.node.path}/article")
-    except NotFoundError:
+    article_page = await services.items.get_by_path(f"{home_page.node.path}/article")
+    if article_page is None:
         article_template = await fetch_template(services, root, f"{project_name}/article")
 
         if article_template is None:
@@ -359,9 +358,8 @@ async def ensure_pages(
         refresh=True,
     )
 
-    try:
-        await services.items.get_by_path(f"{home_page.node.path}/author")
-    except NotFoundError:
+    author_page = await services.items.get_by_path(f"{home_page.node.path}/author")
+    if author_page is None:
         author_template = await fetch_template(services, root, f"{project_name}/author")
         if author_template is None:
             raise ValueError("Author template not found") from None

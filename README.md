@@ -3,181 +3,214 @@
 <p align="center">
   <strong>A Sitecore-inspired, headless CMS built to explore modern content architecture.</strong>
   <br />
-  Model content, compose pages, publish through background workers, and deliver it to Next.js applications through GraphQL.
+  Model content, compose pages, publish asynchronously, and deliver published content to Next.js applications through GraphQL.
 </p>
 
 <p align="center">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.14+-3776AB?logo=python&logoColor=white" />
-  <img alt="FastAPI" src="https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white" />
-  <img alt="GraphQL" src="https://img.shields.io/badge/API-GraphQL-E10098?logo=graphql&logoColor=white" />
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" />
+  <img alt="GraphQL" src="https://img.shields.io/badge/GraphQL-E10098?logo=graphql&logoColor=white" />
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-black?logo=next.js" />
   <img alt="React" src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white" />
-  <img alt="PostgreSQL" src="https://img.shields.io/badge/Database-PostgreSQL-4169E1?logo=postgresql&logoColor=white" />
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white" />
   <img alt="License" src="https://img.shields.io/badge/License-MIT-green.svg" />
 </p>
 
+> **Project status:** ComposeCMS is an independent personal project under active development. It is intended to demonstrate CMS architecture and full-stack engineering practices. It is not currently positioned as production-ready software, and APIs and features may change.
+
 ---
 
-## What is ComposeCMS?
+## Overview
 
-ComposeCMS is a personal, full-stack headless CMS project inspired by concepts found in enterprise content platforms such as Sitecore and XM Cloud.
+ComposeCMS is a full-stack headless content management system inspired by concepts found in enterprise content platforms such as Sitecore and XM Cloud. It explores how content modeling, presentation composition, publishing, and headless delivery can fit together in a cohesive system.
 
-It is being built as a practical exploration of content modeling, GraphQL APIs, presentation composition, asynchronous publishing, and headless content delivery. The goal is to get a working end-to-end CMS first, then improve its resilience, developer experience, and feature depth incrementally.
+The project separates the authoring experience from content delivery:
 
-**ComposeCMS separates content authoring from content delivery:**
+- Editors manage content and presentation in a Next.js administration application.
+- A FastAPI backend exposes CMS operations through Strawberry GraphQL.
+- Background workers publish authored content into a separate delivery data store.
+- Next.js delivery applications retrieve published content through the `@composecms/sdk` package.
 
-- Editors work in a Next.js administration application.
-- A FastAPI backend exposes the CMS through GraphQL.
-- Publishing workers move authored content into a delivery-facing data store.
-- Next.js websites consume published content through the `@composecms/sdk`.
+The aim is to build a working end-to-end system, then improve its reliability, developer experience, and feature depth incrementally.
 
-> ComposeCMS is an independent educational project. It is not affiliated with, endorsed by, or a replica of Sitecore or any other commercial CMS.
+ComposeCMS is an independent project. It is not affiliated with, endorsed by, or a replica of Sitecore or any other commercial CMS.
 
 ## Architecture
+
+The authoring and delivery sides have separate responsibilities. The authoring application works with mutable content and publishing jobs; delivery applications read the published representation.
 
 ```mermaid
 flowchart LR
     Editor["Content Editor"] --> Admin["Next.js Admin"]
-    Admin -->|"Authoring GraphQL"| API["FastAPI and Strawberry"]
+    Admin -->|"Authoring GraphQL"| API["FastAPI + Strawberry"]
     API --> Authoring[("Authoring PostgreSQL")]
-    API --> Jobs["Publish Jobs"]
-    Jobs --> Workers["Async Publish Workers"]
-    Workers -->|"Read authored content"| Authoring
-    Workers -->|"Publish content"| Edge[("Delivery PostgreSQL")]
-    Website["Next.js Website"] --> SDK["ComposeCMS SDK"]
-    SDK -->|"Edge GraphQL"| API
-    API -->|"Published content"| Edge
+    API --> Jobs["Publish Batches and Jobs"]
+    Jobs --> Workers["Background Workers"]
+    Workers -->|"Read authored data"| Authoring
+    Workers -->|"Write published data"| Delivery[("Delivery PostgreSQL")]
+    Website["Next.js Website"] --> SDK["@composecms/sdk"]
+    SDK -->|"Delivery GraphQL"| API
+    API -->|"Read published data"| Delivery
 ```
 
-The backend owns the CMS application API and its GraphQL contracts. Authoring and delivery data are deliberately separated so that delivery applications read published content rather than querying the mutable authoring model.
-
-### Monorepo layout
+### Monorepo structure
 
 | Path | Responsibility |
 | --- | --- |
-| `apps/backend/` | FastAPI application, GraphQL schemas, domain features, persistence, migrations, and publishing workers |
-| `apps/admin/` | Next.js CMS administration UI |
+| `apps/admin/` | Next.js administration application for managing CMS content and configuration |
+| `apps/backend/` | FastAPI application, GraphQL schemas, domain features, persistence, migrations, seeder, and publishing workers |
 | `apps/website/` | Example Next.js headless delivery website |
-| `packages/nextjs/` | `@composecms/sdk`, the Next.js delivery SDK and CLI |
+| `packages/nextjs/` | `@composecms/sdk`, the Next.js delivery SDK and `composecms` CLI |
 | `postman/` | Collections for manual API and GraphQL verification |
 
 ## Technology stack
 
 ### Backend
+
 - **Python 3.14+**
 - **FastAPI** for application hosting and lifecycle management
 - **Strawberry GraphQL** for the authoring and delivery APIs
-- **SQLAlchemy 2.x** with async sessions
+- **SQLAlchemy 2.x** with asynchronous sessions
 - **PostgreSQL** hosted on Neon
 - **Alembic** for database migrations
 - **pytest** and **Ruff** for backend testing and code quality
 
-### Admin application
+### Administration application
+
 - **Next.js 16**, **React 19**, and **TypeScript**
 - **Apollo Client** for GraphQL communication
 - **Material UI** for the administration interface
 - **React Hook Form** for form state
 - **CKEditor 5** for rich-text editing
-- **Cloudinary** for media asset storage and delivery
+- **Cloudinary** for media storage and delivery
 
-### Delivery
+### Headless delivery
+
 - **Next.js 16** and **React 19**
-- **`@composecms/sdk`** for the delivery client, generated GraphQL types, page contracts, and placeholder rendering
-- A CLI command, **`composecms generate`**, for generating the website rendering registry
+- **`@composecms/sdk`** for the delivery client, GraphQL types, page contracts, and placeholder rendering
+- **`composecms generate`** to generate a rendering registry for a delivery website
 
 ## Core capabilities
 
 ### Content modeling
-- A unified node tree for folders, content items, templates, template fields, and field groups.
-- Hierarchical content paths and parent-child relationships.
-- Template-driven content items.
-- Field inheritance across template hierarchies.
-- Structured content editing in the admin application.
+
+- A unified, hierarchical node tree for folders, sites, content items, templates, template fields, and template field groups.
+- Content items based on templates.
+- Template inheritance, including inherited fields.
+- Structured content editing through the administration application.
+- Language and locale configuration associated with sites.
 
 ### Media management
+
 - Media assets stored and delivered through Cloudinary.
-- Signed uploads rather than sending image data as Base64 through the CMS API.
-- Media selection and reuse from the content editor.
-- Asset metadata and media tree workflows.
+- Signed uploads instead of sending image data as Base64 through the CMS API.
+- Media selection and reuse in the content editor.
+- Media metadata and tree-based organization.
 
 ### Presentation composition
-- Page presentation built from renderings and placements.
-- Nested placeholders for composing page layouts.
-- Datasource and rendering configuration associated with placements.
+
+- Page presentation composed from rendering definitions and placements.
+- Nested placeholders for arranging components within a page.
+- Rendering and datasource configuration associated with placements.
 - Presentation data exposed through the delivery GraphQL contract.
 
 ### Asynchronous publishing
-- Publish batches containing independently processed publish jobs.
-- Multiple background workers, with atomic job claiming to prevent workers from taking the same job.
+
+- Publish batches containing independently processed jobs.
+- Multiple background workers.
+- Atomic job claiming to prevent workers from processing the same job concurrently.
 - Separate authoring and delivery database sessions.
-- Published content committed to the delivery store before the authoring job is marked complete.
-- Stale-running job handling and graceful worker shutdown/requeue behavior.
+- Delivery writes completed before the corresponding authoring job is marked successful.
+- Handling for stale running jobs and graceful worker shutdown/requeue.
 - Job monitoring with filtering, sorting, and cursor-based pagination.
 
-### Next.js delivery SDK
-The `@composecms/sdk` package is the integration layer for Next.js delivery applications. It includes:
+### Next.js SDK
+
+The `@composecms/sdk` package provides the integration layer for Next.js delivery applications. It includes:
 
 - Delivery client and provider integration.
 - GraphQL documents and generated types.
 - Page and rendering contracts.
 - Placeholder rendering components.
-- A `composecms generate` CLI for generating a rendering registry from the website's registered renderings.
+- A `composecms generate` CLI for generating a rendering registry from a website's registered renderings.
 
-## Publishing flow
+## Publishing lifecycle
 
-At a high level, publishing follows this path:
+A publish operation follows this general sequence:
 
-1. An editor initiates publishing from the admin application.
+1. An editor initiates publishing from the administration application.
 2. The backend creates a publish batch and its jobs.
-3. A worker atomically claims an available job.
-4. The worker reads the relevant authored content and presentation data.
+3. A background worker atomically claims an available job.
+4. The worker reads the required authored content and presentation data.
 5. The worker writes the published representation to the delivery database.
-6. Once the delivery write succeeds, the authoring job is marked as completed.
-7. A delivery website retrieves the published page through the SDK and renders its registered components and placeholders.
+6. After the delivery write succeeds, the authoring job is marked complete.
+7. A delivery website requests the published page through GraphQL and renders its registered components and placeholders.
 
-The authoring database remains the source of truth for editable content. The delivery database is the read model for published content.
+The authoring database remains the source of truth for editable content. The delivery database holds the published read model consumed by delivery applications.
 
-## Development setup
+## Getting started
+
+ComposeCMS is a multi-application monorepo. Each application has its own dependencies and environment configuration. The backend uses hosted PostgreSQL; a local PostgreSQL server or Docker setup is not assumed.
 
 ### Prerequisites
 
 - Python **3.14 or later**
 - Node.js compatible with the Next.js 16 toolchain
-- Access to the configured Neon PostgreSQL databases/branches
-- Cloudinary credentials for media upload workflows
+- npm
+- Access to the required Neon PostgreSQL databases/branches
+- Cloudinary credentials for media workflows
 
-ComposeCMS uses hosted PostgreSQL. A local PostgreSQL server or Docker setup is not assumed.
+### Clone the repository
 
-### Configuration
+```bash
+git clone https://github.com/meethariya/ComposeCMS.git
+cd ComposeCMS
+```
 
-Each application/package has its own dependencies and configuration. Configure the required environment variables for the backend, admin application, and delivery website using the example/configuration files maintained alongside those applications.
+### Configure environment variables
 
-Do not commit `.env` files, database credentials, API keys, or Cloudinary secrets.
+Review the example environment files and application-specific guidance before starting the applications. Configure the backend, admin application, and website with the appropriate endpoints and credentials for your environment.
+
+Do not commit real `.env` files, database connection strings, API tokens, private keys, or Cloudinary secrets. Use separate Neon branches or databases for development and testing, and verify the selected database before running migrations or tests.
 
 ### Backend
 
-From the repository root, create/activate the project's Python virtual environment and install the backend dependencies. The backend package and its development/test dependencies are defined in `apps/backend/pyproject.toml`.
-
-Typical development commands, run from `apps/backend/`:
+The backend project and its dependencies are defined in `apps/backend/pyproject.toml`. The following example creates a repository-root virtual environment and installs the backend with its development dependencies:
 
 ```bash
-# Run the seeder
+# Run from the repository root
+python -m venv .venv
+
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+
+# macOS / Linux
+# source .venv/bin/activate
+
+python -m pip install --upgrade pip
+python -m pip install -e "./apps/backend[dev]"
+```
+
+Configure the backend environment and apply the appropriate Alembic migrations to the intended database branch before starting the application.
+
+Run the following commands from `apps/backend/`:
+
+```bash
+# Bootstrap or update the development content
 python -m seeder
 
-# Start the API (use the project's configured environment)
+# Start the API
 uvicorn app.main:app --reload
 
 # Run backend tests
 pytest
 
-# Lint and format checks
+# Lint and formatting checks
 ruff check .
 ruff format --check .
 ```
 
-Apply the appropriate Alembic migrations to the intended database before running against a fresh branch. Use the repository's configured Alembic environments and make sure the selected environment points to the correct database.
-
-The backend exposes its GraphQL application API and a root health endpoint at `/healthz`.
+The backend exposes its GraphQL APIs and a root health endpoint at `/healthz`.
 
 ### Admin application
 
@@ -187,7 +220,7 @@ npm install
 npm run dev
 ```
 
-The admin development server is configured to run on port **4000**.
+The admin development server uses port **4000**.
 
 Useful commands:
 
@@ -197,9 +230,9 @@ npm run codegen
 npm run build
 ```
 
-### Next.js delivery website
+### Next.js SDK
 
-Build the SDK package before consuming it from a delivery application:
+Build the SDK before installing and running the example website, which consumes it as a local package dependency:
 
 ```bash
 cd packages/nextjs
@@ -207,7 +240,15 @@ npm install
 npm run build
 ```
 
-Then run the example website:
+The SDK also provides a type-check command:
+
+```bash
+npm run typecheck
+```
+
+### Example delivery website
+
+After building the SDK:
 
 ```bash
 cd apps/website
@@ -215,38 +256,52 @@ npm install
 npm run dev
 ```
 
-The website's development/build scripts run `composecms generate` before starting Next.js.
+The website's development and build scripts run `composecms generate` before invoking Next.js. The website must also be configured to connect to the appropriate ComposeCMS delivery GraphQL endpoint.
 
-> Exact environment variable names and database connection settings are maintained in the individual application configuration. Check the relevant application guidance before starting services.
+> **Configuration note:** Environment variable names and application-specific settings are maintained with the relevant application and package. Consult their `AGENTS.md`, `SKILLS.md`, and example configuration files when setting up or changing a feature. Do not assume that a development configuration is safe for a production or shared environment.
 
 ## Testing and verification
 
-Backend behavior is covered with pytest. Current tests include GraphQL publishing operations and worker lifecycle/error scenarios. Manual GraphQL verification is also used while developing end-to-end workflows.
+Backend behavior is tested with pytest. The current test focus includes publishing operations and background-worker lifecycle and error scenarios. Manual GraphQL verification is also used during end-to-end development.
 
-Frontend automated tests are not currently part of this project's scope. Admin and website changes are verified through the relevant lint/build checks and manual functional testing.
+Frontend automated tests are not currently part of the project's testing scope. Admin and website changes are checked using the available lint and build commands, along with manual functional verification.
 
-For backend coverage:
+To run backend tests with coverage:
 
 ```bash
 cd apps/backend
 pytest --cov=app --cov-branch --cov-report=term-missing --cov-report=html
 ```
 
-Always verify against the intended Neon branch. Development and test databases must not be confused when applying migrations or running tests.
+Always verify that the intended Neon branch is selected before applying migrations, seeding data, or running tests. Development and test databases must not be confused.
 
-## Design principles
+## Engineering conventions
 
-- **GraphQL-first:** GraphQL is the CMS application API; CMS functionality should not grow a parallel REST API.
-- **Feature-oriented backend:** Domain behavior belongs with its feature; shared infrastructure stays reusable and avoids cross-feature coupling.
+The repository includes root and application-level `AGENTS.md` files, along with feature-specific `SKILLS.md` guidance. These documents describe implementation conventions and domain rules for contributors and coding agents.
+
+A few important architectural conventions:
+
+- **GraphQL-first:** GraphQL is the CMS application API. CMS functionality should not grow a parallel REST API.
+- **Feature-oriented backend:** Domain behavior belongs with its feature; shared infrastructure should remain reusable and avoid unnecessary cross-feature coupling.
 - **Service-owned transactions:** Repositories and utility functions do not commit or roll back transactions. The service layer owns transaction boundaries.
 - **Authoring/delivery separation:** Editable content and published read models have distinct responsibilities.
-- **Small, verifiable changes:** Prefer incremental implementation and report what has actually been tested.
-- **Architecture before imitation:** Learn from established CMS patterns without claiming feature parity with commercial platforms.
+- **Backend tests:** Backend behavior is verified with pytest; frontend automated tests are currently outside the project's scope.
+- **Incremental verification:** Prefer small changes and distinguish implemented behavior from behavior that has actually been tested.
 
 ## Contributing
 
-This is currently a personal learning and portfolio project, but thoughtful issues and suggestions are welcome. Before proposing a change, review the repository's `AGENTS.md` files and the relevant feature guidance so that changes follow the existing architecture and conventions.
+ComposeCMS is currently maintained as a personal learning and portfolio project. Issues, questions, and constructive suggestions are welcome.
+
+Before proposing a change:
+
+1. Read this overview and the relevant application documentation.
+2. Review the root and applicable application-level `AGENTS.md` files.
+3. Review the feature-specific `SKILLS.md` guidance when changing backend domain behavior.
+4. Keep changes focused and run the relevant checks.
+5. Never include secrets, personal data, or production database content in commits, issues, or pull requests.
+
+For substantial changes, open an issue first to discuss the intended behavior and design.
 
 ## License
 
-This project is intended to be released under the **MIT License**. See the repository's `LICENSE` file for the applicable terms.
+ComposeCMS is released under the [MIT License](./LICENSE). See the `LICENSE` file for the full license text.

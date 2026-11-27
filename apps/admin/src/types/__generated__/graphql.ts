@@ -45,10 +45,12 @@ export type CreateLocaleInput = {
 
 export type CreateMediaInput = {
   assetId: Scalars['String']['input'];
+  height: Scalars['Int']['input'];
   node: CreateNodeInput;
   publicId: Scalars['String']['input'];
   secureUrl: Scalars['String']['input'];
   version: Scalars['Int']['input'];
+  width: Scalars['Int']['input'];
 };
 
 export type CreateNodeInput = {
@@ -980,11 +982,13 @@ export type UpdateLocaleInput = {
 
 export type UpdateMediaInput = {
   assetId?: InputMaybe<Scalars['String']['input']>;
+  height?: InputMaybe<Scalars['Int']['input']>;
   id: Scalars['UUID']['input'];
   node?: InputMaybe<UpdateNodeInput>;
   publicId?: InputMaybe<Scalars['String']['input']>;
   secureUrl?: InputMaybe<Scalars['String']['input']>;
   version?: InputMaybe<Scalars['Int']['input']>;
+  width?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type UpdateNodeInput = {

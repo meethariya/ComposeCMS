@@ -27,7 +27,14 @@ const buildUpdateInput = (
       return;
     }
 
-    if (key === 'assetId' || key === 'publicId' || key === 'secureUrl' || key === 'version') {
+    if (
+      key === 'assetId' ||
+      key === 'publicId' ||
+      key === 'secureUrl' ||
+      key === 'version' ||
+      key === 'height' ||
+      key === 'width'
+    ) {
       input[key] = values[key];
     }
   });

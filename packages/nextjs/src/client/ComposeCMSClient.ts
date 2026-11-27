@@ -1,9 +1,10 @@
 import { GetPageDocument } from '@/graphql/documents/getPage.generated';
-import { Page } from '@/types';
+import { Page, RenderingRegistry } from '@/types';
 import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
 
 export interface ComposeCMSClientOptions {
   endpoint: string;
+  renderingRegistry: RenderingRegistry;
   sites: readonly ComposeCMSSite[];
   locales: readonly ComposeCMSLocale[];
 }
@@ -33,11 +34,13 @@ export class ComposeCMSClient {
   private readonly client: ApolloClient;
   readonly sites: readonly ComposeCMSSite[];
   readonly locales: readonly ComposeCMSLocale[];
+  readonly registry: RenderingRegistry;
 
   constructor(options: ComposeCMSClientOptions) {
     this.endpoint = options.endpoint;
     this.sites = options.sites;
     this.locales = options.locales;
+    this.registry = options.renderingRegistry;
     this.client = new ApolloClient({
       cache: new InMemoryCache(),
       link: new HttpLink({

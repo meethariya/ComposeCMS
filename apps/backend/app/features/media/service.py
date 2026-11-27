@@ -59,6 +59,8 @@ class MediaService(CopyableService):
         public_id = upload_result.get("public_id")
         secure_url = upload_result.get("secure_url")
         version = upload_result.get("version")
+        height = upload_result.get("height")
+        width = upload_result.get("width")
         if (
             not isinstance(asset_id, str)
             or not isinstance(public_id, str)
@@ -88,6 +90,8 @@ class MediaService(CopyableService):
                 public_id=public_id,
                 secure_url=secure_url,
                 version=version,
+                height=height,
+                width=width,
             )
         )
         return media.node
@@ -172,6 +176,8 @@ class MediaService(CopyableService):
             public_id=input.public_id,
             secure_url=input.secure_url,
             version=input.version,
+            height=input.height,
+            width=input.width,
         )
 
         media_model = await self.media_repository.create(media_model)
@@ -226,6 +232,12 @@ class MediaService(CopyableService):
 
         if input.version:
             media.version = input.version
+
+        if input.height:
+            media.height = input.height
+
+        if input.width:
+            media.width = input.width
 
         media = await self.media_repository.update(media)
         await self.media_repository.db.commit()

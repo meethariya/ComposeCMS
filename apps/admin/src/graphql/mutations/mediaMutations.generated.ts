@@ -8,10 +8,12 @@ import * as Types from '../../types/__generated__/graphql';
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
 export type CreateMediaInput = {
   assetId: string;
+  height: number;
   node: CreateNodeInput;
   publicId: string;
   secureUrl: string;
   version: number;
+  width: number;
 };
 
 export type CreateNodeInput = {
@@ -37,11 +39,13 @@ export type NodeType =
 
 export type UpdateMediaInput = {
   assetId?: string | null | undefined;
+  height?: number | null | undefined;
   id: string;
   node?: UpdateNodeInput | null | undefined;
   publicId?: string | null | undefined;
   secureUrl?: string | null | undefined;
   version?: number | null | undefined;
+  width?: number | null | undefined;
 };
 
 export type UpdateNodeInput = {

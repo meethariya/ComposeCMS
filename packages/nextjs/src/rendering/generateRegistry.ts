@@ -8,7 +8,7 @@ import { ComponentProps } from './componentProps';
 const OUTPUT_DIR = path.join(process.cwd(), 'src', 'composecms');
 const OUTPUT_FILE = path.join(OUTPUT_DIR, 'renderingRegistry.ts');
 
-export type RenderingRegistry = Record<string, ComponentType<ComponentProps>>;
+export type RenderingRegistry = Record<string, ComponentType<ComponentProps<any>>>;
 
 async function findComponents(directory: string, relativePath = ''): Promise<string[]> {
   const entries = await fs.readdir(directory, { withFileTypes: true });

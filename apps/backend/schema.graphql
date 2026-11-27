@@ -33,6 +33,8 @@ input CreateMediaInput {
   publicId: String!
   secureUrl: String!
   version: Int!
+  height: Int!
+  width: Int!
 }
 
 input CreateNodeInput {
@@ -563,6 +565,8 @@ input UpdateMediaInput {
   publicId: String
   secureUrl: String
   version: Int
+  height: Int
+  width: Int
 }
 
 input UpdateNodeInput {

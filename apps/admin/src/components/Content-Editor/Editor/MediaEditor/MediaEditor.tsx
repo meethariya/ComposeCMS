@@ -128,9 +128,9 @@ export default function MediaEditor() {
 function MediaUpdater(): JSX.Element {
   const { node } = useNodeContext();
   const { control, setValue } = useFormContext();
-  const [assetId, publicId, secureUrl, version] = useWatch({
+  const [assetId, publicId, secureUrl, version, height, width] = useWatch({
     control,
-    name: ['assetId', 'publicId', 'secureUrl', 'version'],
+    name: ['assetId', 'publicId', 'secureUrl', 'version', 'height', 'width'],
   });
 
   const handleUploaded = (result: CloudinaryUploadResult | undefined) => {
@@ -156,6 +156,18 @@ function MediaUpdater(): JSX.Element {
 
     if (version !== result.version) {
       setValue('version', result.version, {
+        shouldDirty: true,
+      });
+    }
+
+    if (height !== result.height) {
+      setValue('height', result.height, {
+        shouldDirty: true,
+      });
+    }
+
+    if (width !== result.width) {
+      setValue('width', result.width, {
         shouldDirty: true,
       });
     }
@@ -194,7 +206,13 @@ function MediaUpdater(): JSX.Element {
         Secure URL
       </Button>
 
-      <GetLatestImage version={version} assetId={assetId} publicId={publicId} />
+      <GetLatestImage
+        version={version}
+        assetId={assetId}
+        publicId={publicId}
+        height={height}
+        width={width}
+      />
       <MediaUploadWidget
         onUploaded={handleUploaded}
         isUpdate
@@ -209,10 +227,14 @@ const GetLatestImage = memo(function GetLatestImage({
   version,
   publicId,
   assetId,
+  height,
+  width,
 }: {
   version: number;
   publicId?: string;
   assetId?: string;
+  height?: number;
+  width?: number;
 }) {
   return (
     <>
@@ -222,8 +244,8 @@ const GetLatestImage = memo(function GetLatestImage({
           version={version}
           src={publicId}
           alt={assetId ?? 'Media asset'}
-          width={600}
-          height={400}
+          width={width ?? 600}
+          height={height ?? 400}
           sizes="(max-width: 768px) 100vw, 50vw"
           style={{ maxWidth: '100%', maxHeight: '40vh', objectFit: 'contain' }}
         />

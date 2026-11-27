@@ -1,4 +1,5 @@
 import { ComponentProps, PagePlaceholder, RenderingRegistry } from '@/types';
+import { mapItemFields } from '@/utils/util';
 import { JSX } from 'react';
 import NotFound from '../NotFound/NotFound';
 
@@ -12,10 +13,11 @@ export function Placeholder({ placeholder, registry }: PlaceholderProps): JSX.El
     <>
       {placeholder.components.map((component, index) => {
         const UserComponent = registry[component.name];
+        console.log({ component });
         const props: ComponentProps = {
           id: component.id,
           params: component.params,
-          fields: component.datasource?.fields ?? [],
+          fields: mapItemFields(component.datasource?.fields ?? []),
           placeholders: component.placeholders,
         };
 

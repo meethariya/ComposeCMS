@@ -4,11 +4,12 @@ import logging
 from collections import defaultdict
 from datetime import UTC, datetime
 from hmac import compare_digest
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from sqlalchemy.orm import joinedload
 from strawberry import UNSET
+from strawberry.scalars import JSON
 
 from app.core.config import settings
 from app.core.cursor import decode_cursor, encode_cursor
@@ -45,6 +46,8 @@ from .repository import PublishBatchRepository, PublishJobRepository
 from .test_hooks import test_fault_point
 
 if TYPE_CHECKING:
+    from app.features.media.repository import MediaRepository
+
     from .graphql import (
         PublishJobFilterInput,
         PublishJobQueryInput,
@@ -59,11 +62,13 @@ class PublishJobService:
         self,
         publish_job_repository: "PublishJobRepository",
         publish_batch_repository: "PublishBatchRepository",
+        media_repository: "MediaRepository",
         item_util: "ItemUtil",
         node_util: "NodeUtil",
     ) -> None:
         self.publish_job_repository = publish_job_repository
         self.publish_batch_repository = publish_batch_repository
+        self.media_repository = media_repository
         self.item_util = item_util
         self.node_util = node_util
 
@@ -481,6 +486,26 @@ class PublishJobService:
         groups = await self.item_util.get_effective_field_groups(item.id)
         for group in groups:
             for field in group.fields:
+                value = field.value
+                if (
+                    value is not None
+                    and field.template_field.field_type.name.lower() == "image"
+                    and isinstance(value, dict)
+                ):
+                    image_value: dict[str, Any] = value
+                    if image_value.get("media_id", None) is not None:
+                        media = await self.media_repository.get_by_id(image_value.get("media_id"))
+                        if media is None:
+                            media = await self.media_repository.get_by_node_id(
+                                image_value.get("media_id")
+                            )
+                        if media is not None:
+                            image_value["image_url"] = media.secure_url
+                            image_value["asset_id"] = media.asset_id
+                            image_value["public_id"] = media.public_id
+                            image_value["version"] = media.version
+                            value = JSON(image_value)
+
                 item_field_models.append(
                     ItemFieldModel(
                         group_name=group.node.name,
@@ -488,7 +513,7 @@ class PublishJobService:
                         name=field.template_field.node.name,
                         field_type_name=field.template_field.field_type.name,
                         field_type_storage=field.template_field.field_type.storage_type,
-                        value=field.value,
+                        value=value,
                     )
                 )
         data.fields = item_field_models

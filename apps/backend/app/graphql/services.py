@@ -364,6 +364,7 @@ class ServiceFactory:
             self._publish_job = PublishJobService(
                 self._publish_job_repository,
                 self._publish_batch_repository,
+                self._media_repository,
                 self.item_util,
                 self.node_util,
             )
@@ -519,6 +520,7 @@ class WorkerServiceFactory:
             self._publish_job = PublishJobService(
                 self._publish_job_repository,
                 self._publish_batch_repository,
+                self._media_repository,
                 self.item_util,
                 self.node_util,
             )

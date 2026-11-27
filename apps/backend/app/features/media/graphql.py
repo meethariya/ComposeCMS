@@ -24,6 +24,9 @@ class CreateMediaInput:
     secure_url: str
     version: int
 
+    height: int
+    width: int
+
 
 @strawberry.input
 class UpdateMediaInput:
@@ -34,6 +37,9 @@ class UpdateMediaInput:
     public_id: str | None = strawberry.UNSET
     secure_url: str | None = strawberry.UNSET
     version: int | None = strawberry.UNSET
+
+    height: int | None = strawberry.UNSET
+    width: int | None = strawberry.UNSET
 
 
 @strawberry.type(name="Media")

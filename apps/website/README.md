@@ -1,36 +1,192 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ComposeCMS Example Website
 
-## Getting Started
+This application is the example **Next.js headless delivery website** for ComposeCMS. It demonstrates how a Next.js application can consume published CMS content through the `@composecms/sdk` package and render it using locally registered React components.
 
-First, run the development server:
+It is separate from the ComposeCMS admin application: the admin authors content, while this website reads the published delivery representation.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Technology stack
+
+- **Next.js 16** App Router
+- **React 19** and TypeScript
+- **`@composecms/sdk`** for delivery GraphQL access, page contracts, and placeholder rendering
+- **Apollo Client** (used internally by the SDK)
+
+## How delivery works
+
+At a high level, the website:
+
+1. Uses the SDK CLI to generate site/locale configuration and a rendering registry.
+2. Creates a `ComposeCMSClient` configured with the delivery GraphQL endpoint and generated configuration.
+3. Resolves a requested content path to a published page using `cmsClient.getPage(...)`.
+4. Renders the page's placeholders using the SDK `Placeholder` component and the generated rendering registry.
+5. Uses the registered React components to render each presentation component and its datasource/parameters.
+
+The website reads published content. Content authoring, template management, and publishing operations belong to the admin and backend applications.
+
+## Prerequisites
+
+- Node.js compatible with the Next.js 16 toolchain
+- npm
+- Access to a ComposeCMS backend with reachable **authoring and delivery GraphQL endpoints**
+- The repository's `@composecms/sdk` package built locally
+
+The example website depends on the SDK through a local package reference:
+
+```json
+"@composecms/sdk": "file:../../packages/nextjs"
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Because the website consumes the SDK's built package output, build the SDK before installing and running the website.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configuration
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Create a local environment file:
 
-## Learn More
+```bash
+cp .env.example .env.local
+```
 
-To learn more about Next.js, take a look at the following resources:
+On Windows PowerShell:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```powershell
+Copy-Item .env.example .env.local
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Set the following values:
 
-## Deploy on Vercel
+| Variable | Purpose |
+| --- | --- |
+| `COMPOSECMS_EDGE_ENDPOINT` | Delivery GraphQL endpoint used to fetch published pages |
+| `COMPOSECMS_AUTHORING_ENDPOINT` | Authoring GraphQL endpoint used by the SDK generator to retrieve site and locale configuration |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Both endpoints must be reachable when running the generation command. The website uses the delivery endpoint at runtime; the authoring endpoint is used during generation to create the site's configuration files.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Do not commit `.env.local` or real credentials. The example environment file should contain placeholders only.
+
+## Install and run
+
+From the repository root, build the SDK first:
+
+```bash
+cd packages/nextjs
+npm install
+npm run build
+```
+
+Then install and start the website:
+
+```bash
+cd ../../apps/website
+npm install
+npm run dev
+```
+
+The development server uses the default Next.js port, [http://localhost:3000](http://localhost:3000).
+
+The `dev` and `build` scripts automatically run `composecms generate` before starting Next.js. The required environment variables and reachable authoring GraphQL endpoint must therefore be configured before running these commands.
+
+## SDK generation
+
+The SDK CLI generates website-specific files under `src/composecms/`:
+
+- `renderingRegistry.ts`: registry of the website's rendering components.
+- `sites.json`: site configuration retrieved from the authoring GraphQL API.
+- `locales.json`: locale configuration retrieved from the authoring GraphQL API.
+
+Run generation manually when you add, remove, or rename rendering components, or when you need to refresh generated site and locale data:
+
+```bash
+npm run generate
+```
+
+The rendering registry is generated by scanning `src/components/**/*.tsx`. Component names are used as rendering registry keys, so they must match the rendering component names configured in ComposeCMS.
+
+**Do not edit files under `src/composecms/` by hand.** Update the source components or CMS configuration, then regenerate them.
+
+## Adding a rendering component
+
+Create a React component under `src/components/`. The SDK generator discovers TypeScript React component files in this directory tree and adds them to the generated registry.
+
+A rendering component should follow the SDK's `ComponentProps` contract. For example, the shape of a component can start like this:
+
+```tsx
+import type { ComponentProps } from '@composecms/sdk/types';
+import type { ReactElement } from 'react';
+
+export default function ExampleRendering({
+  fields,
+}: ComponentProps): ReactElement {
+  // Read and render the datasource fields required by this rendering.
+  return <section>{/* rendering output */}</section>;
+}
+```
+
+This is only a structural example. Define and validate the actual datasource field types according to the rendering definition and the data returned by the CMS. For nested content, use the SDK's `Placeholder` component and the generated registry, following the existing rendering components.
+
+After adding or renaming a component, run `npm run generate` so the registry reflects the change.
+
+## Project structure
+
+| Path | Responsibility |
+| --- | --- |
+| `src/app/` | App Router layouts, routes, and page resolution |
+| `src/components/` | React components registered as CMS renderings |
+| `src/lib/cmsClient.ts` | SDK client configuration |
+| `src/Providers.tsx` | SDK context provider integration |
+| `src/Layout.tsx` | Maps page placeholders to the website layout |
+| `src/composecms/` | Generated rendering registry, sites, and locales |
+
+The catch-all route resolves CMS item paths and renders the corresponding published page. Preserve its not-found behavior when changing route resolution.
+
+## Available scripts
+
+Run these commands from `apps/website/`:
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Generate SDK configuration and start the Next.js development server |
+| `npm run build` | Generate SDK configuration and create a production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | Run ESLint |
+| `npm run generate` | Run the ComposeCMS SDK generator |
+
+## Development guidance
+
+Read the [website-specific agent instructions](./AGENTS.md) before changing delivery behavior. A few important conventions:
+
+- Fetch published pages through `cmsClient.getPage(...)`; do not query authoring models directly from the website.
+- Keep the delivery endpoint separate from the authoring endpoint.
+- Keep rendering component names aligned with the CMS rendering definitions and generated registry.
+- Use SDK placeholder rendering for nested placeholders.
+- Do not hand-edit generated files under `src/composecms/`.
+- If SDK exports, GraphQL documents, or SDK behavior change, rebuild and type-check the SDK before troubleshooting the website.
+
+For SDK implementation details, see [the SDK package instructions](../../packages/nextjs/AGENTS.md).
+
+## Verification
+
+There is currently no established frontend automated test suite for this example website. The following checks are available:
+
+```bash
+npm run generate
+npm run lint
+npm run build
+```
+
+Generation and build require the appropriate environment configuration and access to the configured ComposeCMS endpoints. A successful build does not by itself verify that a live published page, every rendering, or nested placeholder behaves correctly.
+
+When validating delivery changes, manually check:
+
+- A valid published page path.
+- A path that should resolve to a missing page.
+- Site and locale generation.
+- Rendering registry generation.
+- Datasource fields and rendering output.
+- Nested placeholder rendering.
+
+## Related documentation
+
+- [ComposeCMS overview and monorepo setup](../../README.md)
+- [Admin application](../admin/README.md)
+- [Next.js SDK package](../../packages/nextjs/)
+- [Website agent instructions](./AGENTS.md)

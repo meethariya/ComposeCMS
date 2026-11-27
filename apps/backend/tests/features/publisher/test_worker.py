@@ -92,8 +92,10 @@ async def test_publishes_item_presentation_with_datasource_placements(
     running_app,
     services: ServiceFactory,
     publisher_workspace,
+    publisher_page_folder,
 ):
     workspace, template, item = publisher_workspace
+    await services.nodes.move(item.node_id, publisher_page_folder.id)
     placeholder_keys = [f"main-{UUID(int=0).hex}", f"sidebar-{UUID(int=1).hex}"]
     placeholders = [
         await services.placeholder.create(
@@ -167,7 +169,10 @@ async def test_publishes_item_presentation_with_datasource_placements(
             )
 
     job = await create_job(services, item.id, include_datasources=True)
-    statuses = await wait_for_jobs([job.id], {PublishStatus.COMPLETED.value})
+    statuses = await wait_for_jobs(
+        [job.id],
+        {PublishStatus.COMPLETED.value, PublishStatus.FAILED.value},
+    )
     assert statuses[job.id] == PublishStatus.COMPLETED.value
 
     try:

@@ -157,8 +157,7 @@ class TestSiteService:
     ) -> None:
         workspace, _ = site_test_data
 
-        with pytest.raises(NotFoundError, match="Node not found"):
-            await services.site.get_by_path(f"/missing-{uuid4().hex}")
+        assert await services.site.get_by_path(f"/missing-{uuid4().hex}") is None
         assert await services.site.get_by_path(workspace.path) is None
 
     async def test_deletes_site_and_node(

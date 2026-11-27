@@ -58,6 +58,8 @@ def create_media(
                 public_id=f"public-{uuid4().hex}",
                 secure_url="https://res.cloudinary.com/test/image/upload/example.jpg",
                 version=123,
+                height=1080,
+                width=1920,
             )
         )
 

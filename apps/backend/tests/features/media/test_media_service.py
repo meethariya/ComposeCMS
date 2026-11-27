@@ -31,6 +31,10 @@ class TestCreateMedia:
         assert persisted.public_id == created.public_id
         assert persisted.secure_url == created.secure_url
         assert persisted.version == created.version
+        persisted_model = await services.media.media_repository.get_by_id(created.id)
+        assert persisted_model is not None
+        assert persisted_model.height == 1080
+        assert persisted_model.width == 1920
         assert persisted.node.node_type == NodeType.MEDIA
         assert persisted.node.parent_id == media_workspace.id
         assert persisted.node.path == f"{media_workspace.path}/{persisted.node.name}"
@@ -55,6 +59,8 @@ class TestCreateMedia:
                     public_id="public",
                     secure_url="https://example.com/image.jpg",
                     version=1,
+                    height=480,
+                    width=640,
                 )
             )
 
@@ -110,6 +116,8 @@ class TestUpdateMedia:
                 public_id="updated-public-id",
                 secure_url="https://example.com/updated.jpg",
                 version=456,
+                height=720,
+                width=1280,
             )
         )
 
@@ -118,6 +126,10 @@ class TestUpdateMedia:
         assert updated.public_id == "updated-public-id"
         assert updated.secure_url == "https://example.com/updated.jpg"
         assert updated.version == 456
+        updated_model = await services.media.media_repository.get_by_id(media.id)
+        assert updated_model is not None
+        assert updated_model.height == 720
+        assert updated_model.width == 1280
         assert updated.node.name == new_name
         assert updated.node.display_name == "Hero image"
         assert updated.node.path == f"{media_workspace.path}/{new_name}"
@@ -136,6 +148,10 @@ class TestUpdateMedia:
         assert updated.public_id == media.public_id
         assert updated.secure_url == media.secure_url
         assert updated.version == media.version
+        persisted_model = await services.media.media_repository.get_by_id(media.id)
+        assert persisted_model is not None
+        assert persisted_model.height == 1080
+        assert persisted_model.width == 1920
         assert updated.node.name == media.node.name
         assert updated.node.path == media.node.path
 
@@ -289,6 +305,10 @@ class TestDeleteAndCopyMedia:
         assert copied.public_id == source.public_id
         assert copied.secure_url == source.secure_url
         assert copied.version == source.version
+        copied_model = await services.media.media_repository.get_by_id(copied.id)
+        assert copied_model is not None
+        assert copied_model.height == 1080
+        assert copied_model.width == 1920
 
     async def test_rejects_copying_media_into_non_folder_parent(
         self,

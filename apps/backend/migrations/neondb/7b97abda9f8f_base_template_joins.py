@@ -5,11 +5,12 @@ Revises: 7d6de6d23b0b
 Create Date: 2026-08-03 15:36:50.782777
 
 """
+
 from collections.abc import Sequence
 
 # revision identifiers, used by Alembic.
-revision: str = '7b97abda9f8f'
-down_revision: str | Sequence[str] | None = '7d6de6d23b0b'
+revision: str = "7b97abda9f8f"
+down_revision: str | Sequence[str] | None = "7d6de6d23b0b"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

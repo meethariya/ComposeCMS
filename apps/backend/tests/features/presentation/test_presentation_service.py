@@ -117,4 +117,3 @@ class TestGetPresentationByItemId:
 
         assert root.placements[1].datasource is None
         assert root.placements[1].placeholders == []
-

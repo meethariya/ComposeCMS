@@ -5,13 +5,14 @@ Revises: c45480ee939e
 Create Date: 2026-09-15 13:14:34.458308
 
 """
+
 from collections.abc import Sequence
 
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = '19271c2072d6'
-down_revision: str | Sequence[str] | None = 'c45480ee939e'
+revision: str = "19271c2072d6"
+down_revision: str | Sequence[str] | None = "c45480ee939e"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

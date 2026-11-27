@@ -5,13 +5,14 @@ Revises: f72358f9ccbb
 Create Date: 2026-09-17 15:45:56.649478
 
 """
+
 from collections.abc import Sequence
 
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = '6387ac5e7de4'
-down_revision: str | Sequence[str] | None = 'f72358f9ccbb'
+revision: str = "6387ac5e7de4"
+down_revision: str | Sequence[str] | None = "f72358f9ccbb"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

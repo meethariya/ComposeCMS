@@ -9,9 +9,9 @@ Create Date: 2026-10-29 16:14:41.215593
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects import postgresql
 
+from alembic import op
 from app.core.field_types.base import PublishStatus
 
 # revision identifiers, used by Alembic.

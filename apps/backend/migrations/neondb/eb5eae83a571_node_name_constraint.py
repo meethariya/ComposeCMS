@@ -5,11 +5,12 @@ Revises: ec097a536e72
 Create Date: 2026-08-16 17:25:42.547946
 
 """
+
 from collections.abc import Sequence
 
 # revision identifiers, used by Alembic.
-revision: str = 'eb5eae83a571'
-down_revision: str | Sequence[str] | None = 'ec097a536e72'
+revision: str = "eb5eae83a571"
+down_revision: str | Sequence[str] | None = "ec097a536e72"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

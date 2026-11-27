@@ -124,9 +124,7 @@ class TestPlaceholderRepositoryLookupOrder:
         repository = services.placeholder.placeholder_repository
 
         by_ids = await repository.get_by_ids([second.id, missing_id, first.id])
-        by_node_ids = await repository.get_by_node_ids(
-            [second.node.id, missing_id, first.node.id]
-        )
+        by_node_ids = await repository.get_by_node_ids([second.node.id, missing_id, first.node.id])
 
         assert [placeholder.id for placeholder in by_ids] == [second.id, first.id]
         assert [placeholder.id for placeholder in by_node_ids] == [second.id, first.id]

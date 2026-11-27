@@ -1,14 +1,15 @@
 """added Base class
 
 Revision ID: af6eabbc53d5
-Revises: 
+Revises:
 Create Date: 2026-07-31 15:07:41.390992
 
 """
+
 from collections.abc import Sequence
 
 # revision identifiers, used by Alembic.
-revision: str = 'af6eabbc53d5'
+revision: str = "af6eabbc53d5"
 down_revision: str | Sequence[str] | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None

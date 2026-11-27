@@ -5,13 +5,14 @@ Revises: 19271c2072d6
 Create Date: 2026-09-15 16:38:43.203622
 
 """
+
 from collections.abc import Sequence
 
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = '574d44261098'
-down_revision: str | Sequence[str] | None = '19271c2072d6'
+revision: str = "574d44261098"
+down_revision: str | Sequence[str] | None = "19271c2072d6"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

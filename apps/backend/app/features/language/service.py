@@ -68,6 +68,7 @@ class LanguageService:
         if language is None:
             return False
         await self.language_repository.delete(language)
+        await self.language_repository.db.commit()
         return True
 
 
@@ -127,4 +128,5 @@ class LocaleService:
         if locale is None:
             return False
         await self.locale_repository.delete(locale)
+        await self.locale_repository.db.commit()
         return True

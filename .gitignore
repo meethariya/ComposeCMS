@@ -15,4 +15,8 @@ __pycache__/
 # logs
 *.log
 
+# windows file
 desktop.ini
+
+# gitleaks
+gitleaks.exe

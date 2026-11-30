@@ -1,4 +1,4 @@
-import { PagePlaceholder } from '@/types/__generated__/graphql';
+import { PagePlaceholder } from '../types/index';
 
 export type ComponentProps<TFields extends Record<string, unknown> = Record<string, unknown>> = {
   id: string;

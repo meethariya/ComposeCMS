@@ -6,6 +6,8 @@ type ImageFieldValue = {
   media_id: string | null;
   alt: string;
   image_url: string | null;
+  width: number;
+  height: number;
 };
 
 type MediaTextFields = {
@@ -27,14 +29,36 @@ export default function MediaText({ fields }: MediaTextProps): ReactElement | nu
   const imageOnRight = imagePosition === 'right';
 
   return (
-    <section className={`media-text media-text--${imageOnRight ? 'right' : 'left'}`}>
+    <section
+      className={`media-text media-text--${imageOnRight ? 'right' : 'left'}`}
+      style={{
+        display: 'flex',
+        width: '100%',
+        overflow: 'hidden',
+        flexDirection: imageOnRight ? 'row' : 'row-reverse',
+        margin: '2rem 0',
+      }}
+    >
       {image?.image_url && (
-        <div className="media-text__image">
-          <NextImage src={image.image_url} alt={image.alt || title || ''} loading="lazy" />
+        <div className="media-text__image" style={{ width: '50%' }}>
+          <NextImage
+            src={image.image_url}
+            alt={image.alt || title || ''}
+            loading="lazy"
+            width={image.width}
+            height={image.height}
+            style={{
+              display: 'block',
+              height: 'auto',
+              maxWidth: '100%',
+              maxHeight: '400px',
+              objectFit: 'cover',
+            }}
+          />
         </div>
       )}
 
-      <div className="media-text__content">
+      <div className="media-text__content" style={{ width: '50%' }}>
         {title?.trim() && <h2>{title}</h2>}
         {description?.trim() && <p>{description}</p>}
       </div>

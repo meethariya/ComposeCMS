@@ -6,6 +6,8 @@ type ImageFieldValue = {
   media_id: string | null;
   alt: string;
   image_url: string | null;
+  width: number;
+  height: number;
 };
 
 type ImageFields = {
@@ -31,10 +33,14 @@ export default function Image({ fields }: ImageProps): ReactElement | null {
       src={src}
       alt={alt}
       loading="lazy"
+      height={image.height}
+      width={image.width}
       style={{
         display: 'block',
         maxWidth: '100%',
         height: 'auto',
+        maxHeight: '400px',
+        objectFit: 'cover',
       }}
     />
   );

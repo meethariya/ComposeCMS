@@ -504,6 +504,8 @@ class PublishJobService:
                             image_value["asset_id"] = media.asset_id
                             image_value["public_id"] = media.public_id
                             image_value["version"] = media.version
+                            image_value["width"] = media.width
+                            image_value["height"] = media.height
                             value = JSON(image_value)
 
                 item_field_models.append(

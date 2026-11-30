@@ -2,6 +2,9 @@ import type { NextConfig } from 'next';
 import path from 'node:path';
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [new URL('https://res.cloudinary.com/**')],
+  },
   experimental: {
     turbopackAdditionalRoots: {
       linkedPackages: {

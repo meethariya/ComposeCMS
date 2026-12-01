@@ -1,6 +1,19 @@
 import { gql } from '@apollo/client';
 import { NODE_METADATA } from './nodes';
 
+export const GET_ALL_SITES = gql`
+  query GetAllSites {
+    sites {
+      id
+      node {
+        id
+        name
+        displayName
+      }
+    }
+  }
+`;
+
 export const GET_SITE_BY_NODE_ID = gql`
   query GetSiteByNodeId($nodeId: UUID!) {
     site(nodeId: $nodeId) {

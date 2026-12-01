@@ -18,6 +18,16 @@ export type NodeType =
   | 'TEMPLATE_FIELD'
   | 'TEMPLATE_FIELD_GROUP';
 
+export type GetAllSitesQueryVariables = Exact<{ [key: string]: never }>;
+
+export type GetAllSitesQuery = {
+  sites: Array<{
+    __typename: 'Site';
+    id: string;
+    node: { __typename: 'Node'; id: string; name: string; displayName: string };
+  }>;
+};
+
 export type GetSiteByNodeIdQueryVariables = Exact<{
   nodeId: string;
 }>;
@@ -81,6 +91,43 @@ export type GetSiteMetaDataQuery = {
   } | null;
 };
 
+export const GetAllSitesDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetAllSites' },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'sites' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'node' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetAllSitesQuery, GetAllSitesQueryVariables>;
 export const GetSiteByNodeIdDocument = {
   kind: 'Document',
   definitions: [

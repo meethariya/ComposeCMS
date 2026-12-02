@@ -1,3 +1,5 @@
+'use client';
+
 import FieldProps from '@/types/Fields/FieldProps';
 import FileValue from '@/types/Fields/File';
 import {

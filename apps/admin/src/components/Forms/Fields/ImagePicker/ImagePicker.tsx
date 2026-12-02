@@ -1,3 +1,5 @@
+'use client';
+
 import { NodePickerTree } from '@/components/Forms/Fields/NodePicker/NodePicker';
 import { GetMediaDocument } from '@/graphql/queries/media.generated';
 import { NodeType } from '@/graphql/queries/nodes.generated';

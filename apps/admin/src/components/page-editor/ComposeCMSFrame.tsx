@@ -1,5 +1,6 @@
 'use client';
 
+import Box from '@mui/material/Box';
 import { useEffect, useRef, useState } from 'react';
 
 interface ComposeCMSFrameProps {
@@ -65,16 +66,18 @@ export function ComposeCMSFrame({ websiteUrl }: ComposeCMSFrameProps) {
   if (!listenerReady) return null;
 
   return (
-    <iframe
-      ref={iframeRef}
-      src={websiteUrl}
-      title="ComposeCMS Page Editor"
-      loading="lazy"
-      width="100%"
-      height="100%"
-      style={{
-        border: 'none',
-      }}
-    />
+    <Box sx={{ marginTop: '1rem', height: '100%', width: '100%' }}>
+      <iframe
+        ref={iframeRef}
+        src={websiteUrl}
+        title="ComposeCMS Page Editor"
+        loading="lazy"
+        width="100%"
+        height="100%"
+        style={{
+          border: 'none',
+        }}
+      />
+    </Box>
   );
 }

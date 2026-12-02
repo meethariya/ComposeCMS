@@ -13,7 +13,6 @@ export function Placeholder({ placeholder, registry }: PlaceholderProps): JSX.El
     <>
       {placeholder.components.map((component, index) => {
         const UserComponent = registry[component.name];
-        console.log({ component });
         const props: ComponentProps = {
           id: component.id,
           params: component.params,

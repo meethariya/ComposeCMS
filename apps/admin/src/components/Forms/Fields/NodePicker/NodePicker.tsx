@@ -1,3 +1,5 @@
+'use client';
+
 import ContentNode, { ContentNodeChildren, NodeClickEvent } from '@/atoms/ContentNode/ContentNode';
 import { NodeDataType } from '@/contexts/nodeContext';
 import { GetAllNodesDocument, GetNodeDocument, NodeType } from '@/graphql/queries/nodes.generated';

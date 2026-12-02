@@ -18,7 +18,6 @@ export default async function Page({ params }: PageProps) {
   let page: Page | undefined = undefined;
   try {
     page = await cmsClient.getPage(urlPath);
-    console.log({ page });
   } catch (error) {
     console.error(error);
     notFound();

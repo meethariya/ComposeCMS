@@ -13,10 +13,9 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <Box className="page-editor" sx={{ height: 'calc(100vh - var(--header-height, 60px))' }}>
+      <Ribbon />
       <Grid container={true} sx={{ height: '100%' }}>
-        <Grid size={{ xs: 12, md: 3, lg: 2 }}>
-          <Ribbon />
-        </Grid>
+        <Grid size={{ xs: 12, md: 3, lg: 2 }}></Grid>
         <Grid size={{ xs: 12, md: 6, lg: 7 }}>
           <ComposeCMSFrame websiteUrl="http://localhost:3000/" />
         </Grid>

@@ -1,3 +1,5 @@
+'use client';
+
 import { NodePickerTree } from '@/components/Forms/Fields/NodePicker/NodePicker';
 import { GetAllNodesDocument, NodeType } from '@/graphql/queries/nodes.generated';
 import FieldProps from '@/types/Fields/FieldProps';

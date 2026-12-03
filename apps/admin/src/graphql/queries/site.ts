@@ -9,6 +9,7 @@ export const GET_ALL_SITES = gql`
         id
         name
         displayName
+        path
       }
     }
   }

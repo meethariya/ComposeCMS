@@ -1,5 +1,6 @@
 'use client';
 
+import { usePageEditorContext } from '@/contexts/pageEditorContext';
 import { GetAllSitesDocument } from '@/graphql/queries/site.generated';
 import { useQuery } from '@apollo/client/react';
 import PublishIcon from '@mui/icons-material/Publish';
@@ -12,21 +13,28 @@ import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Skeleton from '@mui/material/Skeleton';
 import { useTheme } from '@mui/material/styles';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 export function Ribbon() {
   const theme = useTheme();
   const { data } = useQuery(GetAllSitesDocument);
-  const [site, setSite] = useState<string | undefined>(undefined);
-  const [currentPage, setCurrentPage] = useState('/');
-  const [websiteUrl, setWebsiteUrl] = useState('');
+  const { site, setSite, currentPage, editingHost, setEditingHost } = usePageEditorContext();
 
   useEffect(() => {
     if (!data || !data.sites || data.sites.length <= 0) return;
 
     queueMicrotask(() => {
-      setSite(data.sites[0].id);
+      setSite(data.sites[0]);
     });
-  }, [data]);
+  }, [data, setSite]);
+
+  function setSiteFromOptions(id: string) {
+    if (!data || !data.sites || data.sites.length <= 0) return;
+
+    const selectedSite = data.sites.find((s) => s.id === id);
+    if (!selectedSite) return;
+
+    setSite(selectedSite);
+  }
 
   return (
     <Box
@@ -64,10 +72,10 @@ export function Ribbon() {
               <Select
                 labelId="sites-label"
                 id="sites-select"
-                value={site}
+                value={site.id}
                 label="Sites"
                 size="small"
-                onChange={(e) => setSite(e.target.value)}
+                onChange={(e) => setSiteFromOptions(e.target.value)}
                 sx={{ marginBottom: 0 }}
                 MenuProps={{
                   sx: {
@@ -106,14 +114,14 @@ export function Ribbon() {
             </Typography>
           </Box>
           <TextField
-            id="website-url"
-            name="website-url"
-            label="Website URL"
+            id="editing-host"
+            name="editing-host"
+            label="Editing host"
             variant="outlined"
-            className="websiteUrl"
-            value={websiteUrl}
+            className="editingHost"
+            value={editingHost}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-              setWebsiteUrl(event.target.value);
+              setEditingHost(event.target.value);
             }}
           />
         </Box>

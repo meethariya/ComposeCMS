@@ -24,7 +24,7 @@ export type GetAllSitesQuery = {
   sites: Array<{
     __typename: 'Site';
     id: string;
-    node: { __typename: 'Node'; id: string; name: string; displayName: string };
+    node: { __typename: 'Node'; id: string; name: string; displayName: string; path: string };
   }>;
 };
 
@@ -117,6 +117,7 @@ export const GetAllSitesDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'id' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'name' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'path' } },
                     ],
                   },
                 },

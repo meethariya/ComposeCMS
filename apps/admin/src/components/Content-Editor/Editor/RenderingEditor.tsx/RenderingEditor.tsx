@@ -189,7 +189,7 @@ export default function RenderingEditor() {
           allowedNodeTypes={ALLOWED_NODE_TYPES_PLACEHOLDERS}
           hasHierarchy
           multiple
-          source={(process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root') + '/placeholders'}
+          source={(process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root') + '/layout/placeholders'}
           name="placeholderIds"
           id={`${rendering.id}-placeholders`}
         />

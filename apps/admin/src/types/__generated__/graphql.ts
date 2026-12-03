@@ -876,6 +876,8 @@ export type Site = {
   locales: Array<Locale>;
   node: Node;
   nodeId: Scalars['UUID']['output'];
+  rootNode?: Maybe<Node>;
+  rootNodeId?: Maybe<Scalars['UUID']['output']>;
   updatedAt: Scalars['DateTime']['output'];
 };
 
@@ -1023,6 +1025,7 @@ export type UpdateRenderingInput = {
 export type UpdateSiteInput = {
   defaultLocaleId?: InputMaybe<Scalars['UUID']['input']>;
   node?: InputMaybe<UpdateNodeInput>;
+  rootNodeId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
 export type UpdateTemplateFieldInput = {

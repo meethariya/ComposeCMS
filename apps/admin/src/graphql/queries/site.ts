@@ -11,6 +11,12 @@ export const GET_ALL_SITES = gql`
         displayName
         path
       }
+      rootNode {
+        id
+        name
+        displayName
+        path
+      }
     }
   }
 `;
@@ -49,6 +55,12 @@ export const GET_SITE_BY_NODE_ID = gql`
         }
         code
         name
+      }
+      rootNode {
+        id
+        name
+        displayName
+        path
       }
     }
   }

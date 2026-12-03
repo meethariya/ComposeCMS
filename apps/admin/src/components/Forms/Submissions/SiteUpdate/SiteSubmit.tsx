@@ -39,6 +39,7 @@ const buildUpdateInput = (
     }
 
     if (key === 'defaultLocale') input.defaultLocaleId = values.defaultLocale;
+    if (key === 'rootNodeId') input.rootNodeId = values.rootNodeId;
   });
 
   return input;
@@ -98,7 +99,7 @@ export default function SiteSubmit({ site, refetchSite }: SiteSubmitProps) {
       const localesToRemove = site.locales
         .filter((locale) => !desiredLocaleIds.has(locale.id))
         .map((locale) => locale.id);
-      const shouldUpdateSite = Boolean(input.node || input.defaultLocaleId);
+      const shouldUpdateSite = Boolean(input.node || input.defaultLocaleId || input.rootNodeId);
 
       if (!shouldUpdateSite && localesToAdd.length === 0 && localesToRemove.length === 0) return;
 

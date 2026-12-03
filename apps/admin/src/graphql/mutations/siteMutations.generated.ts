@@ -28,6 +28,7 @@ export type UpdateNodeInput = {
 export type UpdateSiteInput = {
   defaultLocaleId?: string | null | undefined;
   node?: UpdateNodeInput | null | undefined;
+  rootNodeId?: string | null | undefined;
 };
 
 export type SiteUpdateFieldsFragment = {

@@ -1,3 +1,5 @@
+import FieldWrapper from '@/atoms/FieldWrapper/FieldWrapper';
+import NodePicker from '@/components/Forms/Fields/NodePicker/NodePicker';
 import NumberInput from '@/components/Forms/Fields/Number/Number';
 import SelectField from '@/components/Forms/Fields/Select/SelectField';
 import TextField from '@/components/Forms/Fields/Text/Text';
@@ -5,7 +7,11 @@ import TextArea from '@/components/Forms/Fields/TextArea/TextArea';
 import FormContainer from '@/components/Forms/FormContainer/FormContainer';
 import SiteSubmit from '@/components/Forms/Submissions/SiteUpdate/SiteSubmit';
 import { useNodeContext } from '@/contexts/nodeContext';
-import { GetAllLocalesDocument, GetSiteByNodeIdDocument } from '@/graphql/queries/site.generated';
+import {
+  GetAllLocalesDocument,
+  GetSiteByNodeIdDocument,
+  NodeType,
+} from '@/graphql/queries/site.generated';
 import { buildSiteDefaultValues } from '@/utils/buildDefaultValues';
 import { useQuery } from '@apollo/client/react';
 import {
@@ -22,7 +28,8 @@ import {
 } from '@mui/material';
 import { useEffect } from 'react';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
-import FieldWrapper from '../../../../atoms/FieldWrapper/FieldWrapper';
+
+const ALLOWED_ROOT_NODE_TYPE = new Set<NodeType>(['FOLDER']);
 
 export default function SiteEditor() {
   const { node } = useNodeContext();
@@ -138,6 +145,24 @@ export default function SiteEditor() {
             value: locale.id,
           }))}
           rules={{ required: 'Default locale is required' }}
+        />
+      </FieldWrapper>
+      <FieldWrapper
+        displayName="Root Node"
+        name="rootNodeId"
+        description="The root node for this site"
+        isRequired={false}
+        isShared
+        isUnversioned
+        id={`${site.id}-root-node`}
+      >
+        <NodePicker
+          allowedNodeTypes={ALLOWED_ROOT_NODE_TYPE}
+          hasHierarchy
+          multiple={false}
+          source={site.node.path}
+          name="rootNodeId"
+          id={`${site.id}-root-node`}
         />
       </FieldWrapper>
       <FieldWrapper

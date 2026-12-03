@@ -18,7 +18,7 @@ export function PageSelector() {
     <aside>
       <ul>
         <PageNode
-          path={site.node.path + '/home'}
+          path={site.rootNode?.path || site.node.path + '/home'}
           defaultExpanded
           hasHierarchy
           onClick={onPageClick}

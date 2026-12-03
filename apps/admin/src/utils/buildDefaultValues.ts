@@ -340,5 +340,9 @@ export function buildSiteDefaultValues(
     sortOrder: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', site.node.sortOrder),
     defaultLocale: allTypeCaster(KnownTypes.DROPLINK, 'UUID', site.defaultLocale.id),
     allowed_locales: site.locales.map((locale) => locale.id),
+    rootNodeId: allTypeCaster(KnownTypes.DROPLINK, 'UUID', {
+      id: site.rootNode?.id,
+      displayName: site.rootNode?.displayName,
+    }),
   };
 }

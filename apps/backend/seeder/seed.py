@@ -34,7 +34,7 @@ from app.features.placeholder.graphql import CreatePlaceholderInput, Placeholder
 from app.features.placement.graphql import CreatePlacementInput, PlacementOrder, PlacementPosition
 from app.features.publisher.worker import PublishWorker
 from app.features.rendering.graphql import CreateRenderingInput, UpdateRenderingInput
-from app.features.site.graphql import CreateSiteInput, SiteType
+from app.features.site.graphql import CreateSiteInput, SiteType, UpdateSiteInput
 from app.features.templates.graphql import (
     TemplateDesignerFieldInput,
     TemplateDesignerGroupInput,
@@ -442,6 +442,8 @@ async def ensure_folders_under_site(
         "Contains all the pages",
         1,
     )
+
+    await services.site.update(site.id, UpdateSiteInput(root_node_id=home.id))
 
     await validate_and_increment_progress(
         "media",

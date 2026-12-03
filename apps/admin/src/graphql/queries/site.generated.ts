@@ -25,6 +25,13 @@ export type GetAllSitesQuery = {
     __typename: 'Site';
     id: string;
     node: { __typename: 'Node'; id: string; name: string; displayName: string; path: string };
+    rootNode: {
+      __typename: 'Node';
+      id: string;
+      name: string;
+      displayName: string;
+      path: string;
+    } | null;
   }>;
 };
 
@@ -62,6 +69,13 @@ export type GetSiteByNodeIdQuery = {
       name: string;
       language: { __typename: 'Language'; name: string; nativeName: string | null; code: string };
     }>;
+    rootNode: {
+      __typename: 'Node';
+      id: string;
+      name: string;
+      displayName: string;
+      path: string;
+    } | null;
   } | null;
 };
 
@@ -111,6 +125,19 @@ export const GetAllSitesDocument = {
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'node' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'path' } },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'rootNode' },
                   selectionSet: {
                     kind: 'SelectionSet',
                     selections: [
@@ -226,6 +253,19 @@ export const GetSiteByNodeIdDocument = {
                       },
                       { kind: 'Field', name: { kind: 'Name', value: 'code' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'rootNode' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'path' } },
                     ],
                   },
                 },

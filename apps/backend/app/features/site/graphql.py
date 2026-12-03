@@ -25,6 +25,9 @@ class SiteType:
     async def locales(self, info: strawberry.Info["Context"]) -> list["LocaleType"]:
         return await info.context.services.site.get_all_locales(self.id)
 
+    root_node_id: UUID | None
+    root_node: NodeTypeType | None
+
     created_at: datetime
     updated_at: datetime
 
@@ -39,3 +42,4 @@ class CreateSiteInput:
 class UpdateSiteInput:
     node: "UpdateNodeInput | None" = strawberry.UNSET
     default_locale_id: UUID | None = strawberry.UNSET
+    root_node_id: UUID | None = strawberry.UNSET

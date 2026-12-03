@@ -137,7 +137,7 @@ export default function TemplateSettings(props: TemplateEditorProps) {
           allowedNodeTypes={ALLOWED_LAYOUT_TYPE}
           hasHierarchy
           multiple={false}
-          source={(process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root') + '/layouts'}
+          source={(process.env.NEXT_PUBLIC_DEFAULT_ROOT_PATH ?? '/root') + '/layout/layouts'}
           name="layoutId"
           id={template.id + '-layout_id'}
         />

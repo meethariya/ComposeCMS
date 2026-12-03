@@ -19,7 +19,7 @@ class Site(Base):
     node_id: Mapped[UUID] = mapped_column(
         ForeignKey("nodes.id", ondelete="CASCADE"), nullable=False, index=True, unique=True
     )
-    node: Mapped[Node] = relationship("Node", lazy="joined")
+    node: Mapped[Node] = relationship("Node", lazy="joined", foreign_keys=[node_id])
 
     default_locale_id: Mapped[UUID] = mapped_column(
         ForeignKey("locales.id", ondelete="RESTRICT"), nullable=False
@@ -33,6 +33,13 @@ class Site(Base):
         secondaryjoin="Locale.id == SiteLocale.locale_id",
         viewonly=True,
         order_by="SiteLocale.created_at",
+    )
+
+    root_node_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("nodes.id", ondelete="SET NULL"), nullable=True
+    )
+    root_node: Mapped[Node | None] = relationship(
+        "Node", lazy="joined", foreign_keys=[root_node_id]
     )
 
 

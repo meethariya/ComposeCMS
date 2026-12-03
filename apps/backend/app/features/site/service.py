@@ -97,6 +97,22 @@ class SiteService(CopyableService):
             site.default_locale = locale
             site.default_locale_id = locale.id
 
+        if input.root_node_id is not UNSET:
+            if input.root_node_id is None:
+                site.root_node_id = None
+            else:
+                root_node = await self.node_util.get_by_id(input.root_node_id)
+                if root_node is None:
+                    raise NotFoundError("Root node not found", field="Root node")
+                if root_node[0].node_type != NodeType.FOLDER:
+                    raise ValidationError("Root node must be a folder.", field="Root node")
+                if not root_node[0].path.startswith(site.node.path):
+                    raise ValidationError(
+                        "Root node should be a descendant of the site node.", field="Root node"
+                    )
+                site.root_node = root_node[0]
+                site.root_node_id = root_node[0].id
+
         site = await self.site_repository.update(site)
         await self.site_repository.db.commit()
         return site_model_to_type(site)

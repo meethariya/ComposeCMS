@@ -2,21 +2,21 @@
 
 ## Package Purpose
 
-`@composecms/sdk` is the delivery package for ComposeCMS Next.js applications.
-It owns the edge client, generated GraphQL types/documents, rendering contracts,
+`@composecms/sdk` is the delivery and editor-preview package for ComposeCMS Next.js applications.
+It owns the edge and authoring page clients, generated GraphQL types/documents, rendering contracts,
 placeholder rendering, React context, and the `composecms generate` CLI.
 
 ## Stack
 
 - TypeScript package built with `tsup`.
 - React 19 peer dependencies.
-- Apollo Client for edge GraphQL delivery.
+- Apollo Client for edge delivery and authoring-mode page fetching.
 - GraphQL Code Generator for generated SDK types/documents.
 - Next.js applications consume the package through local dependencies.
 
 ## Structure
 
-- `src/client/` contains edge HTTP/client behavior.
+- `src/client/` contains edge delivery and authoring-preview HTTP/client behavior.
 - `src/graphql/documents/` contains GraphQL operations and generated output.
 - `src/types/` contains generated shared GraphQL types and SDK public types.
 - `src/context/` contains delivery page React context.
@@ -66,8 +66,9 @@ the `sites` and `locales` options alongside the delivery `endpoint`.
 
 ## Client Behavior
 
-- Edge requests use the configured published endpoint.
-- `getPage(path)` resolves site item paths and rejects GraphQL errors.
+- Delivery-mode `getPage(path)` reads from the configured published endpoint.
+- Editor-mode `getPage(path, true)` reads `item { page }` from the configured authoring endpoint.
+- `getPage` resolves site item paths and rejects GraphQL errors.
 - Preserve `no-cache` behavior and the null result contract for missing layouts.
 - API, environment, serialization, and nullability changes must be checked
   against the edge schema and consuming website.

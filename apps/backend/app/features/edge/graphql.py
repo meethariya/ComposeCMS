@@ -9,7 +9,6 @@ from fastapi.encoders import jsonable_encoder
 from strawberry.scalars import JSON
 
 from .pydantic_models import (
-    ItemDatasourceModel,
     ItemFieldModel,
     PageLanguageModel,
     PageLocaleModel,
@@ -34,9 +33,12 @@ class PageRoute:
     pass
 
 
-@strawberry.experimental.pydantic.type(ItemDatasourceModel, all_fields=True)
+@strawberry.type
 class ItemDatasource:
-    published_at: datetime
+    id: UUID
+    name: str
+    fields: list[ItemField]
+    published_at: datetime | None
 
 
 @strawberry.experimental.pydantic.type(PageLanguageModel, all_fields=True)
@@ -91,7 +93,7 @@ class Page:
     context: PageContext
     route: PageRoute
     placeholders: list[PagePlaceholder]
-    publishedAt: datetime
+    publishedAt: datetime | None
 
 
 PageJSON = NewType("PageJSON", Page)

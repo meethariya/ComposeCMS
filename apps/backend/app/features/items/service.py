@@ -1,15 +1,22 @@
 from typing import TYPE_CHECKING, Any, override
 from uuid import UUID
 
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import joinedload, selectinload
 from strawberry import UNSET
 
 from app.core import validate_field_value
 from app.core.CopyableService import CopyableService, CopyContext
 from app.core.exceptions import NotFoundError
 from app.core.field_types.base import NodeType, ValidationConfig
+from app.features.edge.graphql import Page
 from app.features.layout.mapper import layout_model_to_type
 from app.features.nodes.mapper import create_input_to_model
+from app.features.publisher.util import (
+    build_item_fields,
+    build_page_presentation,
+    generate_page_data,
+    item_datasource_to_graphql,
+)
 from app.features.templates.repository import TemplateFieldRepository
 
 from .graphql import (
@@ -31,6 +38,7 @@ from .repository import ItemFieldRepository, ItemRepository
 
 if TYPE_CHECKING:
     from app.features.layout.graphql import LayoutType
+    from app.features.media.repository import MediaRepository
     from app.features.nodes import NodeUtil
     from app.features.templates import TemplateField
     from app.features.templates.util import TemplateUtil
@@ -64,12 +72,14 @@ class ItemService(CopyableService):
         template_util: TemplateUtil,
         item_util: ItemUtil,
         node_util: NodeUtil,
+        media_repository: "MediaRepository",
     ):
         self.item_repository = item_repository
         self.item_field_repository = item_field_repository
         self.node_util = node_util
         self.template_util = template_util
         self.item_util = item_util
+        self.media_repository = media_repository
 
     async def _get_by_node_id_helper(self, node_id: UUID) -> tuple[Item, bool] | None:
         """Gets an item by node id."""
@@ -132,6 +142,45 @@ class ItemService(CopyableService):
         if item is None:
             return None
         return item_to_schema(item, False)
+
+    async def get_page(self, id: UUID) -> Page | None:
+        item = await self.item_repository.get_by_id(id, joinedload(Item.template))
+        if item is None:
+            raise NotFoundError("Item not found", field=f"{id}")
+
+        layout = await self.item_util.get_effective_layout(item.template_id)
+        if layout is None:
+            return None
+
+        page_model, datasource_ids = await build_page_presentation(
+            item,
+            layout,
+            self.item_util,
+            self.node_util,
+        )
+        item_ids = list(dict.fromkeys([item.id, *datasource_ids]))
+        datasource_items = await self.item_repository.get_all_by_ids(
+            item_ids,
+            joinedload(Item.template),
+        )
+
+        datasources_by_id = {}
+        for datasource_item in datasource_items:
+            if datasource_item is None:
+                continue
+            fields = await build_item_fields(
+                datasource_item,
+                self.item_util,
+                self.media_repository,
+            )
+            datasources_by_id[datasource_item.id] = item_datasource_to_graphql(
+                datasource_item.id,
+                datasource_item.node.name,
+                fields,
+                datasource_item.published_at,
+            )
+
+        return generate_page_data(page_model, datasources_by_id, item.published_at)
 
     async def get_by_node_id(self, node_id: UUID) -> ItemType | None:
         """Gets an item by node id."""

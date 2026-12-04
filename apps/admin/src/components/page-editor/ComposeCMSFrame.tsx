@@ -45,6 +45,8 @@ export function buildIframeUrl(
       return undefined;
     }
 
+    finalUrl.searchParams.set('composecmsEditor', 'true');
+
     return finalUrl;
   } catch {
     return undefined;

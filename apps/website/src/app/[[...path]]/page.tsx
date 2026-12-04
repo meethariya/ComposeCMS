@@ -8,16 +8,18 @@ type PageProps = {
   params: Promise<{
     path?: string[];
   }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default async function Page({ params }: PageProps) {
-  const { path } = await params;
+export default async function Page({ params, searchParams }: PageProps) {
+  const [{ path }, query] = await Promise.all([params, searchParams]);
   const urlPath = `/${path?.join('/') ?? ''}`;
+  const isEditorMode = query.composecmsEditor === 'true';
 
   // Fetch the page data from Sitecore
   let page: Page | undefined = undefined;
   try {
-    page = await cmsClient.getPage(urlPath);
+    page = await cmsClient.getPage(urlPath, isEditorMode);
   } catch (error) {
     console.error(error);
     notFound();

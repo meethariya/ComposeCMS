@@ -236,6 +236,7 @@ class ServiceFactory:
                 self.template_util,
                 self.item_util,
                 self.node_util,
+                self._media_repository,
             )
 
         return self._items

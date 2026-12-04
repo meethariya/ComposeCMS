@@ -19,7 +19,7 @@ from app.features.placement.graphql import (
 from app.features.publisher.models import PublishJob
 from app.features.rendering.graphql import CreateRenderingInput
 from app.features.templates.graphql import UpdateTemplateInput
-from app.graphql.services import ServiceFactory
+from app.graphql.services import EdgeServiceFactory, ServiceFactory
 
 
 async def wait_for_jobs(job_ids: list[UUID], terminal_statuses: set[str], timeout: float = 20):
@@ -168,12 +168,37 @@ async def test_publishes_item_presentation_with_datasource_placements(
                 )
             )
 
+    runtime_page = await services.items.get_page(item.id)
+    assert runtime_page is not None
+    assert runtime_page.publishedAt is None
+    assert [placeholder.key for placeholder in runtime_page.placeholders] == placeholder_keys
+    expected_datasources = datasources * len(placeholders)
+    runtime_datasources = [
+        component.datasource
+        for placeholder in runtime_page.placeholders
+        for component in placeholder.components
+        if component.datasource is not None
+    ]
+    assert [datasource.id for datasource in runtime_datasources] == [
+        datasource.id for datasource in expected_datasources
+    ]
+    assert [datasource.name for datasource in runtime_datasources] == [
+        datasource.node.name for datasource in expected_datasources
+    ]
+    assert all(datasource.published_at is None for datasource in runtime_datasources)
+
     job = await create_job(services, item.id, include_datasources=True)
     statuses = await wait_for_jobs(
         [job.id],
         {PublishStatus.COMPLETED.value, PublishStatus.FAILED.value},
     )
     assert statuses[job.id] == PublishStatus.COMPLETED.value
+
+    published_item = await services.items.get_by_id(item.id)
+    runtime_page_after_publish = await services.items.get_page(item.id)
+    assert published_item is not None
+    assert runtime_page_after_publish is not None
+    assert runtime_page_after_publish.publishedAt == published_item.published_at
 
     try:
         async with EdgeAsyncSessionLocal() as db:
@@ -182,6 +207,9 @@ async def test_publishes_item_presentation_with_datasource_placements(
             assert [placeholder.key for placeholder in page.presentation.placeholders] == (
                 placeholder_keys
             )
+            edge_page = await EdgeServiceFactory(db).published_pages.get_by_id(page.id)
+            assert edge_page is not None
+            assert edge_page.publishedAt == page.published_at
 
             for placeholder in page.presentation.placeholders:
                 assert [component.datasource_id for component in placeholder.components] == [

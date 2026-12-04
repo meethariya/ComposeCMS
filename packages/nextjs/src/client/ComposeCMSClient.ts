@@ -1,9 +1,11 @@
-import { GetPageDocument } from '@/graphql/documents/getPage.generated';
+import { GetPageDocument } from '@/graphql/edge/getPage.generated';
+import { GetAuthoringPageDocument } from '@/graphql/authoring/getAuthoringPage.generated';
 import { Page, RenderingRegistry } from '@/types';
 import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
 
 export interface ComposeCMSClientOptions {
   endpoint: string;
+  authoringEndpoint?: string;
   renderingRegistry: RenderingRegistry;
   sites: readonly ComposeCMSSite[];
   locales: readonly ComposeCMSLocale[];
@@ -38,6 +40,7 @@ export interface ComposeCMSLocale {
 export class ComposeCMSClient {
   private readonly endpoint: string;
   private readonly client: ApolloClient;
+  private readonly authoringClient?: ApolloClient;
   readonly sites: readonly ComposeCMSSite[];
   readonly locales: readonly ComposeCMSLocale[];
   readonly registry: RenderingRegistry;
@@ -53,11 +56,39 @@ export class ComposeCMSClient {
         uri: this.endpoint,
       }),
     });
+    this.authoringClient = options.authoringEndpoint
+      ? new ApolloClient({
+          cache: new InMemoryCache(),
+          link: new HttpLink({
+            uri: options.authoringEndpoint,
+          }),
+        })
+      : undefined;
   }
 
-  async getPage(path: string): Promise<Page | null> {
+  async getPage(path: string, isEditorMode = false): Promise<Page | null> {
     path = path.endsWith('/') ? path.slice(0, -1) : path;
     const resolvedPath = `/root/content/collection/${this.sites[0].node.name}/home/home${path.trim()}`;
+
+    if (isEditorMode) {
+      if (!this.authoringClient) {
+        throw new Error('authoringEndpoint is required to fetch pages in editor mode.');
+      }
+
+      const { data, error } = await this.authoringClient.query({
+        query: GetAuthoringPageDocument,
+        variables: {
+          path: resolvedPath,
+        },
+        fetchPolicy: 'no-cache',
+      });
+
+      if (error) {
+        throw Error(error.message);
+      }
+
+      return data?.item?.page ?? null;
+    }
 
     const { data, error } = await this.client.query({
       query: GetPageDocument,

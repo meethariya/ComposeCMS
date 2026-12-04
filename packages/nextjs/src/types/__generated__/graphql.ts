@@ -36,7 +36,7 @@ export type ItemDatasource = {
   fields: Array<ItemField>;
   id: Scalars['UUID']['output'];
   name: Scalars['String']['output'];
-  publishedAt: Scalars['DateTime']['output'];
+  publishedAt?: Maybe<Scalars['DateTime']['output']>;
 };
 
 export type ItemField = {
@@ -51,7 +51,7 @@ export type ItemField = {
 export type Page = {
   context: PageContext;
   placeholders: Array<PagePlaceholder>;
-  publishedAt: Scalars['DateTime']['output'];
+  publishedAt?: Maybe<Scalars['DateTime']['output']>;
   route: PageRoute;
 };
 

@@ -18,6 +18,7 @@ from app.features.items.graphql import (
 from app.features.layout.graphql import CreateLayoutInput
 from app.features.nodes.graphql import CreateNodeInput, NodeTypeType, UpdateNodeInput
 from app.features.templates.graphql import TemplateFieldType, TemplateType, UpdateTemplateInput
+from app.graphql.schema import schema
 from app.graphql.services import ServiceFactory
 
 ItemFactory = Callable[[UUID, UUID], Awaitable[ItemType]]
@@ -79,6 +80,9 @@ class TestCreateItem:
 
 
 class TestGetItem:
+    def test_page_field_is_exposed_on_authoring_schema(self) -> None:
+        assert "page: PageJSON" in schema.as_str()
+
     async def test_gets_item_by_id_node_id_and_path(
         self,
         services: ServiceFactory,
@@ -93,6 +97,7 @@ class TestGetItem:
         item_by_id = await services.items.get_by_id(item.id)
         assert item_by_id is not None
         assert item_by_id.id == item.id
+        assert await services.items.get_page(item.id) is None
 
         item_by_node = await services.items.get_by_node_id(item.node.id)
         assert item_by_node is not None

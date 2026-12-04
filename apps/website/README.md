@@ -57,9 +57,9 @@ Set the following values:
 | Variable | Purpose |
 | --- | --- |
 | `COMPOSECMS_EDGE_ENDPOINT` | Delivery GraphQL endpoint used to fetch published pages |
-| `COMPOSECMS_AUTHORING_ENDPOINT` | Authoring GraphQL endpoint used by the SDK generator to retrieve site and locale configuration |
+| `COMPOSECMS_AUTHORING_ENDPOINT` | Authoring GraphQL endpoint used by the SDK generator and to fetch runtime page data while the website is in editor mode |
 
-Both endpoints must be reachable when running the generation command. The website uses the delivery endpoint at runtime; the authoring endpoint is used during generation to create the site's configuration files.
+Both endpoints must be reachable when running the generation command. The website uses the delivery endpoint in delivery mode and the authoring endpoint in editor mode.
 
 Do not commit `.env.local` or real credentials. The example environment file should contain placeholders only.
 

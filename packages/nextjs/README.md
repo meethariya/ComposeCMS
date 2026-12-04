@@ -1,18 +1,18 @@
 # @composecms/sdk
 
-The Next.js delivery SDK for [ComposeCMS](../../README.md). It connects a Next.js website to the ComposeCMS delivery GraphQL API and provides the contracts and components needed to render published pages with locally implemented React components.
+The Next.js SDK for [ComposeCMS](../../README.md). It connects a website to the ComposeCMS delivery GraphQL API and, in editor mode, retrieves authoring page data for preview. It provides the contracts and components needed to render pages with locally implemented React components.
 
 > **Project status:** This package is part of an independently maintained project under active development. It is not currently intended for production use. APIs and generated contracts may change.
 
 ## What it provides
 
-- **Delivery client:** `ComposeCMSClient` fetches published page data from the delivery GraphQL endpoint.
+- **Page client:** `ComposeCMSClient` fetches published page data from delivery and authoring page data for editor-mode previews.
 - **Rendering contracts:** Generated GraphQL types and the `ComponentProps` / `RenderingRegistry` types.
 - **Placeholder renderer:** `Placeholder` maps CMS presentation components to React components in your registry, passing datasource fields, parameters, and nested placeholders.
 - **React context:** `ComposeCMSProvider` and `useComposeCMS` expose page context, route data, and editor-mode state.
 - **CLI:** `composecms generate` generates a rendering registry and site/locale configuration for the consuming website.
 
-The SDK is for headless delivery. Content authoring, template management, and publishing are handled by the ComposeCMS admin application and backend.
+The SDK supports headless delivery and editor page preview. Content authoring, template management, and publishing are handled by the ComposeCMS admin application and backend.
 
 ## Requirements
 
@@ -56,7 +56,7 @@ The SDK CLI reads the consuming Next.js application's environment files from its
 
 | Variable | Used by | Description |
 | --- | --- | --- |
-| `COMPOSECMS_AUTHORING_ENDPOINT` | `composecms generate` | Authoring GraphQL endpoint. Used to retrieve site and locale configuration. |
+| `COMPOSECMS_AUTHORING_ENDPOINT` | `composecms generate`, editor-mode page fetches | Authoring GraphQL endpoint used to retrieve site/locale configuration and runtime authoring pages in the editor. |
 | `COMPOSECMS_EDGE_ENDPOINT` | Your website | Delivery GraphQL endpoint used by `ComposeCMSClient` to fetch published pages. |
 
 Example:
@@ -66,7 +66,7 @@ COMPOSECMS_AUTHORING_ENDPOINT=http://localhost:8000/graphql
 COMPOSECMS_EDGE_ENDPOINT=http://localhost:8000/edge
 ```
 
-Use the actual endpoints for your environment. The authoring endpoint must be reachable when generating configuration. The website needs the delivery endpoint at runtime. Do not commit credentials or environment files containing secrets.
+Use the actual endpoints for your environment. Both endpoints must be configured for editor-mode page fetching. Delivery mode only uses the edge endpoint. The authoring endpoint must also be reachable when generating configuration. Do not commit credentials or environment files containing secrets.
 
 ## Generate website configuration
 
@@ -114,6 +114,7 @@ import locales from '@/composecms/locales.json';
 
 export const cmsClient = new ComposeCMSClient({
   endpoint: process.env.COMPOSECMS_EDGE_ENDPOINT!,
+  authoringEndpoint: process.env.COMPOSECMS_AUTHORING_ENDPOINT,
   renderingRegistry,
   sites,
   locales,
@@ -122,7 +123,7 @@ export const cmsClient = new ComposeCMSClient({
 
 The client exposes:
 
-- `getPage(path: string): Promise<Page | null>` to retrieve a published page.
+- `getPage(path: string, isEditorMode?: boolean): Promise<Page | null>` to retrieve a page. Delivery mode reads `layout` from edge; editor mode reads `item { page }` from authoring.
 - `sites`, `locales`, and `registry` as read-only configuration properties.
 
 A GraphQL request error is thrown. If the response does not contain a page layout, `getPage` returns `null`.
@@ -257,11 +258,11 @@ npm run build
 
 | Script | Description |
 | --- | --- |
-| `npm run codegen` | Generate GraphQL types and typed operation documents from the configured edge schema. |
+| `npm run codegen` | Generate the edge and authoring typed operation documents. |
 | `npm run typecheck` | Run TypeScript type checking without emitting files. |
 | `npm run build` | Build the package into `dist/` and emit declaration files. |
 
-GraphQL code generation reads `PACKAGE_INTERNAL_EDGE_ENDPOINT`. It defaults to `http://localhost:8000/edge` when the variable is not set. The configured schema endpoint must be reachable when running code generation.
+GraphQL code generation reads `PACKAGE_INTERNAL_EDGE_ENDPOINT` for edge and defaults to `http://localhost:8000/edge`. The authoring operation reads `PACKAGE_INTERNAL_AUTHORING_ENDPOINT`, falling back to `apps/backend/schema.graphql`. The edge endpoint must be reachable when running code generation.
 
 The package exports these entry points:
 

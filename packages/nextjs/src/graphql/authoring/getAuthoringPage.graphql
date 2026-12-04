@@ -1,0 +1,5 @@
+query GetAuthoringPage($path: String!) {
+  item(path: $path) {
+    page
+  }
+}

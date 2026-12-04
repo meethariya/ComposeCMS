@@ -24,9 +24,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - `src/Layout.tsx` maps page placeholder structure to SDK rendering.
 - Generated `src/composecms/renderingRegistry.ts` must be produced by the SDK generator.
 
-## Content Delivery
+## Content Delivery and Editor Preview
 
-- Fetch published pages through `cmsClient.getPage(...)`; do not query authoring GraphQL models directly.
+- Fetch pages through `cmsClient.getPage(...)`. The SDK uses the edge endpoint in delivery mode and the authoring endpoint for the admin iframe's editor-mode page request; do not query authoring GraphQL models directly from website components.
 - Preserve catch-all item path resolution and `notFound()` behavior.
 - Rendering component names must match names in the generated rendering registry.
 - Rendering components receive SDK props. Read existing components before adding new rendering contracts.

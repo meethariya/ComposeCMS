@@ -7,6 +7,7 @@ from strawberry.scalars import JSON
 from strawberry.types import Info
 
 from app.core.exceptions import NotFoundError
+from app.features.edge.graphql import PageJSON
 from app.features.layout.graphql import LayoutType
 from app.features.nodes.graphql import CreateNodeInput, NodeTypeType, UpdateNodeInput
 from app.features.presentation.graphql import PresentationJSON
@@ -50,6 +51,11 @@ class ItemType:
         if presentation is None:
             return None
         return PresentationJSON(presentation)
+
+    @strawberry.field
+    async def page(self, info: Info["Context"]) -> PageJSON | None:
+        page = await info.context.services.items.get_page(self.id)
+        return PageJSON(page) if page is not None else None
 
     created_at: datetime
     updated_at: datetime

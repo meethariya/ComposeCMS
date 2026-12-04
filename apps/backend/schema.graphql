@@ -109,6 +109,7 @@ type Item {
   groups: [ItemFieldGroup!]!
   layout: Layout
   presentation: PresentationJSON
+  page: PageJSON
 }
 
 type ItemField {
@@ -262,6 +263,9 @@ enum NodeType {
   LAYOUT
   SITE
 }
+
+"""Complete page document."""
+scalar PageJSON
 
 type Placeholder {
   id: UUID!
@@ -452,6 +456,8 @@ type Site {
   node: Node!
   defaultLocaleId: UUID!
   defaultLocale: Locale!
+  rootNodeId: UUID
+  rootNode: Node
   createdAt: DateTime!
   updatedAt: DateTime!
   locales: [Locale!]!
@@ -601,6 +607,7 @@ input UpdateRenderingInput {
 input UpdateSiteInput {
   node: UpdateNodeInput
   defaultLocaleId: UUID
+  rootNodeId: UUID
 }
 
 input UpdateTemplateFieldInput {

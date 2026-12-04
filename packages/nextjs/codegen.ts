@@ -7,7 +7,7 @@ const config: CodegenConfig = {
 
   schema: edgeUrl,
 
-  documents: ['src/**/*.graphql'],
+  documents: ['src/graphql/edge/**/*.graphql'],
 
   ignoreNoDocuments: true,
 

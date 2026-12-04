@@ -55,10 +55,10 @@ class PageSiteModel(BaseModel):
 
     default_locale: PageLocaleModel
 
-    root_node_id: UUID | None
-    root_node_name: str | None
-    root_node_display_name: str | None
-    root_node_path: str | None
+    root_node_id: UUID | None = None
+    root_node_name: str | None = None
+    root_node_display_name: str | None = None
+    root_node_path: str | None = None
 
 
 class PageContextModel(BaseModel):

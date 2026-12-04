@@ -86,6 +86,7 @@ schema = strawberry.Schema(
     config=StrawberryConfig(
         scalar_map={
             PresentationJSON: presentation_json_scalar,
+            PageJSON: page_json_scalar,
         },
     ),
 )

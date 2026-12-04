@@ -22,6 +22,12 @@ interface Site {
       name: string;
     };
   };
+  rootNode?: {
+    id: string;
+    name: string;
+    displayName: string;
+    path: string;
+  };
 }
 
 interface Locale {
@@ -53,6 +59,12 @@ const SITES_QUERY = `
           name
         }
       }
+      rootNode {
+        id
+        name
+        displayName
+        path
+      }
     }
   }
 `;
@@ -77,11 +89,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isLanguage(value: unknown): value is Locale['language'] {
-  return (
-    isRecord(value) &&
-    typeof value.code === 'string' &&
-    typeof value.name === 'string'
-  );
+  return isRecord(value) && typeof value.code === 'string' && typeof value.name === 'string';
 }
 
 function isLocale(value: unknown): value is Locale {
@@ -117,10 +125,10 @@ function parseGraphQLData(payload: unknown): Record<string, unknown> {
 
   if (Array.isArray(payload.errors) && payload.errors.length > 0) {
     const messages = payload.errors.flatMap((error) =>
-      isRecord(error) && typeof error.message === 'string' ? [error.message] : [],
+      isRecord(error) && typeof error.message === 'string' ? [error.message] : []
     );
     throw new Error(
-      `ComposeCMS authoring GraphQL request failed: ${messages.join('; ') || 'unknown GraphQL error'}`,
+      `ComposeCMS authoring GraphQL request failed: ${messages.join('; ') || 'unknown GraphQL error'}`
     );
   }
 
@@ -133,7 +141,7 @@ function parseGraphQLData(payload: unknown): Record<string, unknown> {
 
 async function fetchAuthoringData(
   endpoint: string,
-  query: string,
+  query: string
 ): Promise<Record<string, unknown>> {
   const response = await fetch(endpoint, {
     method: 'POST',
@@ -145,7 +153,7 @@ async function fetchAuthoringData(
 
   if (!response.ok) {
     throw new Error(
-      `ComposeCMS authoring request failed with HTTP ${response.status} ${response.statusText}`,
+      `ComposeCMS authoring request failed with HTTP ${response.status} ${response.statusText}`
     );
   }
 

@@ -16,6 +16,12 @@ export interface ComposeCMSSite {
     displayName: string;
   };
   defaultLocale: ComposeCMSLocale;
+  rootNode?: {
+    id: string;
+    name: string;
+    displayName: string;
+    path: string;
+  };
 }
 
 export interface ComposeCMSLocale {

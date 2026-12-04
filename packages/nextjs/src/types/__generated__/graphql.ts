@@ -94,6 +94,10 @@ export type PageSite = {
   id: Scalars['UUID']['output'];
   name: Scalars['String']['output'];
   nodeId: Scalars['UUID']['output'];
+  rootNodeDisplayName?: Maybe<Scalars['String']['output']>;
+  rootNodeId?: Maybe<Scalars['UUID']['output']>;
+  rootNodeName?: Maybe<Scalars['String']['output']>;
+  rootNodePath?: Maybe<Scalars['String']['output']>;
 };
 
 export type PageTemplate = {

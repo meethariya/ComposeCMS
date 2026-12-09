@@ -7,6 +7,7 @@ export default defineConfig({
     'src/cli/index.ts',
     'src/client/index.ts',
     'src/components/index.ts',
+    'src/proxy/index.ts',
   ],
   format: ['esm'],
   platform: 'node',

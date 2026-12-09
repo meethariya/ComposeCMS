@@ -28,6 +28,7 @@ interface Site {
     displayName: string;
     path: string;
   };
+  domain: string;
 }
 
 interface Locale {
@@ -65,6 +66,7 @@ const SITES_QUERY = `
         displayName
         path
       }
+      domain
     }
   }
 `;

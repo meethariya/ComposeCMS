@@ -1,22 +1,12 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { LocaleProxy, SiteProxy, defineProxy } from '@composecms/sdk/proxy';
+import locales from './composecms/locales.json';
+import sites from './composecms/sites.json';
+
+const proxies = defineProxy(new SiteProxy(sites), new LocaleProxy(locales));
 
 export function proxy(request: NextRequest) {
-  const url = request.nextUrl.clone();
-  const { pathname } = url;
-
-  // Check if the URL starts with /root
-  if (pathname.startsWith('/root')) {
-    // Remove '/root' from the pathname (e.g., /root/dashboard becomes /dashboard)
-    // If it's just /root or /root/, map it to the homepage /
-    const newPathname = pathname.replace(/^\/root/, '') || '/';
-
-    url.pathname = newPathname;
-
-    // Rewrite internally so the browser URL stays unchanged
-    return NextResponse.rewrite(url);
-  }
-
-  return NextResponse.next();
+  return proxies.exec(request);
 }
 
 export const config = {

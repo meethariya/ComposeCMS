@@ -6,20 +6,21 @@ import { notFound } from 'next/navigation';
 
 type PageProps = {
   params: Promise<{
+    site: string;
     path?: string[];
   }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export default async function Page({ params, searchParams }: PageProps) {
-  const [{ path }, query] = await Promise.all([params, searchParams]);
+  const [{ path, site }, query] = await Promise.all([params, searchParams]);
   const urlPath = `/${path?.join('/') ?? ''}`;
   const isEditorMode = query.composecmsEditor === 'true';
 
   // Fetch the page data from Sitecore
   let page: Page | undefined = undefined;
   try {
-    page = await cmsClient.getPage(urlPath, isEditorMode);
+    page = await cmsClient.getPage(urlPath, isEditorMode, site);
   } catch (error) {
     console.error(error);
     notFound();

@@ -66,9 +66,23 @@ export class ComposeCMSClient {
       : undefined;
   }
 
-  async getPage(path: string, isEditorMode = false): Promise<Page | null> {
+  async getPage(
+    path: string,
+    isEditorMode = false,
+    siteName?: string,
+  ): Promise<Page | null> {
     path = path.endsWith('/') ? path.slice(0, -1) : path;
-    const resolvedPath = `/root/content/collection/${this.sites[0].node.name}/home/home${path.trim()}`;
+    const site = siteName
+      ? this.sites.find(({ node }) => node.name === siteName)
+      : this.sites[0];
+    if (!site) {
+      throw new Error(
+        siteName
+          ? `Site "${siteName}" does not match a configured site.`
+          : 'No sites are configured for ComposeCMSClient.',
+      );
+    }
+    const resolvedPath = `/root/content/collection/${site.node.name}/home/home${path.trim()}`;
 
     if (isEditorMode) {
       if (!this.authoringClient) {

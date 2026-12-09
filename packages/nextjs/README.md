@@ -58,6 +58,8 @@ The SDK CLI reads the consuming Next.js application's environment files from its
 | --- | --- | --- |
 | `COMPOSECMS_AUTHORING_ENDPOINT` | `composecms generate`, editor-mode page fetches | Authoring GraphQL endpoint used to retrieve site/locale configuration and runtime authoring pages in the editor. |
 | `COMPOSECMS_EDGE_ENDPOINT` | Your website | Delivery GraphQL endpoint used by `ComposeCMSClient` to fetch published pages. |
+| `DEFAULT_SITE` | Website proxy | Configured site name (`site.node.name`) used when the request domain does not match a generated site. |
+| `DEFAULT_LOCALE` | Website proxy | Configured locale code used when neither the URL nor `Accept-Language` selects a locale. |
 
 Example:
 
@@ -67,6 +69,29 @@ COMPOSECMS_EDGE_ENDPOINT=http://localhost:8000/edge
 ```
 
 Use the actual endpoints for your environment. Both endpoints must be configured for editor-mode page fetching. Delivery mode only uses the edge endpoint. The authoring endpoint must also be reachable when generating configuration. Do not commit credentials or environment files containing secrets.
+
+## Route requests by site and locale
+
+The `@composecms/sdk/proxy` export provides `SiteProxy`, `LocaleProxy`, and
+`defineProxy` for Next.js Proxy. The site proxy matches the request hostname
+against generated `sites.json` domains, then falls back to `DEFAULT_SITE`.
+The locale proxy preserves a recognized locale URL segment, otherwise checks
+`Accept-Language` and then `DEFAULT_LOCALE`. The resulting internal route is
+`/[site]/[locale]/[[...path]]`.
+
+```ts
+// src/proxy.ts
+import type { NextRequest } from 'next/server';
+import { LocaleProxy, SiteProxy, defineProxy } from '@composecms/sdk/proxy';
+import locales from './composecms/locales.json';
+import sites from './composecms/sites.json';
+
+const proxies = defineProxy(new SiteProxy(sites), new LocaleProxy(locales));
+
+export function proxy(request: NextRequest) {
+  return proxies.exec(request);
+}
+```
 
 ## Generate website configuration
 
@@ -123,12 +148,14 @@ export const cmsClient = new ComposeCMSClient({
 
 The client exposes:
 
-- `getPage(path: string, isEditorMode?: boolean): Promise<Page | null>` to retrieve a page. Delivery mode reads `layout` from edge; editor mode reads `item { page }` from authoring.
+- `getPage(path: string, isEditorMode?: boolean, siteName?: string): Promise<Page | null>` to retrieve a page. Delivery mode reads `layout` from edge; editor mode reads `item { page }` from authoring. The optional site name selects a configured site, defaulting to the first site.
 - `sites`, `locales`, and `registry` as read-only configuration properties.
 
 A GraphQL request error is thrown. If the response does not contain a page layout, `getPage` returns `null`.
 
-> **Current site-resolution behavior:** `getPage` currently uses the first entry in the supplied `sites` array when constructing the content path. Although the generator retrieves all sites and locales, multi-site selection and locale-aware page resolution are not yet exposed as arguments to `getPage`.
+The proxy includes the selected locale in the website route. `getPage` currently
+queries by content path and site name; locale-specific GraphQL lookup is not
+part of the existing delivery or authoring operation.
 
 ## Render placeholders
 

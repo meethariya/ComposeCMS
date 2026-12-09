@@ -10,6 +10,7 @@ def site_model_to_type(site: Site) -> SiteType:
         id=site.id,
         node_id=site.node_id,
         node=model_to_schema(site.node),
+        domain=site.domain,
         default_locale_id=site.default_locale_id,
         default_locale=locale_model_to_type(site.default_locale),
         root_node_id=site.root_node_id,

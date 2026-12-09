@@ -43,6 +43,7 @@ export type GetSiteByNodeIdQuery = {
   site: {
     __typename: 'Site';
     id: string;
+    domain: string;
     node: {
       __typename: 'Node';
       id: string;
@@ -190,6 +191,7 @@ export const GetSiteByNodeIdDocument = {
               kind: 'SelectionSet',
               selections: [
                 { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'domain' } },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'node' },

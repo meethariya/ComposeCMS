@@ -12,6 +12,7 @@ from app.features.layout.models import Layout
 from app.features.placeholder.models import Placeholder
 from app.features.rendering.models import Rendering
 from app.features.site.models import Site
+from app.features.site.repository import SiteRepository
 from app.features.templates.models import Template, TemplateField
 
 from .graphql import CreateNodeInput, NodeTypeType, UpdateNodeInput
@@ -32,10 +33,12 @@ class NodeService(CopyableService):
         node_repository: NodeRepository,
         node_util: NodeUtil,
         locale_repository: LocaleRepository,
+        site_repository: SiteRepository,
     ):
         self.node_repository = node_repository
         self.node_util = node_util
         self.locale_repository = locale_repository
+        self.site_repository = site_repository
 
     async def _get_default_site_locale(self) -> Locale:
         locale = await self.locale_repository.get_by_code("en-en")
@@ -51,6 +54,10 @@ class NodeService(CopyableService):
         """Creates a node in the content tree."""
 
         node_model = create_input_to_model(node)
+        if node_model.node_type == NodeType.SITE:
+            domain = f"https://{node_model.name}.com"
+            if await self.site_repository.get_by_domain(domain) is not None:
+                raise ConflictError("Domain is already in use.", field="Domain")
 
         node_model = await self.node_util.create_node(node_model)
 
@@ -58,7 +65,11 @@ class NodeService(CopyableService):
         other_obj: Template | TemplateField | Rendering | Placeholder | Layout | Site | None = None
         if node_model.node_type == NodeType.SITE:
             site_locale = await self._get_default_site_locale()
-            other_obj = Site(node=node_model, default_locale=site_locale)
+            other_obj = Site(
+                node=node_model,
+                default_locale=site_locale,
+                domain=f"https://{node_model.name}.com",
+            )
         elif node_model.node_type == NodeType.TEMPLATE:
             other_obj = Template(node=node_model)
         elif node_model.node_type == NodeType.TEMPLATE_FIELD:

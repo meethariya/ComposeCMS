@@ -42,6 +42,9 @@ class SiteService(CopyableService):
         if locale is None:
             raise NotFoundError("Locale not found", field="Default locale")
 
+        if await self.site_repository.get_by_domain(input.domain) is not None:
+            raise ConflictError("Domain is already in use.", field="Domain")
+
         node_model = create_input_to_model(input.node)
         node_model.node_type = NodeType.SITE
         node = await self.node_util.create_node(node_model)
@@ -54,6 +57,7 @@ class SiteService(CopyableService):
             Site(
                 node=node,
                 node_id=node.id,
+                domain=input.domain,
                 default_locale=locale,
                 default_locale_id=locale.id,
             )
@@ -96,6 +100,15 @@ class SiteService(CopyableService):
                 raise NotFoundError("Locale not found", field="Default locale")
             site.default_locale = locale
             site.default_locale_id = locale.id
+
+        if input.domain is not UNSET:
+            if input.domain is None:
+                raise ValidationError("Domain cannot be null.", field="Domain")
+            if input.domain != site.domain:
+                existing_site = await self.site_repository.get_by_domain(input.domain)
+                if existing_site is not None:
+                    raise ConflictError("Domain is already in use.", field="Domain")
+                site.domain = input.domain
 
         if input.root_node_id is not UNSET:
             if input.root_node_id is None:
@@ -173,6 +186,7 @@ class SiteService(CopyableService):
             {"id", "created_at", "updated_at", "node_id", "locales"},
         )
         new_site.node_id = context.new_node.id
+        new_site.domain = f"http://{context.new_node.id}.localhost"
         new_site = await self.site_repository.create(new_site)
 
         # copy all the locales as well

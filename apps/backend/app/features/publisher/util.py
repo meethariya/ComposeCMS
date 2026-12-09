@@ -289,6 +289,7 @@ async def build_page_presentation(
                 name=site.node.name,
                 display_name=site.node.display_name,
                 description=site.node.description,
+                domain=site.domain,
                 default_locale=PageLocaleModel(
                     name=site.default_locale.name,
                     code=site.default_locale.code,

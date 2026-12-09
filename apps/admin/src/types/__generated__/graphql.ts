@@ -9,6 +9,7 @@ export type Scalars = {
   Float: { input: number; output: number; }
   DateTime: { input: string; output: string; }
   JSON: { input: JSON; output: JSON; }
+  PageJSON: { input: unknown; output: unknown; }
   PresentationJSON: { input: Presentation; output: Presentation; }
   UUID: { input: string; output: string; }
   Void: { input: unknown; output: unknown; }
@@ -84,6 +85,7 @@ export type CreateRenderingInput = {
 
 export type CreateSiteInput = {
   defaultLocaleId: Scalars['UUID']['input'];
+  domain: Scalars['String']['input'];
   node: CreateNodeInput;
 };
 
@@ -119,6 +121,7 @@ export type Item = {
   layout?: Maybe<Layout>;
   node: Node;
   nodeId: Scalars['UUID']['output'];
+  page?: Maybe<Scalars['PageJSON']['output']>;
   presentation?: Maybe<Scalars['PresentationJSON']['output']>;
   publishedAt?: Maybe<Scalars['DateTime']['output']>;
   template: Template;
@@ -872,6 +875,7 @@ export type Site = {
   createdAt: Scalars['DateTime']['output'];
   defaultLocale: Locale;
   defaultLocaleId: Scalars['UUID']['output'];
+  domain: Scalars['String']['output'];
   id: Scalars['UUID']['output'];
   locales: Array<Locale>;
   node: Node;
@@ -1024,6 +1028,7 @@ export type UpdateRenderingInput = {
 
 export type UpdateSiteInput = {
   defaultLocaleId?: InputMaybe<Scalars['UUID']['input']>;
+  domain?: InputMaybe<Scalars['String']['input']>;
   node?: InputMaybe<UpdateNodeInput>;
   rootNodeId?: InputMaybe<Scalars['UUID']['input']>;
 };

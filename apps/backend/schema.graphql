@@ -69,6 +69,7 @@ input CreateRenderingInput {
 input CreateSiteInput {
   node: CreateNodeInput!
   defaultLocaleId: UUID!
+  domain: String!
 }
 
 input CreateTemplateFieldInput {
@@ -454,6 +455,7 @@ type Site {
   id: UUID!
   nodeId: UUID!
   node: Node!
+  domain: String!
   defaultLocaleId: UUID!
   defaultLocale: Locale!
   rootNodeId: UUID
@@ -608,6 +610,7 @@ input UpdateSiteInput {
   node: UpdateNodeInput
   defaultLocaleId: UUID
   rootNodeId: UUID
+  domain: String
 }
 
 input UpdateTemplateFieldInput {

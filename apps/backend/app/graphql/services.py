@@ -163,6 +163,7 @@ class ServiceFactory:
                 self._node_repo,
                 self.node_util,
                 self._locale_repository,
+                self._site_repository,
             )
 
         return self._nodes

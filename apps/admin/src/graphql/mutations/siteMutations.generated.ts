@@ -27,6 +27,7 @@ export type UpdateNodeInput = {
 
 export type UpdateSiteInput = {
   defaultLocaleId?: string | null | undefined;
+  domain?: string | null | undefined;
   node?: UpdateNodeInput | null | undefined;
   rootNodeId?: string | null | undefined;
 };
@@ -34,6 +35,7 @@ export type UpdateSiteInput = {
 export type SiteUpdateFieldsFragment = {
   __typename: 'Site';
   id: string;
+  domain: string;
   node: {
     __typename: 'Node';
     id: string;
@@ -59,6 +61,7 @@ export type UpdateSiteMutation = {
   updateSite: {
     __typename: 'Site';
     id: string;
+    domain: string;
     node: {
       __typename: 'Node';
       id: string;
@@ -85,6 +88,7 @@ export type AddSiteLocaleMutation = {
   addLocale: {
     __typename: 'Site';
     id: string;
+    domain: string;
     node: {
       __typename: 'Node';
       id: string;
@@ -170,6 +174,7 @@ export const UpdateSiteDocument = {
         kind: 'SelectionSet',
         selections: [
           { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'domain' } },
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'node' },
@@ -278,6 +283,7 @@ export const AddSiteLocaleDocument = {
         kind: 'SelectionSet',
         selections: [
           { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'domain' } },
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'node' },

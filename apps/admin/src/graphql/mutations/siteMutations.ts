@@ -3,6 +3,7 @@ import { gql } from '@apollo/client';
 const SITE_UPDATE_FIELDS = gql`
   fragment SiteUpdateFields on Site {
     id
+    domain
     node {
       id
       name

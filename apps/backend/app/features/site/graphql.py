@@ -18,6 +18,8 @@ class SiteType:
     node_id: UUID
     node: NodeTypeType
 
+    domain: str
+
     default_locale_id: UUID
     default_locale: LocaleType
 
@@ -36,6 +38,7 @@ class SiteType:
 class CreateSiteInput:
     node: "CreateNodeInput"
     default_locale_id: UUID
+    domain: str
 
 
 @strawberry.input
@@ -43,3 +46,4 @@ class UpdateSiteInput:
     node: "UpdateNodeInput | None" = strawberry.UNSET
     default_locale_id: UUID | None = strawberry.UNSET
     root_node_id: UUID | None = strawberry.UNSET
+    domain: str | None = strawberry.UNSET

@@ -21,6 +21,11 @@ class SiteRepository(BaseRepository[Site]):
         result = await self.db.execute(stmt)
         return result.scalars().first()
 
+    async def get_by_domain(self, domain: str) -> Site | None:
+        stmt = select(self.model).where(self.model.domain == domain)
+        result = await self.db.execute(stmt)
+        return result.scalars().first()
+
     async def get_by_path(self, path: str, *options: ExecutableOption) -> Site | None:
         stmt = select(self.model).join(self.model.node).where(Node.path == path)
         if options:

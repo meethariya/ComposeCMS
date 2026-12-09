@@ -531,6 +531,7 @@ async def ensure_site(
                     sort_order=0,
                 ),
                 default_locale_id=en_us_locale.id,
+                domain=f"https://{project_name}.com",
             )
         )
 

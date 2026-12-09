@@ -116,6 +116,21 @@ export default function SiteEditor() {
         <TextArea name="description" id={`${site.id}-description`} />
       </FieldWrapper>
       <FieldWrapper
+        displayName="Domain"
+        name="domain"
+        description="The URL used to address this site"
+        isRequired
+        isShared
+        isUnversioned
+        id={`${site.id}-domain`}
+      >
+        <TextField
+          name="domain"
+          id={`${site.id}-domain`}
+          rules={{ required: 'Domain is required' }}
+        />
+      </FieldWrapper>
+      <FieldWrapper
         displayName="Sort Order"
         name="sortOrder"
         description="Ascending order"
@@ -267,6 +282,7 @@ function FormSkeleton() {
         <FieldWrapperSkeleton labelWidth="60px" descWidth="140px" />
         <FieldWrapperSkeleton labelWidth="100px" descWidth="170px" />
         <FieldWrapperSkeleton labelWidth="90px" descWidth="150px" inputHeight={112} />
+        <FieldWrapperSkeleton labelWidth="60px" descWidth="180px" />
         <FieldWrapperSkeleton labelWidth="80px" descWidth="110px" />
         <FieldWrapperSkeleton labelWidth="100px" descWidth="180px" />
         <FieldWrapperSkeleton labelWidth="60px" descWidth="240px" />

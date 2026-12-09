@@ -52,6 +52,7 @@ class PageSiteModel(BaseModel):
     name: str
     display_name: str
     description: str | None
+    domain: str | None = None
 
     default_locale: PageLocaleModel
 

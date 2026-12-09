@@ -61,6 +61,7 @@ class TestSiteService:
         site = await services.site.get_by_node_id(node.id)
 
         assert site is not None
+        assert site.domain == f"https://{node.name}.com"
         assert site.default_locale_id == expected_locale.id
 
     async def test_creates_site_and_resolves_it_by_id_node_id_and_path(
@@ -73,6 +74,8 @@ class TestSiteService:
         created = await create_site(workspace.id)
 
         assert created.node.node_type == NodeType.SITE
+        assert created.domain.startswith("https://site-")
+        assert created.domain.endswith(".example.com")
         assert created.default_locale_id == locale.id
         assert created.default_locale.id == locale.id
         by_id = await services.site.get_by_id(created.id)
@@ -100,6 +103,7 @@ class TestSiteService:
                         parent_id=existing.node_id,
                     ),
                     default_locale_id=locale.id,
+                    domain=f"https://nested-{uuid4().hex}.example.com",
                 )
             )
         with pytest.raises(NotFoundError, match="Locale not found"):
@@ -110,6 +114,7 @@ class TestSiteService:
                         parent_id=workspace.id,
                     ),
                     default_locale_id=uuid4(),
+                    domain=f"https://invalid-locale-{uuid4().hex}.example.com",
                 )
             )
 
@@ -128,10 +133,13 @@ class TestSiteService:
             UpdateSiteInput(node=UpdateNodeInput(name=renamed)),
         )
         assert updated.node.name == renamed
+        assert updated.domain == site.domain
         assert updated.default_locale_id == locale.id
 
         with pytest.raises(ValidationError, match="cannot be null"):
             await services.site.update(site.id, UpdateSiteInput(default_locale_id=None))
+        with pytest.raises(ValidationError, match="Domain cannot be null"):
+            await services.site.update(site.id, UpdateSiteInput(domain=None))
         with pytest.raises(NotFoundError, match="Locale not found"):
             await services.site.update(site.id, UpdateSiteInput(default_locale_id=uuid4()))
         with pytest.raises(NotFoundError, match="Site not found"):
@@ -149,6 +157,38 @@ class TestSiteService:
             UpdateSiteInput(default_locale_id=updated_locale.id),
         )
         assert changed_locale.default_locale_id == updated_locale.id
+
+        updated_domain = f"https://updated-{uuid4().hex}.example.com"
+        changed_domain = await services.site.update(
+            site.id,
+            UpdateSiteInput(domain=updated_domain),
+        )
+        assert changed_domain.domain == updated_domain
+
+    async def test_rejects_duplicate_site_domains_on_create_and_update(
+        self,
+        services: ServiceFactory,
+        site_test_data,
+        create_site: SiteFactory,
+    ) -> None:
+        workspace, locale = site_test_data
+        site = await create_site(workspace.id)
+
+        with pytest.raises(ConflictError, match="Domain is already in use"):
+            await services.site.create(
+                CreateSiteInput(
+                    node=CreateNodeInput(
+                        name=f"duplicate-domain-{uuid4().hex}",
+                        parent_id=workspace.id,
+                    ),
+                    default_locale_id=locale.id,
+                    domain=site.domain,
+                )
+            )
+
+        other_site = await create_site(workspace.id)
+        with pytest.raises(ConflictError, match="Domain is already in use"):
+            await services.site.update(other_site.id, UpdateSiteInput(domain=site.domain))
 
     async def test_path_lookup_distinguishes_missing_node_and_non_site_node(
         self,
@@ -189,6 +229,8 @@ class TestSiteService:
         assert copied is not None
         assert copied.id != source.id
         assert copied.default_locale_id == locale.id
+        assert copied.domain == f"http://{copied.node_id}.localhost"
+        assert copied.domain != source.domain
         assert copied.node.name == f"copy-of-{source.node.name}"
 
     async def test_rejects_copying_site_under_non_folder(

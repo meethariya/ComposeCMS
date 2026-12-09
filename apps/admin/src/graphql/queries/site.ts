@@ -25,6 +25,7 @@ export const GET_SITE_BY_NODE_ID = gql`
   query GetSiteByNodeId($nodeId: UUID!) {
     site(nodeId: $nodeId) {
       id
+      domain
       node {
         id
         name

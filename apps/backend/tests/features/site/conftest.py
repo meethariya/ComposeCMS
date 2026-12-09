@@ -76,6 +76,7 @@ def create_site(services: ServiceFactory, site_test_data) -> SiteFactory:
                     parent_id=parent_id,
                 ),
                 default_locale_id=locale.id,
+                domain=f"https://site-{uuid4().hex}.example.com",
             )
         )
 

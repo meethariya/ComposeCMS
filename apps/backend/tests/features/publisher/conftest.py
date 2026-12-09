@@ -95,6 +95,7 @@ async def publisher_page_folder(services: ServiceFactory, publisher_workspace):
                 node_type=NodeType.SITE,
             ),
             default_locale_id=locale.id,
+            domain=f"https://site-{uuid4().hex}.example.com",
         )
     )
     folder = await services.nodes.create(

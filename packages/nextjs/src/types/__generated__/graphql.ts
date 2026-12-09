@@ -91,6 +91,7 @@ export type PageSite = {
   defaultLocale: PageLocale;
   description?: Maybe<Scalars['String']['output']>;
   displayName: Scalars['String']['output'];
+  domain?: Maybe<Scalars['String']['output']>;
   id: Scalars['UUID']['output'];
   name: Scalars['String']['output'];
   nodeId: Scalars['UUID']['output'];

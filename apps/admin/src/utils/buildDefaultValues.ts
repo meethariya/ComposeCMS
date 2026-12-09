@@ -337,6 +337,7 @@ export function buildSiteDefaultValues(
     name: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', site.node.name),
     displayName: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', site.node.displayName),
     description: allTypeCaster(KnownTypes.MULTI_LINE_TEXT, 'STRING', site.node.description),
+    domain: allTypeCaster(KnownTypes.SINGLE_LINE_TEXT, 'STRING', site.domain),
     sortOrder: allTypeCaster(KnownTypes.INTEGER, 'INTEGER', site.node.sortOrder),
     defaultLocale: allTypeCaster(KnownTypes.DROPLINK, 'UUID', site.defaultLocale.id),
     allowed_locales: site.locales.map((locale) => locale.id),

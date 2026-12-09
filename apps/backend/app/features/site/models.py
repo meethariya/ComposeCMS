@@ -2,6 +2,7 @@ from uuid import UUID
 
 from sqlalchemy import (
     ForeignKey,
+    String,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -15,11 +16,14 @@ class Site(Base):
     """Site model representing the a site details."""
 
     __tablename__ = "sites"
+    __table_args__ = (UniqueConstraint("domain", name="uq_sites_domain"),)
 
     node_id: Mapped[UUID] = mapped_column(
         ForeignKey("nodes.id", ondelete="CASCADE"), nullable=False, index=True, unique=True
     )
     node: Mapped[Node] = relationship("Node", lazy="joined", foreign_keys=[node_id])
+
+    domain: Mapped[str] = mapped_column(String(512), nullable=False)
 
     default_locale_id: Mapped[UUID] = mapped_column(
         ForeignKey("locales.id", ondelete="RESTRICT"), nullable=False

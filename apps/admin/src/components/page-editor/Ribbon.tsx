@@ -4,7 +4,7 @@ import { usePageEditorContext } from '@/contexts/pageEditorContext';
 import { GetAllSitesDocument } from '@/graphql/queries/site.generated';
 import { useQuery } from '@apollo/client/react';
 import PublishIcon from '@mui/icons-material/Publish';
-import { Button, TextField, Typography } from '@mui/material';
+import { Button, Popover, TextField, Typography } from '@mui/material';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import FormControl from '@mui/material/FormControl';
@@ -13,7 +13,82 @@ import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Skeleton from '@mui/material/Skeleton';
 import { useTheme } from '@mui/material/styles';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+
+type EditingHostButtonProps = {
+  editingHost: string;
+  setEditingHost: (value: string) => void;
+};
+
+function EditingHostButton({ editingHost, setEditingHost }: EditingHostButtonProps) {
+  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
+  const [draftHost, setDraftHost] = useState(editingHost);
+
+  function openEditor(event: React.MouseEvent<HTMLButtonElement>) {
+    setDraftHost(editingHost);
+    setAnchorEl(event.currentTarget);
+  }
+
+  function closeEditor() {
+    setAnchorEl(null);
+  }
+
+  function saveEditingHost() {
+    setEditingHost(draftHost);
+    closeEditor();
+  }
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+      <Typography variant="caption" color="textSecondary">
+        EDITING HOST
+      </Typography>
+      <Button
+        className="editingHost"
+        variant="text"
+        onClick={openEditor}
+        aria-haspopup="dialog"
+        aria-expanded={Boolean(anchorEl)}
+        sx={{
+          p: 0,
+        }}
+      >
+        {editingHost || 'Editing host'}
+      </Button>
+      <Popover
+        open={Boolean(anchorEl)}
+        anchorEl={anchorEl}
+        onClose={closeEditor}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        slotProps={{ paper: { sx: { p: 2, width: 280 } } }}
+      >
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <TextField
+            id="editing-host"
+            name="editing-host"
+            label="Editing host"
+            variant="outlined"
+            size="small"
+            value={draftHost}
+            onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+              setDraftHost(event.target.value);
+            }}
+          />
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+            <Button type="button" onClick={closeEditor}>
+              Cancel
+            </Button>
+            <Button type="button" variant="contained" onClick={saveEditingHost}>
+              Save
+            </Button>
+          </Box>
+        </Box>
+      </Popover>
+    </Box>
+  );
+}
+
 export function Ribbon() {
   const theme = useTheme();
   const { data } = useQuery(GetAllSitesDocument);
@@ -113,17 +188,7 @@ export function Ribbon() {
               {currentPage}
             </Typography>
           </Box>
-          <TextField
-            id="editing-host"
-            name="editing-host"
-            label="Editing host"
-            variant="outlined"
-            className="editingHost"
-            value={editingHost}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-              setEditingHost(event.target.value);
-            }}
-          />
+          <EditingHostButton editingHost={editingHost} setEditingHost={setEditingHost} />
         </Box>
         <Box className="cta-group">
           <Button variant="contained" type="button" startIcon={<PublishIcon />}>

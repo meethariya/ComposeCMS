@@ -54,3 +54,7 @@ class SecretMutation:
     @strawberry.mutation
     async def delete_secret(self, info: Info["Context"], id: UUID | None, key: str | None) -> bool:
         return await info.context.services.secret.delete(id, key)
+
+    @strawberry.mutation
+    def request_editor_token(self, info: Info["Context"], secret: str, audience: str) -> str | None:
+        return info.context.services.secret.request_editor_token(secret, audience)

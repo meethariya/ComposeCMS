@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     publish_cursor_secret: SecretStr
 
     composecms_secret_pepper: SecretStr
+    editing_secret: SecretStr
 
 
 settings = Settings()  # pyright: ignore[reportCallIssue]

@@ -2,6 +2,7 @@
 
 import { usePageEditorContext } from '@/contexts/pageEditorContext';
 import { GetAllSitesDocument } from '@/graphql/queries/site.generated';
+import { requestEditorToken } from '@/utils/token';
 import { useQuery } from '@apollo/client/react';
 import PublishIcon from '@mui/icons-material/Publish';
 import { Button, Popover, TextField, Typography } from '@mui/material';
@@ -101,6 +102,68 @@ export function Ribbon() {
       setSite(data.sites[0]);
     });
   }, [data, setSite]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let isCurrent = true;
+
+    async function handleEditPage() {
+      try {
+        const parsedHost = new URL(editingHost.trim());
+
+        if (!['http:', 'https:'].includes(parsedHost.protocol)) {
+          throw new Error('Editing host must use HTTP or HTTPS.');
+        }
+
+        if (
+          parsedHost.username ||
+          parsedHost.password ||
+          parsedHost.pathname !== '/' ||
+          parsedHost.search ||
+          parsedHost.hash
+        ) {
+          throw new Error('Invalid editing host. Enter only the website origin.');
+        }
+
+        const host = parsedHost.origin;
+
+        const token = await requestEditorToken(host, controller.signal);
+
+        const response = await fetch(`${host}/api/editor/enable`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          cache: 'no-store',
+          body: JSON.stringify({ token }),
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Editor activation failed (${response.status}).`);
+        }
+
+        if (!isCurrent) return;
+
+        // TODO: Update the iframe URL/state here.
+        console.log(`Editor enabled for ${host}`);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        console.error('Unable to start editor:', error);
+      }
+    }
+
+    if (editingHost.trim()) {
+      void handleEditPage();
+    }
+
+    return () => {
+      isCurrent = false;
+      controller.abort();
+    };
+  }, [editingHost]);
 
   function setSiteFromOptions(id: string) {
     if (!data || !data.sites || data.sites.length <= 0) return;

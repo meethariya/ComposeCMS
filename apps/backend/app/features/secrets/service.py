@@ -1,3 +1,4 @@
+import hmac
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -8,6 +9,7 @@ from app.core.exceptions import NotFoundError, ValidationError
 
 from .mapper import secret_model_to_type
 from .models import Secret
+from .token import create_editor_token
 from .util import generate_secret, hash_secret
 
 if TYPE_CHECKING:
@@ -90,3 +92,11 @@ class SecretService:
         await self.secret_repository.db.commit()
 
         return True
+
+    def request_editor_token(self, secret: str, audience: str) -> str | None:
+        signing_secret = settings.editing_secret.get_secret_value()
+
+        if not hmac.compare_digest(secret, signing_secret):
+            return None
+
+        return create_editor_token(signing_secret, audience, expires_in=60)

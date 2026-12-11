@@ -83,6 +83,11 @@ export type CreateRenderingInput = {
   parametersTemplateId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
+export type CreateSecretInput = {
+  key: Scalars['String']['input'];
+  value?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type CreateSiteInput = {
   defaultLocaleId: Scalars['UUID']['input'];
   domain: Scalars['String']['input'];
@@ -217,6 +222,7 @@ export type Mutation = {
   createPlaceholder: Placeholder;
   createPlacement: Placement;
   createRendering: Rendering;
+  createSecret: Secret;
   createSite: Site;
   createTemplate: Template;
   createTemplateField: TemplateField;
@@ -230,12 +236,14 @@ export type Mutation = {
   deletePlaceholder: Scalars['Boolean']['output'];
   deletePlacement: Scalars['Boolean']['output'];
   deleteRendering: Scalars['Boolean']['output'];
+  deleteSecret: Scalars['Boolean']['output'];
   deleteSite: Scalars['Boolean']['output'];
   deleteTemplate: Scalars['Boolean']['output'];
   deleteTemplateField: Scalars['Boolean']['output'];
   moveNode: Node;
   publish: PublishJob;
   removeLocale?: Maybe<Scalars['Void']['output']>;
+  requestEditorToken?: Maybe<Scalars['String']['output']>;
   templateDesigner: Template;
   updateFieldType?: Maybe<FieldType>;
   updateItem?: Maybe<Item>;
@@ -249,6 +257,7 @@ export type Mutation = {
   updatePlaceholder?: Maybe<Placeholder>;
   updatePlacement?: Maybe<Placement>;
   updateRendering?: Maybe<Rendering>;
+  updateSecret?: Maybe<Secret>;
   updateSite: Site;
   updateTemplate?: Maybe<Template>;
   updateTemplateField?: Maybe<TemplateField>;
@@ -328,6 +337,11 @@ export type MutationCreateRenderingArgs = {
 };
 
 
+export type MutationCreateSecretArgs = {
+  input: CreateSecretInput;
+};
+
+
 export type MutationCreateSiteArgs = {
   input: CreateSiteInput;
 };
@@ -393,6 +407,12 @@ export type MutationDeleteRenderingArgs = {
 };
 
 
+export type MutationDeleteSecretArgs = {
+  id?: InputMaybe<Scalars['UUID']['input']>;
+  key?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type MutationDeleteSiteArgs = {
   id: Scalars['UUID']['input'];
 };
@@ -422,6 +442,12 @@ export type MutationPublishArgs = {
 export type MutationRemoveLocaleArgs = {
   localeId: Scalars['UUID']['input'];
   siteId: Scalars['UUID']['input'];
+};
+
+
+export type MutationRequestEditorTokenArgs = {
+  audience: Scalars['String']['input'];
+  secret: Scalars['String']['input'];
 };
 
 
@@ -498,6 +524,12 @@ export type MutationUpdatePlacementArgs = {
 export type MutationUpdateRenderingArgs = {
   input: UpdateRenderingInput;
   renderingNodeId: Scalars['UUID']['input'];
+};
+
+
+export type MutationUpdateSecretArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateSecretInput;
 };
 
 
@@ -714,6 +746,8 @@ export type Query = {
   publishJobs: PublishJobs;
   rendering?: Maybe<Rendering>;
   renderings: Array<Rendering>;
+  secret?: Maybe<Secret>;
+  secrets: Array<Secret>;
   site?: Maybe<Site>;
   sites: Array<Site>;
   template?: Maybe<Template>;
@@ -835,6 +869,12 @@ export type QueryRenderingsArgs = {
 };
 
 
+export type QuerySecretArgs = {
+  id?: InputMaybe<Scalars['UUID']['input']>;
+  key?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type QuerySiteArgs = {
   id?: InputMaybe<Scalars['UUID']['input']>;
   nodeId?: InputMaybe<Scalars['UUID']['input']>;
@@ -868,6 +908,15 @@ export type Rendering = {
   parametersTemplateId?: Maybe<Scalars['UUID']['output']>;
   placeholders: Array<Placeholder>;
   updatedAt: Scalars['DateTime']['output'];
+};
+
+export type Secret = {
+  __typename: 'Secret';
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['UUID']['output'];
+  key: Scalars['String']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+  value: Scalars['String']['output'];
 };
 
 export type Site = {
@@ -1024,6 +1073,11 @@ export type UpdateRenderingInput = {
   node?: InputMaybe<UpdateNodeInput>;
   parametersTemplateId?: InputMaybe<Scalars['UUID']['input']>;
   placeholderIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
+};
+
+export type UpdateSecretInput = {
+  key?: InputMaybe<Scalars['String']['input']>;
+  value?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type UpdateSiteInput = {

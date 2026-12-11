@@ -27,6 +27,8 @@ from app.features.publisher.repository import PublishBatchRepository, PublishJob
 from app.features.publisher.service import PublishJobService
 from app.features.rendering.repository import RenderingRepository
 from app.features.rendering.service import RenderingService
+from app.features.secrets.repository import SecretRepository
+from app.features.secrets.service import SecretService
 from app.features.site.repository import SiteLocaleRepository, SiteRepository
 from app.features.site.service import SiteService
 from app.features.templates.repository import TemplateFieldRepository, TemplateRepository
@@ -60,6 +62,7 @@ class ServiceFactory:
         self._locale_repository = LocaleRepository(db)
         self._site_repository = SiteRepository(db)
         self._site_locale_repository = SiteLocaleRepository(db)
+        self._secret_repository = SecretRepository(db)
 
         # Utilities
         self._node_util: NodeUtil | None = None
@@ -96,6 +99,8 @@ class ServiceFactory:
         self._language: LanguageService | None = None
         self._locale: LocaleService | None = None
         self._site: SiteService | None = None
+
+        self._secret: SecretService | None = None
 
     # -------------------------------------------------------------------------
     # Utilities
@@ -410,6 +415,19 @@ class ServiceFactory:
             )
 
         return self._site
+
+    # -------------------------------------------------------------------------
+    # Secret
+    # -------------------------------------------------------------------------
+
+    @property
+    def secret(self) -> SecretService:
+        if self._secret is None:
+            self._secret = SecretService(
+                self._secret_repository,
+            )
+
+        return self._secret
 
 
 class EdgeServiceFactory:

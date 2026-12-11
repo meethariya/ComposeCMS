@@ -66,6 +66,11 @@ input CreateRenderingInput {
   parametersTemplateId: UUID
 }
 
+input CreateSecretInput {
+  key: String!
+  value: String
+}
+
 input CreateSiteInput {
   node: CreateNodeInput!
   defaultLocaleId: UUID!
@@ -234,6 +239,9 @@ type Mutation {
   deleteSite(id: UUID!): Boolean!
   addLocale(siteId: UUID!, localeId: UUID!): Site!
   removeLocale(siteId: UUID!, localeId: UUID!): Void
+  createSecret(input: CreateSecretInput!): Secret!
+  updateSecret(id: UUID!, input: UpdateSecretInput!): Secret
+  deleteSecret(id: UUID, key: String): Boolean!
 }
 
 type Node {
@@ -435,6 +443,8 @@ type Query {
   locale(id: UUID, code: String): Locale
   site(id: UUID = null, nodeId: UUID = null, path: String = null): Site
   sites: [Site!]!
+  secret(key: String = null, id: UUID = null): Secret
+  secrets: [Secret!]!
 }
 
 type Rendering {
@@ -449,6 +459,14 @@ type Rendering {
   datasourceTemplate: Template
   parametersTemplate: Template
   placeholders: [Placeholder!]!
+}
+
+type Secret {
+  id: UUID!
+  key: String!
+  value: String!
+  createdAt: DateTime!
+  updatedAt: DateTime!
 }
 
 type Site {
@@ -604,6 +622,11 @@ input UpdateRenderingInput {
   datasourceTemplateId: UUID
   parametersTemplateId: UUID
   placeholderIds: [UUID!]
+}
+
+input UpdateSecretInput {
+  key: String
+  value: String
 }
 
 input UpdateSiteInput {

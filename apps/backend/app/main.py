@@ -30,13 +30,14 @@ FAVICON_PATH = Path(__file__).parent / "static" / "favicon.ico"
 To export schema: strawberry export-schema app.main:schema --output schema.graphql
 To export coverage:
 python -m pytest --cov=app --cov-branch --cov-report=term-missing --cov-report=html
+To generate hash for secrets: python -c "import secrets; print(secrets.token_hex(32))"
 
 To add a new nodeType:
 1. app/core/field_types/base.py
 2. alembic revision
 3. schema generation
 4. app/features/nodes/util.py
-5. app/feautres/new_type/...
+5. app/features/new_type/...
 6. add service in app/graphql/services.py
 
 # frontend side

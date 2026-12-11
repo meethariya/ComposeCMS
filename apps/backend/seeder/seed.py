@@ -34,6 +34,8 @@ from app.features.placeholder.graphql import CreatePlaceholderInput, Placeholder
 from app.features.placement.graphql import CreatePlacementInput, PlacementOrder, PlacementPosition
 from app.features.publisher.worker import PublishWorker
 from app.features.rendering.graphql import CreateRenderingInput, UpdateRenderingInput
+from app.features.secrets.graphql import CreateSecretInput
+from app.features.secrets.util import generate_secret
 from app.features.site.graphql import CreateSiteInput, SiteType, UpdateSiteInput
 from app.features.templates.graphql import (
     TemplateDesignerFieldInput,
@@ -60,6 +62,31 @@ from .util import (
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+
+async def generate_editing_secret(
+    services: ServiceFactory,
+    progress: Progress,
+    task_id: TaskID,
+) -> None:
+    secret = await services.secret.get_by_key("composecms-editing-secret")
+    if secret is None:
+        value = generate_secret()
+        print(f"Generated editing secret: {value}")
+
+        await services.secret.create(
+            CreateSecretInput(
+                key="composecms-editing-secret",
+                value=value,
+            )
+        )
+
+    progress.update(
+        task_id,
+        advance=1,
+        description="Created editing secret",
+        refresh=True,
+    )
 
 
 async def fetch_template(
@@ -1497,7 +1524,7 @@ async def seed(mode: Literal["CLEAN", "PATCH"], project_name: str) -> None:
         TimeRemainingColumn(),
         transient=False,
     ) as progress:
-        task_id = progress.add_task("Starting seeder", total=16)
+        task_id = progress.add_task("Starting seeder", total=17)
         progress.refresh()
 
         async for db in create_db_session():
@@ -1538,6 +1565,8 @@ async def seed(mode: Literal["CLEAN", "PATCH"], project_name: str) -> None:
             await ensure_placements(services, progress, task_id, home_page, home_page_data)
 
             await publish_home_page(services, progress, task_id, home_page)
+
+            await generate_editing_secret(services, progress, task_id)
 
         progress.update(
             task_id,

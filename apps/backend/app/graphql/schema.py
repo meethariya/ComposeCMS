@@ -23,6 +23,7 @@ from app.features.presentation.graphql import (
 )
 from app.features.publisher.resolvers import PublishMutation, PublishQuery
 from app.features.rendering.resolvers import RenderingMutation, RenderingQuery
+from app.features.secrets.resolvers import SecretMutation, SecretQuery
 from app.features.site.resolvers import SiteMutation, SiteQuery
 from app.features.templates import (
     TemplateFieldMutation,
@@ -49,6 +50,7 @@ class Query(
     LanguageQuery,
     LocaleQuery,
     SiteQuery,
+    SecretQuery,
 ):
     pass
 
@@ -70,6 +72,7 @@ class Mutation(
     LanguageMutation,
     LocaleMutation,
     SiteMutation,
+    SecretMutation,
 ):
     pass
 

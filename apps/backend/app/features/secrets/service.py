@@ -34,6 +34,7 @@ class SecretService:
                 value=hash_secret(value, settings.composecms_secret_pepper.get_secret_value()),
             )
         )
+        await self.secret_repository.db.commit()
 
         return secret_model_to_type(secret)
 

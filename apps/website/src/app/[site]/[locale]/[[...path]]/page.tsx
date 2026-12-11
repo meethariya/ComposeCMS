@@ -7,7 +7,9 @@ import { notFound } from 'next/navigation';
 type PageProps = {
   params: Promise<{
     site: string;
+    locale: string;
     path?: string[];
+    [key: string]: string | string[] | undefined;
   }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
@@ -22,7 +24,7 @@ export default async function Page({ params, searchParams }: PageProps) {
   try {
     page = await cmsClient.getPage(urlPath, isEditorMode, site);
   } catch (error) {
-    console.error(error);
+    console.warn(error);
     notFound();
   }
 

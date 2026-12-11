@@ -1,6 +1,6 @@
-import { ComponentProps, PagePlaceholder, RenderingRegistry } from '@/types';
 import { mapItemFields } from '@/utils/util';
 import { JSX } from 'react';
+import { ComponentProps, PagePlaceholder, RenderingRegistry } from '../../types';
 import NotFound from '../NotFound/NotFound';
 
 export type PlaceholderProps = {

@@ -165,9 +165,9 @@ async function fetchAuthoringData(
 export async function generateSiteLocaleData(): Promise<void> {
   nextEnv.loadEnvConfig(process.cwd());
 
-  const endpoint = process.env.COMPOSECMS_AUTHORING_ENDPOINT;
+  const endpoint = process.env.COMPOSECMS_ENDPOINT + '/graphql';
   if (!endpoint) {
-    throw new Error('COMPOSECMS_AUTHORING_ENDPOINT must be set to generate sites and locales.');
+    throw new Error('COMPOSECMS_ENDPOINT must be set to generate sites and locales.');
   }
 
   const sitesData = await fetchAuthoringData(endpoint, SITES_QUERY);
